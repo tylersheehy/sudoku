@@ -1,5 +1,5 @@
 // Takes the Chrome Web Store screenshots (1280x800) of the real extension, with sample scores and progress.
-// Usage: npm run screenshots. The pictures go to dist/screenshots/.
+// Usage: node tools/store-screenshots.mjs [output-directory]. Defaults to dist/screenshots/.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const out = path.join(root, 'dist/screenshots');
+const out = process.argv[2] || path.join(root, 'dist/screenshots');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sudoku-shots-'));
 fs.mkdirSync(out, { recursive: true });
 
@@ -27,6 +27,7 @@ const context = await chromium.launchPersistentContext(profile, {
   args: [`--disable-extensions-except=${root}`, `--load-extension=${root}`],
 });
 try {
+  await context.setOffline(true);
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   await worker.evaluate((data) => chrome.storage.local.set(data), sample);
   const page = await context.newPage();
@@ -38,16 +39,18 @@ try {
   const shoot = async (name) => {
     await page.mouse.move(0, 0);
     await page.screenshot({ path: path.join(out, name + '.png') });
-    console.log(`dist/screenshots/${name}.png`);
+    console.log(path.join(out, name + '.png'));
   };
 
   // Today's Easy daily, solved in 5:12, so the daily page shows a result.
-  await page.clock.setSystemTime(Date.now() - 312000);
+  const finish = new Date();
+  finish.setUTCHours(12, 0, 0, 0); // Both times belong to the same puzzle even just after midnight.
+  await page.clock.setFixedTime(finish.getTime() - 312000);
   await go('daily/daily.html');
   const today = await page.evaluate(() => today());
   await go(`game/game.html#daily=${today}-easy`);
   await ready();
-  await page.clock.setSystemTime(Date.now());
+  await page.clock.setFixedTime(finish);
   await page.evaluate(() => { S.puzzle.forEach((v, i) => { if (!v) act('enter', i, S.solution[i]); }); });
 
   // A Hard game in progress, with notes and a selected cell.
@@ -78,6 +81,37 @@ try {
   await go('stats/stats.html');
   await page.locator('.tile').first().waitFor();
   await shoot('5-statistics');
+
+  await go('daily/daily.html');
+  await page.getByRole('button', { name: 'Sign in with Google' }).scrollIntoViewIfNeeded();
+  await shoot('6-sign-in');
+
+  // Only this page sees the invented account. Never sign the worker in or ask it for a leaderboard.
+  await page.addInitScript(() => {
+    if (location.pathname !== '/daily/daily.html') return;
+    const entries = [
+      ['MapleFox', 258], ['BlueOrbit', 287], ['PocketOwl', 312], ['MintComet', 356],
+      ['AmberKite', 401], ['LittleLynx', 433], ['CloudBean', 294, 1], ['StarPuff', 341, 1],
+    ].map(([nickname, seconds, hints_used = 0], i) => ({
+      user_id: i + 1, rank: i + 1, nickname, hints_used, elapsed_ms: seconds * 1000,
+    }));
+    const me = entries[2];
+    const read = chrome.storage.local.get.bind(chrome.storage.local);
+    chrome.storage.local.get = async (key) => {
+      if (key === 'sudoku.account.v1') return { [key]: { token: true, nickname: me.nickname } };
+      if (key === 'sudoku.results.v1') return {};
+      return read(key);
+    };
+    chrome.runtime.sendMessage = async ({ cloud }) => ({
+      ok: true, data: cloud === 'leaderboard' ? { entries, me } : null,
+    });
+  });
+  await go('daily/daily.html');
+  await page.getByRole('button', { name: 'Easy leaderboard' }).click();
+  await page.locator('#boardRows .mine').getByText('PocketOwl (you)').waitFor();
+  await page.waitForFunction(() => document.querySelector('.daily .won')?.textContent.includes('05:12')
+    && document.querySelector('#boardRows .mine')?.textContent.includes('05:12'));
+  await shoot('7-leaderboard');
 } finally {
   await context.close();
   fs.rmSync(profile, { recursive: true, force: true });

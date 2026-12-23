@@ -1,3 +1,3 @@
-// Where the server is. There is no public one yet, so this is the address of a server on this computer.
+// Where the server is. Nothing is sent there until the player signs in.
 // It must be an https address before release. The browser tests replace this file.
-const SERVER = 'http://127.0.0.1:8080';
+const SERVER = 'https://sudoku-for-fun.duckdns.org';

@@ -27,6 +27,28 @@ Json leaderboard(Request& r) {
   }
   return {{"entries", entries}, {"me", me}};
 }
+namespace {
+// Compare only for moderation. Keep the original spelling and the separate case-insensitive uniqueness key.
+bool blocked(std::string key) {
+  // Exempt only literal innocent spellings, never their digit or spaced variants.
+  // Mask one interior letter so another blocked word in the same name is still checked.
+  for (std::string_view safe : {"badminton", "supporter", "sushitime", "ashita"}) {
+    for (auto pos = key.find(safe); pos != std::string::npos; pos = key.find(safe, pos + 1)) key[pos + 3] = '*';
+  }
+  std::string compact;
+  for (char c : key) {
+    if (c == ' ' || c == '-' || c == '_') continue;
+    // Common digit substitutions in the words below. Leave unrelated digits alone.
+    constexpr std::string_view digits = "013457";
+    constexpr std::string_view letters = "oieast";
+    auto i = digits.find(c);
+    compact += i == std::string_view::npos ? c : letters[i];
+  }
+  for (auto word : {"admin", "moderator", "support", "fuck", "shit"})
+    if (compact.find(word) != std::string::npos) return true;
+  return false;
+}
+}  // namespace
 Json nickname(Request& r) {
   r.signed_in();
   auto name = r.data.at("nickname").get<std::string>();
@@ -36,10 +58,7 @@ Json nickname(Request& r) {
     if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
     require((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == ' ' || c == '_' || c == '-');
   }
-  auto compact = key;
-  std::erase_if(compact, [](char c) { return c == ' ' || c == '-' || c == '_'; });
-  for (auto word : {"admin", "moderator", "support", "fuck", "shit"})
-    require(compact.find(word) == std::string::npos, 400, "blocked nickname");
+  require(!blocked(key), 400, "blocked nickname");
   auto current = r.db.query("SELECT nickname, nickname_changed_at FROM users WHERE id=?", r.user);
   require(current.next(), 401);
   if (current.str() != name) {

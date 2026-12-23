@@ -43,7 +43,7 @@ ssh -i $HOME\.ssh\sudoku-oracle.key ubuntu@YOUR-IP
 Then on the server:
 
 ```bash
-git clone --branch accounts-and-sync https://github.com/tylersheehy/sudoku.git
+git clone https://github.com/tylersheehy/sudoku.git
 cd sudoku
 sudo server/deploy/setup.sh YOUR-NAME.duckdns.org
 ```
@@ -52,7 +52,7 @@ The first build is slow on a machine this small. Afterwards `https://YOUR-NAME.d
 
 ## 6. Looking after it
 
-- **Backups:** the server makes one every night and keeps 14. Copy the newest to your PC, at least weekly:
+- **Backups:** the server makes one every night and deletes them before they are 14 days old. Copy the newest to your PC every week. The script also deletes your older copies, which the privacy policy depends on:
   `powershell -ExecutionPolicy Bypass -File tools/download-backup.ps1 -Address YOUR-NAME.duckdns.org -Key $HOME\.ssh\sudoku-oracle.key`
 - **Updating:** on the server, `cd sudoku && git pull && sudo server/deploy/setup.sh`. Players' data and sign-ins are kept.
 - **Reported names:** `cd sudoku/server/deploy && sudo docker compose exec server server reports`, then `hide NUMBER` or `restore NUMBER` in place of `reports`.
@@ -66,4 +66,4 @@ The first build is slow on a machine this small. Afterwards `https://YOUR-NAME.d
   sudo docker compose start server
   ```
 
-  The replaced database stays in `/data/old`. Players sign in again if the new machine has a new key.
+  The replaced database stays in `/data/old`. Delete it within 14 days, once the restored one works. Players sign in again if the new machine has a new key.

@@ -8,8 +8,9 @@ address=${1:-}
 if [[ ! -f .env && ! $address =~ ^[a-z0-9.-]+$ ]]; then echo "Usage: sudo server/deploy/setup.sh your-name.duckdns.org"; exit 1; fi
 
 if ! docker compose version >/dev/null 2>&1; then
-  apt-get update
-  apt-get install -y docker.io docker-compose-v2 docker-buildx
+  # Ubuntu's download servers sometimes drop out for a moment.
+  apt-get -o Acquire::Retries=5 update
+  apt-get -o Acquire::Retries=5 install -y docker.io docker-compose-v2 docker-buildx
 fi
 
 # Building needs more memory than the smallest machines have.

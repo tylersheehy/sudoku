@@ -1,6 +1,6 @@
 # Server
 
-**Status:** Local server tests pass on Windows. The in-game sign-in test with a real account passed. Hosting is still pending. Merging the code does not launch the service.
+**Status:** Local server tests pass on Windows. The server is online at https://sudoku-for-fun.duckdns.org (Oracle, set up 2026-12-23). Merging code does not update it: run `cd ~/sudoku && git pull && sudo server/deploy/setup.sh` there.
 
 **Updated:** 2026-12-23
 
@@ -8,7 +8,7 @@
 
 ## Hosting requirements
 
-Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Tyler chose Oracle Cloud Always Free on 2026-12-23, after ruling out Railway. Nothing is online yet. The steps are in the [Oracle setup guide](../oracle-setup.md).
+Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Tyler chose Oracle Cloud Always Free on 2026-12-23, after ruling out Railway. The steps are in the [Oracle setup guide](../oracle-setup.md).
 
 ## Done
 
@@ -22,7 +22,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 - Prepared the isolated sign-in experiment using the public Chrome and OAuth identifiers. Verified the installed public key matches the supplied store ID. The game manifest and real server are unchanged.
 
-- Consolidated the native C++20 server, tests and extension in the shared `sudoku` folder on `accounts-and-sync`. The server is excluded from WebAssembly.
+- Consolidated the native C++20 server, tests and extension in the shared `sudoku` folder. The server is excluded from WebAssembly.
 - Successful `POST /v1/auth/google` replies contain the session `token`, the numeric local `user_id` and the saved `nickname` (an empty string until chosen). The Google subject stays on the server.
 - Pinned cpp-httplib 0.28.0, SQLite 3.53.2 and nlohmann/json 3.12.0 by SHA-256. SQLite uses WAL, foreign keys and a five-second busy timeout. Writes use immediate transactions. User IDs are never reused after deletion.
 - Added daily puzzles, move replay, rankings, reports, nicknames, revision-based sync, deletion, signed sessions, request limits, CORS and a health check. The server stores a Google subject ID, never an email or real name. A careful cheat can still compute a solution.
@@ -32,10 +32,9 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 ## Next
 
-1. Follow the [Oracle setup guide](../oracle-setup.md). Tyler creates the accounts and the machine.
+1. Update the public server after `public-server` is merged. It still keeps the newest 14 backups instead of deleting them by age.
 2. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
-3. Once it is online: check a sign-in, sync between two computers, a downloaded backup, and response times. Then put the address in `background/server-address.js`.
-4. Update the privacy policy before any player data is collected. Keep PR #4 in draft until Tyler asks otherwise.
+3. Check on the public server: a real Google sign-in, sync between two computers, and that the nightly backup ran. A downloaded backup, a restart, HTTPS, request limits, response times and all 18 compared daily puzzles were fine on 2026-12-23.
 
 ## Google account experiment
 

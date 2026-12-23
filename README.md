@@ -102,7 +102,8 @@ sudoku/
 │   │                          deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
-│   └── browser/               plays the extension in a real Chrome, with screenshots and video
+│   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes
+│                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs)
 │
 ├── background/        Runs behind the scenes
 │   ├── background.js      opens the home page when you click the toolbar icon, and loads the files below
@@ -116,8 +117,8 @@ sudoku/
 ├── icons/             The extension's icon in 4 sizes
 ├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
-│   ├── checks/            the project's own checks: file length, broken links, test coverage
-│   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in on this computer
+│   ├── checks/            the project's own checks: file length, broken links, test coverage, ready to release
+│   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in, with a local or the public server
 │   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
@@ -130,13 +131,12 @@ sudoku/
 ├── docs/
 │   ├── projects/          one status file per unfinished project
 │   ├── oracle-setup.md            step-by-step guide for putting the server online
-│   ├── privacy-1.2.0-draft.md     draft privacy policy for the online features, not published
 │   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
 ├── CHANGELOG.md       What changed in each version
 ├── AGENTS.md          Rules for AI tools and people editing the code
 ├── CLAUDE.md          Points Claude Code to AGENTS.md
 ├── privacy.md         Privacy policy (published at tylersheehy.github.io/sudoku/privacy)
-└── .github/workflows/ Automatic tests (ci.yml), security checks, and publishing to the Chrome Web Store
+└── .github/workflows/ Automatic tests (ci.yml), security checks, a server check every 6 hours (server-health.yml), and publishing to the Chrome Web Store
 ```
 
 Every code file is kept under 400 lines so each one stays easy to read.
