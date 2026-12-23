@@ -18,7 +18,7 @@ Planned as 1.2.0. It can't be released until there is a public server and an upd
 
 ### Behind the scenes
 - The server container now uses the same compiler family as the engine tests to avoid a build failure.
-- The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. The check with a real account passed on 2026-12-23.
+- The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. Signing in, the leaderboard and deleting the account worked with a real Google account on 2026-12-23.
 - Drafted the privacy policy and store answers for 1.2.0. The published policy is unchanged.
 - Checking a sign-in with Google no longer holds up other players' requests.
 - Moderators can review nickname reports, hide a name or restore it and clear its reports.

@@ -1,6 +1,6 @@
 # Server
 
-**Status:** Local server tests pass on Windows. Hosting and an in-game sign-in test with a real account are still pending. Merging the code does not launch the service.
+**Status:** Local server tests pass on Windows. The in-game sign-in test with a real account passed. Hosting is still pending. Merging the code does not launch the service.
 
 **Updated:** 2026-12-23
 
@@ -31,10 +31,9 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 ## Next
 
-1. Try the whole flow with a real account on this PC. The steps are in [accounts and sync](accounts-and-sync.md#how-to-check-it).
-2. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
-3. Require the Linux build, OpenSSL check and container replacement test to pass in CI before merging PR #4. Docker is unavailable on this PC.
-4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
+1. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
+2. Require the Linux build, OpenSSL check and container replacement test to pass in CI before merging PR #4. Docker is unavailable on this PC.
+3. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
 
 ## Google account experiment
 
