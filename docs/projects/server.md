@@ -8,7 +8,7 @@
 
 ## Hosting requirements
 
-Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Railway Free is the pilot recommendation. No provider has been selected.
+Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Tyler ruled out Railway on 2026-12-23. No provider has been selected.
 
 ## Done
 

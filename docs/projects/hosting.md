@@ -2,7 +2,11 @@
 
 **Checked 2026-12-23** against the providers' published plans. No accounts created, services deployed or live hosting tests performed.
 
-## Recommendation
+## Decision
+
+Tyler ruled out Railway on 2026-12-23. No provider has been chosen. The Railway notes below are kept only for comparison.
+
+## Original recommendation
 
 Try **Railway Free** first for a small pilot. It has a recurring allowance, a provider address with HTTPS, a persistent volume and Windows management. It can stop serving requests when it runs out of credit. If uninterrupted service is essential, none of the free plans below guarantees it.
 
