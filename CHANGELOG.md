@@ -6,22 +6,27 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Planned as 1.2.0. It can't be released until there is a public server and an updated privacy policy.
+Planned as 1.2.0. The public server is running. Before release, syncing between two computers needs a try with a real Google account.
 
 ### For players
 - Optional sign-in with Google on the Daily puzzles page. Playing without it works as before, and nothing is sent anywhere until you sign in.
 - A leaderboard for each daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
 - Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
 - You can sign out, or delete your account and everything stored with it.
-
+- The Daily puzzles page works better with a keyboard, a screen reader and narrow windows. The Report links are easier to read.
+- Leaderboard names that disguise blocked words with digits or spaces are refused. Innocent names such as "BadmintonFan" are allowed.
+- New privacy policy, covering what is stored if you sign in.
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
 - The server container now uses the same compiler family as the engine tests to avoid a build failure.
 - The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. Signing in, the leaderboard and deleting the account worked with a real Google account on 2026-12-23.
 - Publishing now stops if the server has no public address, or if the privacy policy still says nothing is sent.
-- Added a one-command setup for putting the server on a free Oracle machine, with HTTPS and nightly backups. GitHub rehearses it on every change. Nothing is online yet.
-- Drafted the privacy policy and store answers for 1.2.0. The published policy is unchanged.
+- Added a one-command setup for putting the server on a free Oracle machine, with HTTPS and nightly backups. GitHub rehearses it on every change. The server is now online at sudoku-for-fun.duckdns.org, and the extension uses it.
+- Backups are deleted before they are 14 days old, as the privacy policy promises.
+- GitHub checks every six hours that the server is running.
+- New tests: Chrome stopping the extension in the middle of sending, and computers whose clocks are ten minutes wrong.
+- Store pictures of the sign-in and leaderboard, made with invented players.
 - Checking a sign-in with Google no longer holds up other players' requests.
 - Moderators can review nickname reports, hide a name or restore it and clear its reports.
 - The server can now apply request limits separately for players behind a trusted HTTPS proxy.

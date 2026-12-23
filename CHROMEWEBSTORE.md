@@ -19,6 +19,7 @@ Play Sudoku in a full browser tab, and learn the solving techniques behind harde
 Features:
 Six difficulty levels, from Easy to Insane
 Daily puzzles: a new one every day for each level, the same for everyone
+Optional sign-in with Google for daily leaderboards, and to keep your games, scores and lessons the same on each computer
 Notes (pencil marks) for tracking candidates
 Up to three hints per puzzle, which can name the technique behind the next step
 Unlimited undo
@@ -32,7 +33,7 @@ A "basics" lesson that explains Sudoku words like box, unit and candidate, with 
 A home page to start a new game, continue your saved one, and see your top scores
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
-<!-- This text is for 1.1.0. Paste it into the dashboard when 1.1.0 is submitted. -->
+<!-- This text is for 1.2.0. Paste it into the dashboard when 1.2.0 is submitted. -->
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
@@ -40,7 +41,7 @@ How to use:
 3. Open "Learn techniques" to work through the lessons.
 
 Privacy:
-Sudoku for Fun works entirely offline. Your game in progress, high scores, statistics and lesson progress are stored only on your device. Nothing is collected or sent anywhere.
+You can play without an account, and offline. Unless you choose to sign in, your games, scores, statistics and lesson progress stay on your device. If you sign in, our server stores an account number from Google, the leaderboard name you choose, your daily results and your saved progress. It never receives your Google name or email address. You can delete your account at any time.
 
 Support:
 Report issues at https://github.com/tylersheehy/sudoku/issues
@@ -75,7 +76,9 @@ Made by `npm run screenshots`, which plays the extension with sample scores and 
 
 | Permission | Type | Justification |
 |------------|------|---------------|
-| storage | permissions | Saves the user's game in progress, high-score list, play statistics and completed lessons on their device, so a puzzle can be resumed after closing the tab and progress is kept between sessions. Nothing is synced or transmitted. |
+| storage | permissions | Saves the player's games, scores, statistics, completed lessons and theme, so a puzzle can be resumed later. |
+| identity | permissions | Lets a player choose to sign in with Google, for the daily leaderboard and to keep progress the same on several computers. Used only after clicking "Sign in with Google". Asks for the `openid` scope only, not a name or email address. |
+| alarms | permissions | Sends saved progress and finished daily puzzles again later if the first try fails, for example while offline. Used only when signed in. |
 
 No host permissions are requested. The extension has no content scripts and does not read or change any website.
 
@@ -83,20 +86,20 @@ No host permissions are requested. The extension has no content scripts and does
 
 ### Data Collection
 
-**Does the extension collect user data?** No
+**Does the extension collect user data?** Yes, but only after the player chooses to sign in.
 
-All data (the current puzzle, scores and lesson progress) is stored locally with `chrome.storage.local` and never leaves the device. There are no network requests, analytics or third-party services.
+Without signing in, everything is stored with `chrome.storage.local` on the device and no requests are made. After signing in, the data below is sent over HTTPS to the game's own server (`sudoku-for-fun.duckdns.org`, hosted on Oracle Cloud in the United States). There are no analytics or ads.
 
 | Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|
-| Personally identifiable info | No | No | | No |
+| Personally identifiable info | Yes | Yes | An account number from Google to recognize the player, and a leaderboard name they choose | Not sold or shared. The chosen name is public |
 | Health info | No | No | | No |
 | Financial info | No | No | | No |
-| Authentication info | No | No | | No |
+| Authentication info | Yes | Yes | The short-lived sign-in code from Google, checked once with Google and not kept, and our own sign-in token | Google only, to check its own code |
 | Personal communications | No | No | | No |
-| Location | No | No | | No |
+| Location | Yes | Yes | IP address only, held in memory for a short time to limit requests. The form counts it as location | No |
 | Web history | No | No | | No |
-| User activity | No | No | | No |
+| User activity | Yes | Yes | Moves and times in daily puzzles, saved games, scores, statistics and lessons, for the leaderboard and sync | Not sold or shared. Daily times and hints are public |
 | Website content | No | No | | No |
 
 ### Data Use Certification
@@ -108,25 +111,7 @@ All data (the current puzzle, scores and lesson progress) is stored locally with
 
 **Privacy Policy URL**
 https://tylersheehy.github.io/sudoku/privacy
-<!-- Source: privacy.md in this repo (GitHub Pages, main branch root). Keep it in sync with the text below. -->
-
-```
-Privacy Policy for Sudoku for Fun
-
-Last updated: 2026-11-11
-
-Sudoku for Fun does not collect, store on any server, or transmit any personal data or browsing information.
-
-The extension saves your game in progress, your high scores, your play statistics (such as games started and won), which lessons you have completed and your choice of theme. This data is stored only on your device, in the browser's extension storage, and is used only to resume your game and show your progress. It is never sent anywhere.
-
-This extension does not use cookies, analytics, advertising or any third-party services, and it does not read or change the websites you visit.
-
-You can delete all saved data at any time by removing the extension from Chrome.
-
-If these practices change, this policy will be updated and the "Last updated" date changed.
-
-Questions: tyler.sheehy3@gmail.com
-```
+<!-- Source: privacy.md in this repo (GitHub Pages, main branch root). The full text is only there, so there is one copy to keep correct. -->
 
 ## Distribution
 
@@ -151,7 +136,8 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Ready to submit |
+| 1.2.0 | not yet | Optional Google sign-in, daily leaderboards, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Waiting for a sync test with a real account on the public server |
+| 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Skipped: included in 1.2.0 |
 | 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Skipped: included in 1.1.0 |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |
 | 1.0.0 | 2026-11-11 | Initial release: six difficulty levels, notes, hints, undo, pause, scoring, high scores, keyboard play, 12 technique lessons. | Published (approved by 2026-11-12) |

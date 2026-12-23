@@ -4,21 +4,43 @@ title: Privacy Policy for Sudoku for Fun
 
 # Privacy Policy for Sudoku for Fun
 
-Last updated: 2026-11-11
+Last updated: 2026-12-23
 
-Sudoku for Fun does not collect, store on any server, or transmit any personal data or browsing information.
+You can play Sudoku for Fun without an account. Unless you choose to sign in, everything stays on your device and nothing is sent to us.
 
-## What is saved
+## What is saved on your device
 
-The extension saves your game in progress, your high scores, your play statistics (such as games started and won), which lessons you have completed and your choice of theme. This data is stored only on your device, in the browser's extension storage, and is used only to resume your game and show your progress. It is never sent anywhere.
+Your games in progress, high scores, play statistics (such as games started and won), completed lessons and choice of theme are saved in the browser's extension storage.
 
-## Third parties
+## If you sign in
 
-This extension does not use cookies, analytics, advertising or any third-party services, and it does not read or change the websites you visit. No data is shared with anyone.
+Signing in is optional. It adds a leaderboard for daily puzzles and keeps your progress the same on each computer you sign in on. When you sign in, our server stores:
+
+- **An account number from Google**, so we recognize you next time. We do not ask Google for your name, email address or profile picture, and we do not receive them. Your browser sends us a short-lived code from Google, which we check with Google once and do not keep.
+- **The leaderboard name you choose.** Other people can see it.
+- **Your daily puzzle results:** when you started and finished, your time, hints, mistakes and each move you made. Moves are used to check that a result is real. Your name, time and number of hints can appear on the public leaderboard.
+- **Your saved games, high scores, play statistics and completed lessons**, so they can follow you to another computer.
+- **Names you report**, and that you reported them.
+
+Our server also uses your internet address (IP address) for a short time to limit how many requests one connection can make. It is held in memory and not saved in our database. We do not keep a log of visits. If something goes wrong, an address can appear in a small technical error log on the server, which is overwritten as it fills up.
+
+## How it is used and shared
+
+This information is used only to run the leaderboard and keep your progress in step. It is not sold, used for advertising or used to track you. There are no analytics or ads. The extension does not read or change the websites you visit.
+
+- **Google** handles the sign-in, under its own privacy policy.
+- **Oracle Cloud** provides the computer our server runs on, in the United States. The information is stored there.
+- Leaderboard names and results are public.
+
+Our use of information received from Google follows the Chrome Web Store User Data Policy, including its Limited Use requirements.
+
+Information is encrypted while it travels between your browser and our server.
 
 ## Deleting your data
 
-You can delete all saved data at any time by removing the extension from Chrome.
+- **Your account:** open Daily puzzles and choose to delete your account. This removes your account number, name, results, reports and saved games from the server straight away. It also disappears from our backup copies within 14 days.
+- **Signing out** stops sending anything, but keeps your account.
+- **Your device:** removing the extension from Chrome deletes what is saved on that device. It does not delete your account, so delete that first if you want both gone.
 
 ## Changes to this policy
 

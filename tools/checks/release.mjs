@@ -9,7 +9,7 @@ if (!/^const SERVER = 'https:\/\/[^/']+';$/m.test(read('background/server-addres
 }
 for (const f of ['privacy.md', 'CHROMEWEBSTORE.md']) {
   if (/never sent anywhere|or transmit any|never leaves the device|Nothing is synced|Nothing is collected or sent/i.test(read(f))) {
-    problems.push(`${f} still says nothing is sent, but players can now sign in. See docs/privacy-1.2.0-draft.md.`);
+    problems.push(`${f} still says nothing is sent, but players can now sign in.`);
   }
 }
 if (/\[[^\]]+\](?!\()/.test(read('privacy.md'))) problems.push('privacy.md has [parts in brackets] that need filling in.');
