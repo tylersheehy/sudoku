@@ -26,7 +26,10 @@ void Game::record(int cell, int value, uint64_t now_ms) {
   // If the clock was turned back, the move counts as taking no time.
   const uint64_t dt = now_ms > last_event_ms ? now_ms - last_event_ms : 0;
   last_event_ms = now_ms;
-  if (log.size() >= kMaxLog) { flags |= kLogOverflow; return; }
+  if (log.size() >= kMaxLog) {
+    flags |= kLogOverflow;
+    return;
+  }
   log.push_back({static_cast<uint32_t>(std::min<uint64_t>(dt, UINT32_MAX)), static_cast<uint8_t>(cell),
                  static_cast<uint8_t>(value)});
 }

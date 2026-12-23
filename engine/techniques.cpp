@@ -14,7 +14,8 @@ Solver::Solver(const Grid& start) : grid_(start) {
     if (grid_[i]) continue;
     empties_++;
     unsigned m = 511;
-    for (int p : kTables.peers[i]) if (grid_[p]) m &= ~unsigned(bit_of(grid_[p]));
+    for (int p : kTables.peers[i])
+      if (grid_[p]) m &= ~unsigned(bit_of(grid_[p]));
     cand_[i] = static_cast<uint16_t>(m);
   }
 }
@@ -73,7 +74,11 @@ bool Solver::hidden_single() {
   for (int u = 0; u < 27; u++) {
     for (int d = 1; d <= 9; d++) {
       int cell = -1, n = 0;
-      for (int i : kTables.units[u]) if (!grid_[i] && (cand_[i] & bit_of(d))) { cell = i; n++; }
+      for (int i : kTables.units[u])
+        if (!grid_[i] && (cand_[i] & bit_of(d))) {
+          cell = i;
+          n++;
+        }
       if (n != 1) continue;
       if (!pattern_) {
         pattern_.emplace();
@@ -97,23 +102,35 @@ bool Solver::locked() {
     p.digit = static_cast<uint8_t>(d);
     p.unit = static_cast<uint8_t>(u);
     p.box = box;
-    for (int i : kTables.units[u]) if (!grid_[i] && (cand_[i] & bit_of(d))) p.add_cell(i);
+    for (int i : kTables.units[u])
+      if (!grid_[i] && (cand_[i] & bit_of(d))) p.add_cell(i);
     pattern_ = p;
     return true;
   };
   bool changed = false;
-  const auto clear = [&](int i, uint16_t bit) { if (cand_[i] & bit) { cand_[i] &= ~bit; changed = true; } };
+  const auto clear = [&](int i, uint16_t bit) {
+    if (cand_[i] & bit) {
+      cand_[i] &= ~bit;
+      changed = true;
+    }
+  };
 
   for (int b = 0; b < 9; b++) {
     for (int d = 1; d <= 9; d++) {
       const uint16_t bit = bit_of(d);
       unsigned rows = 0, cols = 0;
-      for (int i : kTables.units[18 + b]) if (cand_[i] & bit) { rows |= 1u << row_of(i); cols |= 1u << col_of(i); }
+      for (int i : kTables.units[18 + b])
+        if (cand_[i] & bit) {
+          rows |= 1u << row_of(i);
+          cols |= 1u << col_of(i);
+        }
       if (std::has_single_bit(rows)) {
-        for (int i : kTables.units[std::countr_zero(rows)]) if (box_of(i) != b) clear(i, bit);
+        for (int i : kTables.units[std::countr_zero(rows)])
+          if (box_of(i) != b) clear(i, bit);
       }
       if (std::has_single_bit(cols)) {
-        for (int i : kTables.units[9 + std::countr_zero(cols)]) if (box_of(i) != b) clear(i, bit);
+        for (int i : kTables.units[9 + std::countr_zero(cols)])
+          if (box_of(i) != b) clear(i, bit);
       }
       if (changed) return found(kPointing, d, 18 + b, kNone);
     }
@@ -122,7 +139,8 @@ bool Solver::locked() {
     for (int d = 1; d <= 9; d++) {
       const uint16_t bit = bit_of(d);
       unsigned boxes = 0;
-      for (int i : kTables.units[k]) if (cand_[i] & bit) boxes |= 1u << box_of(i);
+      for (int i : kTables.units[k])
+        if (cand_[i] & bit) boxes |= 1u << box_of(i);
       if (!std::has_single_bit(boxes)) continue;
       const int b = std::countr_zero(boxes);
       for (int i : kTables.units[18 + b]) {

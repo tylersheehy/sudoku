@@ -51,7 +51,10 @@ class Reader {
     int bits = 0;
     bool ok = true;
     for (auto& cell : cells) {
-      while (bits < width) { buffer |= uint32_t{bytes_[at_++]} << bits; bits += 8; }
+      while (bits < width) {
+        buffer |= uint32_t{bytes_[at_++]} << bits;
+        bits += 8;
+      }
       const uint32_t v = buffer & ((1u << width) - 1);
       ok = ok && v <= max;
       cell = static_cast<typename Cells::value_type>(v);
@@ -77,7 +80,8 @@ bool valid_move(const Move& m) {
 bool consistent(const Game& g) {
   if (!is_solved_grid(g.solution)) return false;
   const auto keeps_clues = [&](const Grid& values) {
-    for (int i = 0; i < 81; i++) if (g.clues[i] && values[i] != g.clues[i]) return false;
+    for (int i = 0; i < 81; i++)
+      if (g.clues[i] && values[i] != g.clues[i]) return false;
     return true;
   };
   if (!keeps_clues(g.solution) || !keeps_clues(g.values)) return false;

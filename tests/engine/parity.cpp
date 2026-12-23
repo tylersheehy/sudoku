@@ -74,7 +74,8 @@ static std::string grids(std::istringstream& in) {
   const Grid g = grid(cells);
   const SearchResult r = search(g, limit, nullptr);
   std::ostringstream out;
-  out << cells << ' ' << limit << ' ' << r.count << ' ' << (r.count ? text(r.solution) : "-") << ' ' << checksum(encode_steps(g));
+  out << cells << ' ' << limit << ' ' << r.count << ' ' << (r.count ? text(r.solution) : "-") << ' '
+      << checksum(encode_steps(g));
   return out.str();
 }
 
@@ -104,8 +105,13 @@ static std::string games(std::istringstream& in) {
     char act;
     int cell, digit;
     if (std::sscanf(move.c_str(), "%c:%d:%d", &act, &cell, &digit) != 3) return "bad move " + move;
-    const Action action = act == 'e' ? Action::kEnter : act == 'n' ? Action::kNote : act == 'x' ? Action::kErase
-      : act == 'u' ? Action::kUndo : act == 'h' ? Action::kHint : act == 'k' ? Action::kKeepPlaying : Action::kGiveUp;
+    const Action action = act == 'e'   ? Action::kEnter
+                          : act == 'n' ? Action::kNote
+                          : act == 'x' ? Action::kErase
+                          : act == 'u' ? Action::kUndo
+                          : act == 'h' ? Action::kHint
+                          : act == 'k' ? Action::kKeepPlaying
+                                       : Action::kGiveUp;
     g.apply(action, cell, digit, 0);
     out << (first ? "" : ",") << act << ':' << cell << ':' << digit << ':' << checksum(state_bytes(g));
     first = false;
@@ -115,10 +121,16 @@ static std::string games(std::istringstream& in) {
 
 int main(int argc, char** argv) {
   const bool print = argc == 6 && std::string(argv[5]) == "print";
-  if (argc != 5 && !print) { std::cerr << "usage: parity <kind> <file> <part> <parts>\n"; return 2; }
+  if (argc != 5 && !print) {
+    std::cerr << "usage: parity <kind> <file> <part> <parts>\n";
+    return 2;
+  }
   const std::string kind = argv[1];
-  const auto check = kind == "boards" ? boards : kind == "dailies" ? dailies : kind == "grids" ? grids
-    : kind == "months" ? months : games;
+  const auto check = kind == "boards"    ? boards
+                     : kind == "dailies" ? dailies
+                     : kind == "grids"   ? grids
+                     : kind == "months"  ? months
+                                         : games;
   const int part = std::stoi(argv[3]), parts = std::stoi(argv[4]);
   std::ifstream file(argv[2]);
   int line_number = 0, checked = 0, failed = 0;
@@ -127,10 +139,14 @@ int main(int argc, char** argv) {
     if (!line.empty() && line.back() == '\r') line.pop_back();
     std::istringstream in(line);
     const std::string got = check(in);
-    if (print) { std::cout << got << '\n'; continue; }
+    if (print) {
+      std::cout << got << '\n';
+      continue;
+    }
     checked++;
     if (got == line) continue;
-    if (failed++ < 3) std::cerr << "line " << line_number + 1 << "\n  JavaScript " << line << "\n  engine     " << got << '\n';
+    if (failed++ < 3)
+      std::cerr << "line " << line_number + 1 << "\n  JavaScript " << line << "\n  engine     " << got << '\n';
   }
   if (print) return 0;
   std::cout << kind << ": " << checked << " checked, " << failed << " different\n";

@@ -66,7 +66,9 @@ struct Searcher {
       const unsigned m = ~unsigned(rows[row_of(i)] | cols[col_of(i)] | boxes[box_of(i)]) & 511;
       const int n = std::popcount(m);
       if (n < fewest) {
-        fewest = n; best = i; mask = m;
+        fewest = n;
+        best = i;
+        mask = m;
         if (n < 2) break;
       }
     }
@@ -77,16 +79,21 @@ struct Searcher {
     if (fewest == 0) return false;
     std::array<uint8_t, 9> digits;
     size_t count = 0;
-    for (int d = 1; d <= 9; d++) if (mask & bit_of(d)) digits[count++] = static_cast<uint8_t>(d);
+    for (int d = 1; d <= 9; d++)
+      if (mask & bit_of(d)) digits[count++] = static_cast<uint8_t>(d);
     if (rng) shuffle({digits.data(), count}, *rng);
     uint16_t &r = rows[row_of(best)], &c = cols[col_of(best)], &b = boxes[box_of(best)];
     for (size_t k = 0; k < count; k++) {
       const uint16_t bit = bit_of(digits[k]);
       g[best] = digits[k];
-      r |= bit; c |= bit; b |= bit;
+      r |= bit;
+      c |= bit;
+      b |= bit;
       if (run()) return true;
       g[best] = 0;
-      r &= ~bit; c &= ~bit; b &= ~bit;
+      r &= ~bit;
+      c &= ~bit;
+      b &= ~bit;
     }
     return false;
   }
@@ -98,7 +105,9 @@ SearchResult search(const Grid& grid, int limit, SplitMix64* rng) {
   for (int i = 0; i < 81; i++) {
     if (!grid[i]) continue;
     const uint16_t bit = bit_of(grid[i]);
-    s.rows[row_of(i)] |= bit; s.cols[col_of(i)] |= bit; s.boxes[box_of(i)] |= bit;
+    s.rows[row_of(i)] |= bit;
+    s.cols[col_of(i)] |= bit;
+    s.boxes[box_of(i)] |= bit;
   }
   s.run();
   return s.result;
@@ -116,12 +125,17 @@ bool eliminate(Masks& m, int cell, uint16_t bit, Trace* trace) {
   if (std::has_single_bit(m[cell])) {
     const uint16_t last = m[cell];
     if (trace) trace->push_back({at, kNone, static_cast<uint8_t>(digit_of(last)), 0});
-    for (int p : kTables.peers[cell]) if (!eliminate(m, p, last, trace)) return false;
+    for (int p : kTables.peers[cell])
+      if (!eliminate(m, p, last, trace)) return false;
   }
   const auto digit = static_cast<uint8_t>(digit_of(bit));
   for (int unit : {row_of(cell), 9 + col_of(cell), 18 + box_of(cell)}) {
     int where = -1, n = 0;
-    for (int k : kTables.units[unit]) if (m[k] & bit) { where = k; n++; }
+    for (int k : kTables.units[unit])
+      if (m[k] & bit) {
+        where = k;
+        n++;
+      }
     if (n == 0) {
       if (trace) trace->push_back({kNone, static_cast<uint8_t>(unit), digit, 1});
       return false;

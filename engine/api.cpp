@@ -53,8 +53,8 @@ API int32_t generate_daily(uint32_t yyyymmdd, int32_t difficulty, uint8_t* out_c
 // out_meta is 8 bytes: matched the request, level, hardest technique, number of clues, then zeros.
 API int32_t generate_puzzle(uint32_t seed_lo, uint32_t seed_hi, int32_t difficulty, int32_t technique,
                             uint32_t max_attempts, uint8_t* out_clues, uint8_t* out_solution, uint8_t* out_meta) {
-  if (difficulty < 0 || difficulty > 5 || technique < -1 || technique >= kPatternTypes || !out_clues ||
-      !out_solution || !out_meta || max_attempts < 1 || max_attempts > kMaxAttempts) {
+  if (difficulty < 0 || difficulty > 5 || technique < -1 || technique >= kPatternTypes || !out_clues || !out_solution ||
+      !out_meta || max_attempts < 1 || max_attempts > kMaxAttempts) {
     return kBadArgument;
   }
   const Puzzle p = generate(uint64_t{seed_hi} << 32 | seed_lo, difficulty, technique, max_attempts);
@@ -70,11 +70,13 @@ API int32_t rate_steps(const uint8_t* clues, uint8_t* out, uint32_t cap) {
   return copy_out(encode_steps(g), out, cap);
 }
 
-API int32_t game_new(const uint8_t* clues, const uint8_t* solution, int32_t difficulty, uint32_t day,
-                     int32_t technique, uint32_t flags, double now_ms) {
+API int32_t game_new(const uint8_t* clues, const uint8_t* solution, int32_t difficulty, uint32_t day, int32_t technique,
+                     uint32_t flags, double now_ms) {
   Game g;
-  if (!read_grid(clues, g.clues) || !read_grid(solution, g.solution) || !is_solved_grid(g.solution)) return kBadArgument;
-  for (int i = 0; i < 81; i++) if (g.clues[i] && g.clues[i] != g.solution[i]) return kBadArgument;
+  if (!read_grid(clues, g.clues) || !read_grid(solution, g.solution) || !is_solved_grid(g.solution))
+    return kBadArgument;
+  for (int i = 0; i < 81; i++)
+    if (g.clues[i] && g.clues[i] != g.solution[i]) return kBadArgument;
   const bool daily = flags & kDaily;
   if (difficulty < 0 || difficulty > 5 || technique < -1 || technique >= kPatternTypes || !is_time(now_ms) ||
       (flags & ~uint32_t(kDaily | kPractice | kPracticeMissed)) || (daily ? !is_date(day) : day != 0)) {

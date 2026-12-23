@@ -8,7 +8,10 @@
 namespace sudoku {
 
 namespace {
-struct Option { uint8_t id; uint16_t mask; };  // a cell, digit or line, and what it covers
+struct Option {
+  uint8_t id;
+  uint16_t mask;
+};  // a cell, digit or line, and what it covers
 
 // Looks for n options that together cover exactly n things, in order. `use` returns true to accept.
 template <typename Use>
@@ -38,7 +41,10 @@ bool Solver::naked_subset(int n) {
       bool any = false;
       for (int i : kTables.units[u]) {
         const bool mine = std::find(chosen.begin(), chosen.begin() + n, i) != chosen.begin() + n;
-        if (!grid_[i] && !mine && (cand_[i] & mask)) { cand_[i] &= ~mask; any = true; }
+        if (!grid_[i] && !mine && (cand_[i] & mask)) {
+          cand_[i] &= ~mask;
+          any = true;
+        }
       }
       if (!any) return false;
       Pattern p;
@@ -61,7 +67,8 @@ bool Solver::hidden_subset(int n) {
     size_t count = 0;
     for (int d = 1; d <= 9; d++) {
       unsigned places = 0;
-      for (int k = 0; k < 9; k++) if (!grid_[unit[k]] && (cand_[unit[k]] & bit_of(d))) places |= 1u << k;
+      for (int k = 0; k < 9; k++)
+        if (!grid_[unit[k]] && (cand_[unit[k]] & bit_of(d))) places |= 1u << k;
       const int size = std::popcount(places);
       if (size >= 2 && size <= n) options[count++] = {static_cast<uint8_t>(d), static_cast<uint16_t>(places)};
     }
@@ -75,7 +82,10 @@ bool Solver::hidden_subset(int n) {
         if (!(places >> k & 1)) continue;
         const int i = unit[k];
         p.add_cell(i);
-        if (cand_[i] & ~digits) { cand_[i] &= digits; any = true; }
+        if (cand_[i] & ~digits) {
+          cand_[i] &= digits;
+          any = true;
+        }
       }
       if (!any) return false;
       p.type = n == 2 ? kHiddenPair : kHiddenTriple;
@@ -99,7 +109,8 @@ bool Solver::fish(int n) {
       size_t count = 0;
       for (int line = 0; line < 9; line++) {
         unsigned places = 0;
-        for (int k = 0; k < 9; k++) if (cand_[at(line, k)] & bit) places |= 1u << k;
+        for (int k = 0; k < 9; k++)
+          if (cand_[at(line, k)] & bit) places |= 1u << k;
         const int size = std::popcount(places);
         if (size >= 2 && size <= n) options[count++] = {static_cast<uint8_t>(line), static_cast<uint16_t>(places)};
       }
@@ -111,7 +122,10 @@ bool Solver::fish(int n) {
           for (int line = 0; line < 9; line++) {
             if (std::find(chosen.begin(), chosen.begin() + n, line) != chosen.begin() + n) continue;
             uint16_t& c = cand_[at(line, k)];
-            if (c & bit) { c &= ~bit; any = true; }
+            if (c & bit) {
+              c &= ~bit;
+              any = true;
+            }
           }
         }
         if (!any) return false;
@@ -142,7 +156,8 @@ bool Solver::xy_wing() {
     const unsigned pm = cand_[pivot];
     std::array<uint8_t, 20> wings;
     int count = 0;
-    for (int i : kTables.peers[pivot]) if (pair_at(i)) wings[count++] = static_cast<uint8_t>(i);
+    for (int i : kTables.peers[pivot])
+      if (pair_at(i)) wings[count++] = static_cast<uint8_t>(i);
     for (int a = 0; a < count; a++) {
       for (int b = a + 1; b < count; b++) {
         const unsigned A = cand_[wings[a]], B = cand_[wings[b]], z = A & B;
@@ -150,7 +165,10 @@ bool Solver::xy_wing() {
         if (!std::has_single_bit(z) || (z & pm)) continue;
         bool any = false;
         for (int i = 0; i < 81; i++) {
-          if (!grid_[i] && (cand_[i] & z) && sees(i, wings[a]) && sees(i, wings[b])) { cand_[i] &= ~z; any = true; }
+          if (!grid_[i] && (cand_[i] & z) && sees(i, wings[a]) && sees(i, wings[b])) {
+            cand_[i] &= ~z;
+            any = true;
+          }
         }
         if (!any) continue;
         Pattern p;

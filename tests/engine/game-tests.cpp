@@ -18,7 +18,8 @@ static Game start(int level = 0, uint32_t day = 0) {
   return g;
 }
 static int open_cell(const Game& g) {
-  for (int i = 0; i < 81; i++) if (!g.locked(i)) return i;
+  for (int i = 0; i < 81; i++)
+    if (!g.locked(i)) return i;
   return -1;
 }
 static int wrong(const Game& g, int cell) { return g.solution[cell] % 9 + 1; }
@@ -155,32 +156,40 @@ TEST_CASE("damaged saves are refused and leave the current game alone") {
     return import_game(b, target) != ImportError::kNone;
   };
   for (size_t n = 0; n < good.size(); n++) REQUIRE(import_game(std::span(good).first(n), target) != ImportError::kNone);
-  for (size_t i = 0; i < good.size(); i++) { auto b = good; b[i] ^= 1; REQUIRE(refused(b, false)); }
+  for (size_t i = 0; i < good.size(); i++) {
+    auto b = good;
+    b[i] ^= 1;
+    REQUIRE(refused(b, false));
+  }
   auto longer = good;
   longer.push_back(0);
   CHECK(refused(longer, true));
 
   // Each of these has a correct checksum, so only the specific check can catch it.
-  const auto with = [&](size_t at, uint8_t v) { auto b = good; b[at] = v; return refused(b, true); };
-  CHECK(with(5, 0x20));   // unknown flag
-  CHECK(with(5, 0));      // a day without the daily flag
-  CHECK(with(6, 6));      // difficulty
-  CHECK(with(7, 4));      // status
-  CHECK(with(8, 0));      // 1 January becomes a day that doesn't exist
-  CHECK(with(14, 12));    // technique
-  CHECK(with(15, 11));    // hardest
-  CHECK(with(40, 4));     // hints
-  CHECK(with(41, 1));     // reserved
-  CHECK(with(42, 101));   // too many undo steps
-  CHECK(with(45, 0xFF));  // too many moves
-  CHECK(with(46, 1));     // reserved
-  CHECK(with(48, 0));     // body size
-  CHECK(with(92, static_cast<uint8_t>(good[92] | 0x10)));   // padding after the clues
-  CHECK(with(93, static_cast<uint8_t>(good[93] ^ 1)));      // solution no longer valid
-  CHECK(with(52, 0xBB));                                    // digit 11
+  const auto with = [&](size_t at, uint8_t v) {
+    auto b = good;
+    b[at] = v;
+    return refused(b, true);
+  };
+  CHECK(with(5, 0x20));                                      // unknown flag
+  CHECK(with(5, 0));                                         // a day without the daily flag
+  CHECK(with(6, 6));                                         // difficulty
+  CHECK(with(7, 4));                                         // status
+  CHECK(with(8, 0));                                         // 1 January becomes a day that doesn't exist
+  CHECK(with(14, 12));                                       // technique
+  CHECK(with(15, 11));                                       // hardest
+  CHECK(with(40, 4));                                        // hints
+  CHECK(with(41, 1));                                        // reserved
+  CHECK(with(42, 101));                                      // too many undo steps
+  CHECK(with(45, 0xFF));                                     // too many moves
+  CHECK(with(46, 1));                                        // reserved
+  CHECK(with(48, 0));                                        // body size
+  CHECK(with(92, static_cast<uint8_t>(good[92] | 0x10)));    // padding after the clues
+  CHECK(with(93, static_cast<uint8_t>(good[93] ^ 1)));       // solution no longer valid
+  CHECK(with(52, 0xBB));                                     // digit 11
   CHECK(with(266, static_cast<uint8_t>(good[266] | 0x80)));  // padding after the notes
-  CHECK(with(good.size() - 5, 0x1F));                       // unknown move
-  CHECK(with(good.size() - 6, 81));                         // move outside the board
+  CHECK(with(good.size() - 5, 0x1F));                        // unknown move
+  CHECK(with(good.size() - 6, 81));                          // move outside the board
   CHECK(export_game(target) == good);
 }
 
@@ -190,7 +199,8 @@ TEST_CASE("random damage never crashes, and whatever is accepted can be saved ag
   int accepted = 0;
   for (int round = 0; round < 30000; round++) {
     auto b = good;
-    for (uint32_t k = rng.below(4) + 1; k > 0; k--) b[rng.below(static_cast<uint32_t>(b.size()))] = static_cast<uint8_t>(rng.next());
+    for (uint32_t k = rng.below(4) + 1; k > 0; k--)
+      b[rng.below(static_cast<uint32_t>(b.size()))] = static_cast<uint8_t>(rng.next());
     if (rng.below(8) == 0) b.resize(rng.below(static_cast<uint32_t>(b.size())) + 4);
     fix_checksum(b);
     Game g;

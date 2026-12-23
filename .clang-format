@@ -1,0 +1,12 @@
+# C++ layout. Run: clang-format -i engine/*.cpp engine/*.hpp tests/engine/*.cpp
+BasedOnStyle: Google
+Standard: c++20
+ColumnLimit: 120
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: All
+IncludeBlocks: Preserve
+DerivePointerAlignment: false

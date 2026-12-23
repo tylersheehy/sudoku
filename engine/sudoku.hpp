@@ -55,8 +55,19 @@ bool assign(Masks& m, int cell, uint16_t bit, Trace* trace);
 
 /* ---------- Techniques (techniques.cpp, advanced-techniques.cpp) ---------- */
 enum PatternType : uint8_t {
-  kNakedSingle, kHiddenSingle, kPointing, kClaiming, kNakedPair, kHiddenPair,
-  kNakedTriple, kHiddenTriple, kXWing, kXYWing, kSwordfish, kForcing, kPatternTypes
+  kNakedSingle,
+  kHiddenSingle,
+  kPointing,
+  kClaiming,
+  kNakedPair,
+  kHiddenPair,
+  kNakedTriple,
+  kHiddenTriple,
+  kXWing,
+  kXYWing,
+  kSwordfish,
+  kForcing,
+  kPatternTypes
 };
 
 struct Pattern {
@@ -81,7 +92,7 @@ class Solver {
   explicit Solver(const Grid& start);
   int step();  // the technique used, or -1 if stuck
   bool solved() const { return empties_ == 0; }
-  const Pattern& pattern() const { return *pattern_; }
+  const Pattern& pattern() const { return *pattern_; }  // NOLINT(bugprone-unchecked-optional-access): set by step()
   const Grid& grid() const { return grid_; }
   const Masks& candidates() const { return cand_; }
 
@@ -120,7 +131,9 @@ Rating rate(const Grid& puzzle);
 std::vector<uint8_t> encode_steps(const Grid& puzzle);
 
 /* ---------- Puzzle maker (puzzle-maker.cpp) ---------- */
-struct Difficulty { uint8_t level, cap; };
+struct Difficulty {
+  uint8_t level, cap;
+};
 // Easy, Medium, Hard, Expert, Evil, Insane
 inline constexpr std::array<Difficulty, 6> kDifficulties{{{1, 1}, {2, 2}, {3, 3}, {4, 4}, {5, 5}, {6, 99}}};
 
@@ -143,11 +156,19 @@ enum GameFlags : uint8_t { kDaily = 1, kUnlimited = 2, kPractice = 4, kPracticeM
 inline constexpr int kMaxMistakes = 3, kStartHints = 3;
 inline constexpr size_t kMaxUndo = 300, kMaxSavedUndo = 100, kMaxLog = 2048;
 
-struct Snapshot { Grid values; Masks notes; };
-struct Move { uint32_t dt_ms; uint8_t cell, value; };
+struct Snapshot {
+  Grid values;
+  Masks notes;
+};
+struct Move {
+  uint32_t dt_ms;
+  uint8_t cell, value;
+};
 enum LogValue : uint8_t { kLogErase = 0, kLogNote = 0x10, kLogHint = 0x20, kLogUndo = 0x40, kLogKeepPlaying = 0x41 };
 
-struct Hint { uint8_t cell = kNone, digit = 0, technique = kNone, unit = kNone; };
+struct Hint {
+  uint8_t cell = kNone, digit = 0, technique = kNone, unit = kNone;
+};
 
 struct Game {
   Grid clues{}, solution{}, values{}, hinted{}, revealed{}, awarded{}, tries{};
