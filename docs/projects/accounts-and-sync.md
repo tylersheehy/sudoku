@@ -1,6 +1,6 @@
 # Accounts, leaderboard and sync (1.2.0)
 
-**Status:** In progress. The extension works with the real server on one computer. Signing in with Google is still faked everywhere.
+**Status:** In progress. The extension works with the real server on one computer. Real Google sign-in is built, but nobody has tried the whole flow in the game with a real account.
 **Updated:** 2026-12-23
 **Branch:** `accounts-and-sync`. Don't merge it into `main` yet: `main` must stay releasable, and the published privacy policy says nothing is sent anywhere.
 **Needs first:** [Server](server.md) running at a public https address
@@ -23,12 +23,13 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - The server's successful sign-in response includes the local `user_id` and `nickname` along with the token. The HTTP tests use a test-only verifier.
 
 ## Next
-1. Run the [isolated Google experiment](server.md#google-account-experiment) with Tyler's account. The client ID is ready. Real sign-in remains disabled.
-2. Once the experiment succeeds, implement server verification and configure the extension's OAuth client.
+1. Try the whole flow by hand with a real account. See "With real Google" below.
+2. Choose where the server runs: [hosting comparison](hosting.md).
 3. Put the real address in `background/server-address.js`.
-4. **Before release:** update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
+4. **Before release:** review the [draft policy and store answers](../privacy-1.2.0-draft.md) and fill in its gaps. Then update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
 
 ## Not checked
+- The whole flow with a real account: signing in, a name, a leaderboard entry, sync and deleting the account.
 - What happens when Chrome stops the background script in the middle of sending.
 - A computer whose clock is wrong by more than a few seconds.
 
@@ -36,6 +37,8 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - Automatic: `npx playwright test accounts sync`
 - With the real server: build the `test-server` target, set `SUDOKU_TEST_SERVER` to the program's path, and run `npx playwright test online`. Without that setting these tests are skipped.
 - By hand, once there is a server: finish a daily offline, close Chrome, reconnect, and look for exactly one leaderboard entry. Change the same game in two Chrome profiles.
+
+- With real Google: start `tools/local-server.py` ([how](server.md#windows-quick-start)), run `node tools/prepare-sign-in.mjs`, and load `build/real-sign-in` in a separate Chrome profile with extension sync off and no installed copy of the game. Rerun the script after changing the extension. The project folder itself can't sign in, because Google only accepts the store item's ID.
 
 ## Good to know
 - Design details: sections 4, 5 and 6 (M5) of the [plan](../engine-and-online-plan.md).

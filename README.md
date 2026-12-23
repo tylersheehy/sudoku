@@ -74,6 +74,7 @@ sudoku/
 │   ├── Dockerfile.dockerignore       limits container builds to server inputs
 │   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
 │   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
+│   ├── google.hpp, google.cpp        asks Google who is signing in
 │   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
 │   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
 │   └── leaderboard.cpp, sync.cpp     rankings, nicknames, reports and cloud saves
@@ -111,7 +112,7 @@ sudoku/
 ├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
 │   ├── checks/            the project's own checks: file length, broken links, test coverage
-│   ├── prepare-sign-in.mjs    prepares a separate local Chrome sign-in experiment
+│   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in on this computer
 │   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
@@ -122,6 +123,7 @@ sudoku/
 │
 ├── docs/
 │   ├── projects/          one status file per unfinished project
+│   ├── privacy-1.2.0-draft.md     draft privacy policy for the online features, not published
 │   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
 ├── CHANGELOG.md       What changed in each version
 ├── AGENTS.md          Rules for AI tools and people editing the code

@@ -1,6 +1,6 @@
 # Server
 
-**Status:** In progress. Local moderation, proxy handling and daily preparation are complete. The Google experiment and hosting decision are pending.
+**Status:** In progress. Local moderation, proxy handling and daily preparation are complete. Google sign-in checking is built. The hosting decision is pending.
 
 **Updated:** 2026-12-23
 
@@ -12,6 +12,9 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 ## Done
 
+- The [Google experiment](#google-account-experiment) passed on 2026-12-23 with Tyler's account and an OAuth client of the type "Chrome Extension". A "Web application" client does not work with it.
+- `google.cpp` asks Google's token information endpoint over HTTPS and accepts a token only if it was issued to our client ID, has the `openid` scope and has not expired. If Google can't be reached, sign-in returns 503 and can be retried. Windows uses its built-in HTTPS, Linux uses OpenSSL. The database lock is not held meanwhile. On Windows, real Google refused a made-up token as expected. CI repeats that in the container.
+- `SUDOKU_GOOGLE_CLIENT` holds the public OAuth client ID. Without it sign-in returns 503 and everything else works. The local launcher sets it.
 - Added local moderation commands and optional trust for one proxy. Moved puzzle generation outside the shared database lock and added preparation for tomorrow. See the measurements below.
 
 - Prepared the isolated sign-in experiment using the public Chrome and OAuth identifiers. Verified the installed public key matches the supplied store ID. The game manifest and real server are unchanged.
@@ -20,13 +23,13 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 - Successful `POST /v1/auth/google` replies contain the session `token`, the numeric local `user_id` and the saved `nickname` (an empty string until chosen). The Google subject stays on the server.
 - Pinned cpp-httplib 0.28.0, SQLite 3.53.2 and nlohmann/json 3.12.0 by SHA-256. SQLite uses WAL, foreign keys and a five-second busy timeout. Writes use immediate transactions. User IDs are never reused after deletion.
 - Added daily puzzles, move replay, rankings, reports, nicknames, revision-based sync, deletion, signed sessions, request limits, CORS and a health check. The server stores a Google subject ID, never an email or real name. A careful cheat can still compute a solution.
-- Google verification is an interface. Only tests link a fake. The executable returns 503 for sign-in and cannot issue the first session until a real verifier is added.
+- Google verification is an interface. Tests use a fake, which is never part of the real server.
 - Added a container recipe, backups, a restore test and a required server job in CI. Nothing deployed.
 - Added a Windows launcher and a Python restart test. CI also replaces a Docker container using the same volume and checks a fresh backup for the original cached puzzle before requesting it again.
 
 ## Next
 
-1. With Tyler's Google account, test whether the openid-only flow returns a stable subject and an audience we can verify against our client ID. If necessary test the ID token and nonce fallback. Only then implement verification.
+1. Try the whole flow with a real account on this PC. The steps are in [accounts and sync](accounts-and-sync.md#how-to-check-it).
 2. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
 3. Check the Linux build, OpenSSL path, Docker image and GitHub workflow in CI. Docker is unavailable on this PC. Keep PR #4 in draft until Tyler asks otherwise.
 4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
@@ -35,12 +38,12 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 Use a separate Chrome profile with extension sync off and no installed copy of the game. This experiment shares the store ID, so loading it into the regular game profile could interfere with the installed game. Keep the OAuth client tied to the Chrome Web Store item ID if the listing changes.
 
-1. The prepared unpacked folder is `build/sign-in-check`. To rebuild on Windows set `SUDOKU_EXTENSION_ID` and `SUDOKU_CLIENT_ID` to the public item and OAuth client IDs and run `node tools/prepare-sign-in.mjs`. It verifies the installed public key against the item ID. Generated configuration stays under ignored build output.
+1. The prepared unpacked folder is `build/sign-in-check`. To rebuild on Windows run `node tools/prepare-sign-in.mjs --check`. It verifies the installed public key against the item ID. Generated configuration stays under ignored build output.
 2. In the separate profile, open `chrome://extensions`, enable Developer mode and use Load unpacked. Select the prepared folder. Open Details and Extension options. Sign into Chrome with the test account if needed. Keep extension sync off.
 3. Run both checks with the same Google account. Share only the status message. Never send tokens, account IDs or screenshots containing account details. Remove the test extension from that profile afterwards.
 4. A pass requires distinct access tokens, the same nonempty subject, a matching audience, a positive lifetime and only the openid scope. The page checks Google's token information endpoint directly and asks Chrome to evict each token from its cache. It sends nothing to the Sudoku server. This is an observation only. The server must still verify Google tokens independently before issuing sessions.
 
-Both offline tests passed with `node --test tests/server/sign-in.test.mjs`. A temporary headless Chromium profile loaded the page with the expected item ID, client ID, openid scope and identity API. No real account was used. Live consent, Google responses and subject stability remain unchecked.
+Both offline tests passed with `node --test tests/server/sign-in.test.mjs`. A temporary headless Chromium profile loaded the page with the expected item ID, client ID, openid scope and identity API. That run used no real account. The later run with a real account passed.
 
 ## Windows quick start
 

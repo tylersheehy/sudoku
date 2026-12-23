@@ -14,15 +14,20 @@ Planned as 1.2.0. It can't be released until there is a public server and an upd
 - Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
 - You can sign out, or delete your account and everything stored with it.
 
+- If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
+
 ### Behind the scenes
+- The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. The check with a real account passed on 2026-12-23.
+- Drafted the privacy policy and store answers for 1.2.0. The published policy is unchanged.
+- Checking a sign-in with Google no longer holds up other players' requests.
 - Moderators can review nickname reports, hide a name or restore it and clear its reports.
 - The server can now apply request limits separately for players behind a trusted HTTPS proxy.
 - The server prepares tomorrow's puzzles in advance. Other requests can continue while it makes a puzzle.
 - Compared free hosting options for the server. No player data has been moved online.
 - The server now returns the player's account number and chosen nickname at sign-in so another computer can recognize them.
-- Prepared a separate test to check whether Google can identify the same player twice without requesting their name or email. Sign-in remains unavailable in the game.
+- Prepared a separate test to check whether Google can identify the same player twice without requesting their name or email.
 - Added a Windows launcher and a check that saved puzzles survive replacing the server.
-- Built a local server to check daily results move by move, rank players, handle nickname reports and sync saved games between devices. Google sign-in is still pending. Nothing is online yet.
+- Built a local server to check daily results move by move, rank players, handle nickname reports and sync saved games between devices. Nothing is online yet.
 - Added server checks for account deletion, session security, simultaneous saves and restoring backups. These checks will run before changes can be merged.
 - All contact with the server is in `background/`. Pages save as they always have.
 - Browser tests with two computers sharing one account and a stand-in server.
