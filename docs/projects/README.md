@@ -8,6 +8,7 @@ Suggested order:
 2. [Server](server.md): the online part behind leaderboards and sync
 3. [Accounts, leaderboard and sync](accounts-and-sync.md): the online features players see (1.2.0)
 4. [Ranked games and one daily puzzle](ranked.md): ranks from Bronze to Legend, and the main leaderboard
+5. [iPhone app](ios-app.md): the game on iPhone, sharing accounts with the extension
 
 The full design for the first three is in [engine-and-online-plan.md](../engine-and-online-plan.md).
 

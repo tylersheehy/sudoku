@@ -9,3 +9,6 @@ node_modules/
 client_secret*.json
 .env
 .env.*
+
+# Xcode: per-person settings and build output
+xcuserdata/

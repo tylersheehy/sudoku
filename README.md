@@ -111,6 +111,11 @@ sudoku/
 │   └── api.cpp                the functions the extension calls
 ├── CMakeLists.txt     Instructions for compiling the engine
 │
+├── ios/               The iPhone app (Xcode project, SwiftUI); uses the same engine/ files
+│   ├── ios.xcodeproj          open this in Xcode
+│   ├── ios/                   the app: Engine/ (bridge to the C++ engine), the game screen and board
+│   └── iosTests/              checks that the iPhone engine matches the extension
+│
 ├── tests/             Automatic checks (not part of the extension)
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
