@@ -148,7 +148,7 @@ def upgrade(exe, previous, folder, env):
         return {table: db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall() for table in tables}
 
     with closing(sqlite3.connect(path)) as db:
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name='recent_ranked'").fetchone():
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'ranked%'").fetchone():
             raise RuntimeError("Expected the previous database format")
         db.executescript("""
             INSERT INTO users(google_sub,nickname,created_at) VALUES('sample-a','Owl',0),('sample-b','Fox',0);
@@ -162,20 +162,31 @@ def upgrade(exe, previous, folder, env):
         before = records(db)
         puzzles = db.execute("SELECT * FROM daily_puzzles").fetchall()
 
-    for _ in range(2):  # Starting the upgraded server again must also be safe.
+    ranked = {
+        "ranked_players": [(1, 320, 340, 6, 2, 1, 5)],
+        "ranked_games": [(1, 1, 1, b"", b"", 3, '{"won":true}'), (2, 1, 1, b"\x01", b"\x02", 4, None)],
+    }
+    # What versions before ranks received, which they must still receive.
+    expected = {"user_id": 1, "nickname": "Owl", "hints_used": 0, "elapsed_ms": 300000, "rank": 1}
+    for start in range(2):  # Starting the upgraded server again must also be safe.
         with native(exe, folder, env) as (port, _):
-            board = "/v1/leaderboard?day=20260101&difficulty=0"
-            old = request(port, board)
-            new = request(port, board + "&ranks=1")
-            if len(new["entries"]) != 1 or new["entries"][0].pop("division") != 7:
-                raise RuntimeError("Existing result or hidden flag lost")
-            if new.pop("my_skill") is not None or new != old:
-                raise RuntimeError("Old leaderboard contract changed")
+            if request(port, "/v1/leaderboard?day=20260101&difficulty=0") != {"entries": [expected], "me": None}:
+                raise RuntimeError("Old leaderboard reply changed")
+            owl = {"user_id": 1, "nickname": "Owl", "points": 320, "wins": 6, "rank": 1}
+            if request(port, "/v1/ranked") != {"entries": [owl] if start else [], "me": None}:
+                raise RuntimeError("Unexpected ranked leaderboard")
+        with closing(sqlite3.connect(path)) as db:
+            if records(db) != before or not set(puzzles).issubset(db.execute("SELECT * FROM daily_puzzles")):
+                raise RuntimeError("Upgrade changed existing data")
+            if start == 0:  # Ranked games played after the upgrade must survive the second start.
+                for table, rows in ranked.items():
+                    marks = ",".join("?" * len(rows[0]))
+                    db.executemany(f"INSERT INTO {table} VALUES({marks})", rows)
+                db.commit()
+            for table, rows in ranked.items():
+                if db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall() != rows:
+                    raise RuntimeError(f"{table} changed")
     with closing(sqlite3.connect(path)) as db:
-        if records(db) != before or not set(puzzles).issubset(db.execute("SELECT * FROM daily_puzzles")):
-            raise RuntimeError("Upgrade changed existing data")
-        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='recent_ranked'").fetchone():
-            raise RuntimeError("Missing recent scores index")
         if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
             raise RuntimeError("Upgrade integrity check failed")
     print("Rank upgrade preserved player data and old leaderboard replies.")

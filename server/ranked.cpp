@@ -101,6 +101,7 @@ Json active(const Request& r) {
           {"server_time", r.now},
           {"player", describe(player(r.db, r.user))}};
 }
+int next_level(const Request& r) { return ranks.at(rank_of(player(r.db, r.user).points)).level; }
 }  // namespace
 
 void prepare_ranked(Request& r, std::mutex& maker, std::unique_lock<std::mutex>& guard) {
@@ -111,16 +112,18 @@ void prepare_ranked(Request& r, std::mutex& maker, std::unique_lock<std::mutex>&
     tx.commit();
   }
   if (!active(r).is_null()) return;
-  const int level = ranks.at(rank_of(player(r.db, r.user).points)).level;
   // Making a puzzle can take seconds. Don't keep other players waiting, and make only one at a time.
   guard.unlock();
-  {
-    std::lock_guard one(maker);
-    std::random_device random;
-    const uint64_t seed = uint64_t(random()) << 32 | random();
-    r.puzzle = sudoku::generate(seed, level, -1, sudoku::kMaxAttempts);
-    r.puzzle_level = level;
-  }
+  std::lock_guard one(maker);
+  guard.lock();
+  // The same player may have asked twice, and the first request may have started the game while this one waited.
+  if (!active(r).is_null()) return;
+  const int level = next_level(r);
+  guard.unlock();
+  std::random_device random;
+  const uint64_t seed = uint64_t(random()) << 32 | random();
+  r.puzzle = sudoku::generate(seed, level, -1, sudoku::kMaxAttempts);
+  r.puzzle_level = level;
   guard.lock();
 }
 
@@ -129,7 +132,8 @@ Json ranked_start(Request& r) {
   r.signed_in();
   auto current = active(r);
   if (!current.is_null()) return current;
-  require(r.puzzle_level >= 0, 503, "try again");
+  // Missing, or made for a rank the player has since left.
+  require(r.puzzle_level == next_level(r), 503, "try again");
   const auto& p = r.puzzle;
   r.db.exec("INSERT INTO ranked_games(user_id,difficulty,clues,solution,started_at) VALUES(?,?,?,?,?)", r.user,
             r.puzzle_level, Bytes(p.clues.begin(), p.clues.end()), Bytes(p.solution.begin(), p.solution.end()), r.now);
@@ -143,7 +147,7 @@ Json ranked_finish(Request& r) {
                         id, r.user);
   require(row.next(), 404, "unknown game");
   if (!row.str(4).empty()) return Json::parse(row.str(4));
-  const Number level = row.num(), start = row.num(3), waited = r.now - start;
+  const Number level = row.num(), start = row.num(3), waited = std::max<Number>(0, r.now - start);
   if (waited > day_ms) return close(r.db, r.user, id, level, {false, "out of time", day_ms, 0}, r.now);
   if (r.data.value("give_up", false)) return close(r.db, r.user, id, level, {false, "gave up", waited, 0}, r.now);
 

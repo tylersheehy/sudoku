@@ -114,8 +114,8 @@ sudoku/
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
-│   ├── server/                server-tests.cpp, ranked-tests.cpp, http-tests.cpp and restart.py check the server offline;
-│   │                          deploy.sh rehearses the public setup
+│   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp (with ranked-play.hpp)
+│   │                          and restart.py check the server offline; deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes

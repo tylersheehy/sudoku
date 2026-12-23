@@ -135,7 +135,10 @@ struct Service {
       Daily d(r);
       cache.prepare(db, d.day, d.level, guard);
     }
-    if (path == "/v1/ranked/start") prepare_ranked(r, ranked_maker, guard);
+    if (path == "/v1/ranked/start") {
+      prepare_ranked(r, ranked_maker, guard);
+      r.now = config.clock();  // the player's time starts now, not before the puzzle was made
+    }
     Transaction tx(db);
     // A player can sign out or delete the account while generation runs.
     if (s.user)
