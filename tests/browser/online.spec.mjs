@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { test as base, expect, signIn, extensionOrigin } from './computers.mjs';
+import { test as base, expect, signIn, openAccount, closeAccount, extensionOrigin } from './computers.mjs';
 import { newGame, currentGame, gameReady, gameLoaded, gameSaved, cell, openCells } from './extension.mjs';
 
 const program = process.env.SUDOKU_TEST_SERVER;
@@ -30,6 +30,7 @@ async function signedIn(computer, google) {
   return { ...c, page };
 }
 async function chooseName(page, name) {
+  await openAccount(page);
   await page.getByRole('button', { name: 'Choose a name' }).click();
   await page.locator('#nameInput').fill(name);
   await page.getByRole('button', { name: 'Save name' }).click();
@@ -55,6 +56,7 @@ test('a daily result is accepted and both players see the leaderboard', async ({
   await ben.page.locator('#nameInput').fill('Ben');
   await ben.page.getByRole('button', { name: 'Save name' }).click();
   await expect(ben.page.locator('#accountText')).toContainText('name is Ben.');
+  await closeAccount(ben.page);
   await solveDaily(anna);
   await expect.poll(async () => { const r = await result(anna); return [r?.state, r?.reason, r?.result?.ranked]; }).toEqual(['sent', undefined, true]);
   await ben.page.getByRole('button', { name: 'Easy leaderboard' }).click();

@@ -7,7 +7,7 @@ test('the toolbar icon opens the home page once', async ({ context, worker }) =>
   const home = () => context.pages().filter((p) => p.url().endsWith('/home/home.html'));
   await click();
   await expect.poll(() => home().length).toBe(1);
-  await expect(home()[0].locator('h1')).toHaveText('Sudoku for Fun');
+  await expect(home()[0].locator('main h1')).toHaveText('Sudoku for Fun');
   await click();
   await home()[0].waitForTimeout(1000);
   expect(home().length).toBe(1);

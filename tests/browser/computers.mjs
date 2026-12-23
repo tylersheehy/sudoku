@@ -64,7 +64,18 @@ chrome.identity.getAuthToken = async () => {
 });
 export { expect };
 
+// The account window opens from the button at the top of the home page and the Daily puzzles page.
+export async function openAccount(page) {
+  await page.locator('.account-btn').click();
+  await expect(page.locator('#accountDialog')).toBeVisible();
+}
+export async function closeAccount(page) {
+  await page.locator('#accountClose').click();
+  await expect(page.locator('#accountDialog')).toBeHidden();
+}
 export async function signIn(page) {
+  await openAccount(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page.locator('#accountStatus')).toHaveText('You are signed in.');
+  await closeAccount(page);
 }

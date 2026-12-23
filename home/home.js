@@ -1,5 +1,5 @@
 /* Home page: start a new game or continue the saved one, open the lessons or statistics, and see your top scores.
-   Needs save-data.js, levels.js, scores.js, daily-dates.js, dialogs.js and lesson-list.js. Load this file last. */
+   Needs save-data.js, levels.js, scores.js, daily-dates.js, dialogs.js and lesson-list.js. Signing in is in account-window.js. Load this file last. */
 (() => {
 'use strict';
 
@@ -104,4 +104,6 @@ async function refresh() {
 refresh();
 // Coming back to this tab after playing: show the latest scores and saved game.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+// Signing in here brings the account's games and scores.
+chrome.storage?.onChanged.addListener(() => { if (!document.hidden) refresh(); });
 })();

@@ -1,8 +1,8 @@
 # Accounts, leaderboard and sync (1.2.0)
 
-**Status:** Nearly ready. The public server is running, the extension points to it and the policy is written. Still to do: try syncing with a real Google account.
+**Status:** Ready to release once the `sign-in-on-home` branch is merged. The public server and privacy policy are live. Tyler confirmed on 2026-12-23 that games sync between two Chrome profiles with a real Google account.
 **Updated:** 2026-12-23
-**Branch:** merged into `main` on 2026-12-23 with PR #4. The public address and privacy policy are on `public-server`. Merging that branch publishes the policy, so do the sync test first.
+**Branch:** `sign-in-on-home` moves sign-in to the top of the home page, as Tyler asked. Everything else is merged (PRs #4 and #5).
 **Needs first:** [Server](server.md) running at a public https address
 
 Optional Google sign-in, a daily leaderboard, and saved games that follow the player between computers. Playing without signing in keeps working as it does today.
@@ -16,7 +16,7 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - Changes are sent within about half a minute, and at once when a page is hidden or a daily is solved. The plan said 3 seconds, but a running clock would then have sent a save every few seconds.
 
 ## Done
-- Sign-in, names, leaderboard, reporting a name, signing out and deleting the account: `daily/account.js`, `daily/leaderboard.js`, `background/account.js`.
+- Sign-in, names, leaderboard, reporting a name, signing out and deleting the account: `shared/account-window.js`, `daily/leaderboard.js`, `background/account.js`.
 - Sync and results, with retries after 1 minute, doubling up to 60: `background/cloud-sync.js`, `background/daily-results.js`, `background/cloud.js`.
 - Tests against a stand-in server: `tests/browser/accounts.spec.mjs` and `tests/browser/sync.spec.mjs`.
 - Tests that interrupt the background script while sending, and with clocks ten minutes wrong: `tests/browser/cloud-recovery.spec.mjs`. Keyboard use: `tests/browser/daily-accessibility.spec.mjs`.
@@ -26,12 +26,10 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - Tried by hand on 2026-12-23 with Tyler's Google account and the local server: signing in, a name, a leaderboard entry and deleting the account all worked.
 
 ## Next
-1. Try syncing between two Chrome profiles with a real Google account and the public server (see below).
-2. Merge `public-server`, then update the server: `cd ~/sudoku && git pull && sudo server/deploy/setup.sh`. The policy's 14-day limit on backups needs this.
-3. When Tyler asks for the release: set the version to 1.2.0, and copy the description, permission reasons and data answers from `CHROMEWEBSTORE.md` into the store dashboard with the new pictures. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
+1. When Tyler asks for the release: set the version to 1.2.0, and copy the description, permission reasons and data answers from `CHROMEWEBSTORE.md` into the store dashboard with the new pictures. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
 
 ## Not checked
-- Sync between two computers with a real Google account. It passes with a pretend Google.
+- A leaderboard entry on the public server with a real Google account. It worked with the local server.
 
 ## How to check it
 - Automatic: `npx playwright test accounts sync`

@@ -14,11 +14,17 @@ for (const theme of ['light', 'dark']) {
     await press('Tab');
     await expect(page.getByRole('link', { name: 'Home' })).toBeFocused();
     await press('Tab');
+    const top = button('Sign in');
+    await expect(top).toBeFocused();
+    await press('Tab');
     if (theme === 'dark') await press('Enter');
     await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
     await press('Tab');
     await expect(page.getByRole('link', { name: 'Play Easy' })).toBeFocused();
     for (let i = 0; i < 6; i++) await press('Tab');
+    await expect(button('Sign in to see the leaderboards')).toBeFocused();
+    await fits();
+    await press('Enter');
     const login = button('Sign in with Google');
     await expect(login).toBeFocused();
     await expect(login).toHaveAccessibleDescription(/replace/);
@@ -36,6 +42,7 @@ for (const theme of ['light', 'dark']) {
     await input.fill('CloudPanda');
     await press('Enter');
     await expect(button('Change name')).toBeFocused();
+    await press('Escape');
     const board = button('Easy leaderboard');
     const day = (await page.locator('.daily .btn').first().getAttribute('href')).match(/daily=(\d+)/)[1];
     const opponent = 'TwentyLetterNickname';
@@ -64,10 +71,13 @@ for (const theme of ['light', 'dark']) {
     expect(server.requests.filter((r) => r.endsWith('/report'))).toHaveLength(1);
     await press('Escape');
     await expect(board).toBeFocused();
-    const remove = button('Delete my account');
+    const account = button('Your account, CloudPanda');
+    await account.focus();
+    await press('Enter');
+    const remove = page.locator('#accountActions').getByRole('button', { name: 'Delete my account' });
     await remove.focus();
     await press('Enter');
-    await expect(page.getByRole('dialog')).toHaveAccessibleDescription(/for good/);
+    await expect(page.locator('#deleteDialog')).toHaveAccessibleDescription(/for good/);
     await expect(button('Keep my account')).toBeFocused();
     await fits();
     await press('Escape');
@@ -76,5 +86,7 @@ for (const theme of ['light', 'dark']) {
     await press('Tab');
     await press('Enter');
     await expect(login).toBeFocused();
+    await press('Escape');
+    await expect(top).toBeFocused();
   });
 }

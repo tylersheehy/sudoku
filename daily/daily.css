@@ -1,11 +1,12 @@
 /* Daily puzzles page. Colours, fonts and buttons come from shared/theme.css. */
 
-.dpage { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 14px; }
+.dpage { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .dhead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 4px double var(--ink); }
 .dhead h1 { flex: 1; font: 700 34px/1.1 var(--font-print); }
 .intro { margin: 0; color: var(--muted); }
 .intro b { font: 700 22px/1.2 var(--font-print); color: var(--ink); margin-inline-end: 8px; }
 .intro.rules { max-width: 62ch; }
+.link { padding: 4px 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; }
 
 /* One row per level: name, how it is going, and a button */
 .dailies { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -25,22 +26,7 @@
 .daily .note { grid-column: 1 / -1; }
 .daily .board-btn { grid-column: 1; justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; }
 
-/* Signing in */
-.account { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
-.account h2 { font: 700 20px/1.2 var(--font-print); }
-.account p { margin: 0; max-width: 62ch; color: var(--muted); }
-.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.account .account-status { min-height: 1.4em; color: var(--ink); }
-
-/* The windows for the name, deleting the account and the leaderboard. The rest of their look is .menu in theme.css. */
-.menu.wide { width: min(100% - 32px, 440px); }
-.menu h1 { margin: 0; font: 700 22px/1.2 var(--font-print); text-align: center; }
-.menu.wide p { margin: 0; color: var(--muted); }
-.menu label { margin-bottom: -6px; font-weight: 600; }
-.menu input { padding: 12px; border: 1px solid var(--muted); border-radius: 10px; background: var(--cell); color: var(--ink); font: inherit; font-size: 1rem; }
-.menu input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.menu input[aria-invalid="true"] { border-color: var(--bad); }
-.menu.wide .problem { min-height: 1.4em; color: var(--bad); }
+/* The leaderboard window. The rest of its look is .menu in theme.css and account-window.css. */
 .board-scroll { overflow: auto; max-height: min(440px, 60vh); }
 .board-scroll:focus-visible { outline: 2px solid var(--accent); }
 .board-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -54,9 +40,8 @@
 .board-scroll button[aria-disabled="true"] { color: var(--muted); text-decoration: none; cursor: default; }
 .board-scroll { scroll-padding-block-start: 36px; }
 .dpage a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.account p { overflow-wrap: anywhere; }
 @media (max-width: 460px) {
-  .menu form { padding: 16px; grid-template-columns: minmax(0, 1fr); }
   .board-scroll th, .board-scroll td { padding: 8px 3px; }
   .board-scroll table { font-size: 14px; }
+  .dhead h1 { font-size: 26px; }
 }
