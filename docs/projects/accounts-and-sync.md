@@ -10,7 +10,7 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 ## Decided
 - The newest save wins with no question asked. The older one's progress is lost, including its scores and statistics.
 - "Newest" means the last move, not when a game was opened. A puzzle nobody has played never replaces a real game.
-- The first time a computer signs in to an account that already has scores, the account's replace the computer's. The sign-in text says so, and a copy is kept under `sudoku.before-sign-in.v1`. There is no button to restore it. **Tyler hasn't confirmed this rule.**
+- The first time a computer signs in to an account that already has scores, the account's replace the computer's. The sign-in text says so, and a copy is kept under `sudoku.before-sign-in.v1`. There is no button to restore it. Confirmed on 2026-12-23: the account's copy is the one that counts.
 - Nothing is sent before the player clicks "Sign in with Google".
 - No permission to access the server is requested. The plan expected one, but the server already allows requests from the extension's own address, so Chrome doesn't need it. The new permissions are `identity` and `alarms`.
 - Changes are sent within about half a minute, and at once when a page is hidden or a daily is solved. The plan said 3 seconds, but a running clock would then have sent a save every few seconds.
