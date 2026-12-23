@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { root, pages, topLevelNames } from './pages.mjs';
+import { root, pages, backgroundScripts, topLevelNames } from './pages.mjs';
 
 const problems = [];
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -47,6 +47,12 @@ for (const { file, html, scripts } of pages()) {
     const target = path.posix.join(path.posix.dirname(file), link);
     if (!exists(target)) problems.push(`${file} links to ${target}, which doesn't exist.`);
   }
+  findRepeatedNames(file, scripts);
+}
+findRepeatedNames('background/background.js', backgroundScripts());
+
+// Scripts loaded together share their top-level names.
+function findRepeatedNames(file, scripts) {
   const owner = new Map();
   for (const s of scripts.filter(exists)) {
     for (const n of topLevelNames(s)) {

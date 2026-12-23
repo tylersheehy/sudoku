@@ -21,6 +21,10 @@ function markDone() {
   if (!done[id]) { done[id] = true; storeSet(KEY, done); }
   buildPath();
 }
+// Lessons done on another computer, or in another tab.
+chrome.storage?.onChanged.addListener((changes) => {
+  if (changes[KEY]?.newValue) { done = changes[KEY].newValue; buildPath(); }
+});
 
 /* ---------- Board ---------- */
 const lb = $('#lb');

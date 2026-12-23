@@ -6,7 +6,33 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Nothing yet.
+Planned as 1.2.0. It can't be released until there is a public server and an updated privacy policy.
+
+### For players
+- Optional sign-in with Google on the Daily puzzles page. Playing without it works as before, and nothing is sent anywhere until you sign in.
+- A leaderboard for each daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
+- Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
+- You can sign out, or delete your account and everything stored with it.
+
+- If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
+
+### Behind the scenes
+- The server container now uses the same compiler family as the engine tests to avoid a build failure.
+- The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. Signing in, the leaderboard and deleting the account worked with a real Google account on 2026-12-23.
+- Added a one-command setup for putting the server on a free Oracle machine, with HTTPS and nightly backups. GitHub rehearses it on every change. Nothing is online yet.
+- Drafted the privacy policy and store answers for 1.2.0. The published policy is unchanged.
+- Checking a sign-in with Google no longer holds up other players' requests.
+- Moderators can review nickname reports, hide a name or restore it and clear its reports.
+- The server can now apply request limits separately for players behind a trusted HTTPS proxy.
+- The server prepares tomorrow's puzzles in advance. Other requests can continue while it makes a puzzle.
+- Compared free hosting options for the server. No player data has been moved online.
+- The server now returns the player's account number and chosen nickname at sign-in so another computer can recognize them.
+- Prepared a separate test to check whether Google can identify the same player twice without requesting their name or email.
+- Added a Windows launcher and a check that saved puzzles survive replacing the server.
+- Built a local server to check daily results move by move, rank players, handle nickname reports and sync saved games between devices. Nothing is online yet.
+- Added server checks for account deletion, session security, simultaneous saves and restoring backups. These checks will run before changes can be merged.
+- All contact with the server is in `background/`. Pages save as they always have.
+- Browser tests with two computers sharing one account and a stand-in server.
 
 ## 1.1.0 (ready, not released yet)
 

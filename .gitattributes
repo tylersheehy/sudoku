@@ -4,6 +4,10 @@
 *.hpp text eol=lf
 *.mjs text eol=lf
 *.yml text eol=lf
+*.sh text eol=lf
+*.yaml text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
 .clang-* text eol=lf
 tests/fixtures/*.txt text eol=lf
 shared/wasm/sudoku.js text eol=lf

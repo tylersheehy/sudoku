@@ -47,6 +47,15 @@ else()
   target_link_libraries(engine-tests PRIVATE engine)
   add_test(NAME engine-tests COMMAND engine-tests)
 
+  option(SUDOKU_SERVER "Build the native server" ON)
+  if(SUDOKU_SERVER)
+    if(MINGW AND NOT CMAKE_C_COMPILER)
+      set(CMAKE_C_COMPILER clang)
+    endif()
+    enable_language(C)
+    add_subdirectory(server)
+  endif()
+
   # Checks the engine against what the original JavaScript did. Boards are split so they can run in parallel.
   add_executable(parity tests/engine/parity.cpp)
   target_link_libraries(parity PRIVATE engine)

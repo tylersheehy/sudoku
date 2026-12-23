@@ -1,0 +1,4 @@
+# Gets and renews the HTTPS certificate by itself. Visitors' addresses are not written to a log.
+{$SUDOKU_ADDRESS} {
+	reverse_proxy server:8080
+}

@@ -24,6 +24,8 @@ sudoku/
 ├── daily/             The Daily puzzles page (opened from the home page)
 │   ├── daily.html         the page itself
 │   ├── daily.css          how it looks
+│   ├── account.js         signing in, the leaderboard name, and deleting the account
+│   ├── leaderboard.js     the leaderboard window
 │   └── daily.js           today's puzzle for each level, and how far you've got
 │
 ├── stats/             The Statistics page (opened from the home page)
@@ -63,9 +65,23 @@ sudoku/
 │   ├── grid.js            which row, column and box each cell is in
 │   ├── daily-dates.js     which day's puzzles are on
 │   ├── new-puzzle.js      asks for a new puzzle
+│   ├── cloud.js           lets pages ask the background to sync, sign in and so on
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
 │   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
 │
+├── server/            Local server for daily scores and saved games, separate from the extension
+│   ├── CMakeLists.txt, Dockerfile    native build and optional container
+│   ├── Dockerfile.dockerignore       limits container builds to server inputs
+│   ├── deploy/                       puts the server on a public machine
+│   │   ├── setup.sh                  installs or updates everything
+│   │   ├── compose.yaml, Caddyfile   what runs there, and HTTPS
+│   │   └── backup.sh                 the nightly backup
+│   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
+│   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
+│   ├── google.hpp, google.cpp        asks Google who is signing in
+│   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
+│   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
+│   └── leaderboard.cpp, sync.cpp     rankings, nicknames, reports and cloud saves
 ├── engine/            The Sudoku engine, in C++: makes and rates puzzles, and knows the rules
 │   ├── sudoku.hpp             a summary of everything the engine can do
 │   ├── prng.hpp               the random numbers, so the same seed always makes the same puzzle
@@ -81,17 +97,29 @@ sudoku/
 ├── tests/             Automatic checks (not part of the extension)
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
+│   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
+│   ├── server/                server-tests.cpp, http-tests.cpp and restart.py check the server offline;
+│   │                          deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video
 │
 ├── background/        Runs behind the scenes
-│   └── background.js      opens the home page when you click the toolbar icon
+│   ├── background.js      opens the home page when you click the toolbar icon, and loads the files below
+│   ├── server-address.js  where the server is
+│   ├── cloud.js           decides when to talk to the server (only after signing in)
+│   ├── account.js         signing in and out, and sending requests
+│   ├── cloud-sync.js      keeps games and scores the same on every computer
+│   ├── daily-results.js   finished dailies waiting to go on the leaderboard
+│   └── saved-games.js     reads the parts of a saved game that syncing needs
 │
 ├── icons/             The extension's icon in 4 sizes
 ├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
 │   ├── checks/            the project's own checks: file length, broken links, test coverage
+│   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in on this computer
+│   ├── download-backup.ps1    copies the public server's newest backup to this PC
+│   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
 │   ├── build-wasm.ps1     compiles the engine for Chrome
@@ -101,6 +129,8 @@ sudoku/
 │
 ├── docs/
 │   ├── projects/          one status file per unfinished project
+│   ├── oracle-setup.md            step-by-step guide for putting the server online
+│   ├── privacy-1.2.0-draft.md     draft privacy policy for the online features, not published
 │   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
 ├── CHANGELOG.md       What changed in each version
 ├── AGENTS.md          Rules for AI tools and people editing the code

@@ -158,6 +158,11 @@ function renderVeil() {
     veilTitle.textContent = 'Paused';
     veilText.textContent = S.day ? 'The board is hidden. The clock keeps running in a daily puzzle.' : 'The board is hidden and the clock is stopped.';
     veilActions.innerHTML = btn('resume', 'Resume', true);
+  } else if (kind === 'engine' && !/wasm-unsafe-eval/.test(chrome.runtime.getManifest().content_security_policy?.extension_pages)) {
+    // The files are new, but Chrome still has the settings of a version from before the engine.
+    veilTitle.textContent = 'One more step to update';
+    veilText.textContent = 'Your saved game is safe. Chrome is still using the old version\u2019s settings. On the extensions page, click the round arrow on Sudoku for Fun. Don\u2019t remove it, as that deletes your saves.';
+    veilActions.innerHTML = btn('update', 'Open the extensions page', true);
   } else if (kind === 'engine') {
     veilTitle.textContent = 'The game could not start';
     veilText.textContent = 'Your saved game is safe. Reload the page to try again. If that does not help, restart Chrome.';

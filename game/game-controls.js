@@ -52,6 +52,7 @@ veilActions.addEventListener('click', (e) => {
   if (b.dataset.act === 'resume') pause(false);
   else if (b.dataset.act === 'keep') keepPlaying();
   else if (b.dataset.act === 'reload') location.reload();
+  else if (b.dataset.act === 'update') chrome.tabs.create({ url: 'chrome://extensions' });
   else if (b.dataset.act === 'new') { if (S.day) newGame(S.diff, { day: S.day }); else openNewMenu(); }
 });
 

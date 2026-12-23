@@ -1,0 +1,20 @@
+# Only send build inputs. Keep local databases and environment files out.
+**
+!CMakeLists.txt
+!engine/
+engine/*
+!engine/*.cpp
+!engine/*.hpp
+!tests/
+tests/*
+!tests/engine/
+tests/engine/*
+!tests/engine/*.cpp
+!tests/server/
+tests/server/*
+!tests/server/*.cpp
+!server/
+server/*
+!server/CMakeLists.txt
+!server/*.cpp
+!server/*.hpp

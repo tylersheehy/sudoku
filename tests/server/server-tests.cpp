@@ -1,0 +1,233 @@
+#define DOCTEST_CONFIG_IMPLEMENT
+#include <doctest.h>
+#include <chrono>
+#include <filesystem>
+#include <random>
+#include "database.hpp"
+#include "routes.hpp"
+#include "sudoku.hpp"
+using namespace online;
+// Run in a private directory even if the executable is launched by hand.
+int main(int argc, char** argv) {
+  namespace fs = std::filesystem;
+  auto root = fs::current_path();
+  auto sandbox = fs::temp_directory_path() / ("sudoku-tests-" + std::to_string(std::random_device{}()));
+  if (!fs::create_directory(sandbox)) return 1;
+  fs::current_path(sandbox);
+  int result = doctest::Context(argc, argv).run();
+  fs::current_path(root);
+  fs::remove_all(sandbox);
+  return result;
+}
+
+TEST_CASE("Preparing tomorrow follows UTC leap days and year boundaries") {
+  using namespace std::chrono;
+  auto next = [](sys_days date) {
+    return tomorrow_utc(duration_cast<milliseconds>(date.time_since_epoch()).count() + day_ms - 1);
+  };
+  CHECK(next(year(2028) / February / 28) == 20280229);
+  CHECK(next(year(2028) / February / 29) == 20280301);
+  CHECK(next(year(2026) / December / 31) == 20270101);
+}
+TEST_CASE("Native dependencies") { CHECK(sqlite3_libversion_number() == 3053002); }
+TEST_CASE("WAL and foreign keys") {
+  std::filesystem::remove("schema.db");
+  Database db("schema.db");
+  auto mode = db.query("PRAGMA journal_mode");
+  REQUIRE(mode.next());
+  CHECK(mode.str() == "wal");
+  auto timeout = db.query("PRAGMA busy_timeout");
+  REQUIRE(timeout.next());
+  CHECK(timeout.num() == 5000);
+  CHECK_THROWS(db.exec("INSERT INTO daily_sessions VALUES(20261222,0,1,0)"));
+}
+
+struct Fixture {
+  static const char* fresh() {
+    std::filesystem::remove("routes.db");
+    return "routes.db";
+  }
+  Database db{fresh()};
+  static constexpr Number noon = 1797940800000;
+  Json key = {{"day", 20261222}, {"difficulty", 0}};
+  Request r{db, noon, 1, key};
+  sudoku::Puzzle p = sudoku::generate_daily_puzzle(20261222, 0);
+  Fixture() {
+    std::mutex mutex;
+    std::unique_lock guard(mutex);
+    DailyCache cache;
+    cache.prepare(db, 20261222, 0, guard);
+    for (int i = 1; i <= 5; ++i) db.exec("INSERT INTO users(google_sub,created_at) VALUES(?,0)", std::to_string(i));
+  }
+  Bytes solve(int step = 500, int mistakes = 1, bool hint = true) {
+    sudoku::Game g;
+    g.flags = sudoku::kDaily;
+    g.clues = g.values = p.clues;
+    g.solution = p.solution;
+    Number t = 0;
+    using enum sudoku::Action;
+    for (int i = 0; i < 81; ++i)
+      if (!p.clues[i]) {
+        int n = p.solution[i];
+        if (mistakes) {
+          REQUIRE(g.apply(kNote, i, 2, t += step));
+          REQUIRE(g.apply(kUndo, 0, 0, t += step));
+          for (int j = 0; j < mistakes; ++j) REQUIRE(g.apply(kEnter, i, (n + j) % 9 + 1, t += step));
+          if (mistakes == 3) REQUIRE(g.apply(kKeepPlaying, 0, 0, t += step));
+          REQUIRE(g.apply(kErase, i, 0, t += step));
+          mistakes = 0;
+        }
+        REQUIRE(g.apply(hint ? kHint : kEnter, i, n, t += step));
+        hint = false;
+      }
+    return sudoku::export_log(g);
+  }
+  Json finish(const Bytes& log, Number time = noon) {
+    r.data["move_log"] = hex(log);
+    r.data["finished_at"] = time;
+    r.data["mistakes"] = 0;
+    r.data["hints_used"] = 0;
+    return submit(r);
+  }
+};
+TEST_CASE_FIXTURE(Fixture, "Daily clues and first signed start") {
+  r.user = 0;
+  auto response = daily(r);
+  CHECK(response["clues"] == Json(p.clues));
+  CHECK_FALSE(response.contains("solution"));
+  r.user = 1;
+  r.now += 1000;
+  daily(r);
+  r.now += 1000;
+  daily(r);
+  auto start = db.query("SELECT started_at FROM daily_sessions");
+  REQUIRE(start.next());
+  CHECK(start.num() == noon + 1000);
+  r.data["day"] = 20261223;
+  CHECK_THROWS_AS(daily(r), Error);
+}
+TEST_CASE_FIXTURE(Fixture, "Replay checks and idempotent results") {
+  r.now -= 90000;
+  daily(r);
+  r.now = noon;
+  auto log = solve();
+  auto forged = log;
+  forged[4 * 6 + 5] ^= 1;
+  CHECK_THROWS_AS(finish(forged), Error);
+  forged = log;
+  forged.pop_back();
+  CHECK_THROWS_AS(finish(forged), Error);
+  CHECK_THROWS_AS(finish(solve(399, 0, false)), Error);
+  CHECK_THROWS_AS(finish(log, noon + 120001), Error);
+  r.now += 8 * day_ms;
+  CHECK_THROWS_AS(finish(log), Error);
+  CHECK_THROWS_AS(finish(log, noon + day_ms), Error);
+  r.now = noon;
+  auto score = finish(log);
+  CHECK(score["hints_used"] == 1);
+  CHECK(score["mistakes"] == 1);
+  CHECK(score["elapsed_ms"] == 90000);
+  CHECK(finish({}) == score);
+  r.user = 2;
+  r.now += 6 * day_ms;
+  CHECK(finish(solve(500, 3))["ranked"] == false);
+}
+TEST_CASE_FIXTURE(Fixture, "Ties, own rank, reports and nickname rules") {
+  CHECK(leaderboard(r)["entries"].empty());
+  auto set_name = [&](const std::string& n) {
+    r.data["nickname"] = n;
+    return nickname(r);
+  };
+  CHECK_THROWS_AS(set_name("Admin"), Error);
+  set_name("Player");
+  CHECK_THROWS_AS(set_name("Another"), Error);
+  r.user = 2;
+  CHECK_THROWS_AS(set_name("pLaYer"), Error);
+  for (int i = 1; i <= 4; i++) {
+    r.user = i;
+    if (i > 1) set_name("Player" + std::to_string(i));
+    finish(solve(i == 3 ? 600 : 500, i == 4 ? 3 : 0, false), noon - i);
+  }
+  r.user = 3;
+  r.data["limit"] = 2;
+  auto board = leaderboard(r);
+  CHECK(board["entries"][0]["user_id"] == 2);
+  CHECK(board["entries"][1]["rank"] == 1);
+  CHECK(board["me"]["rank"] == 3);
+  r.data["user_id"] = 1;
+  report(r);
+  report(r);
+  r.user = 2;
+  report(r);
+  CHECK(leaderboard(r)["entries"][1]["user_id"] == 1);
+  r.user = 4;
+  report(r);
+  r.user = 1;
+  CHECK(leaderboard(r)["me"].is_null());
+  r.user = 3;
+  CHECK(leaderboard(r)["me"]["rank"] == 2);
+}
+TEST_CASE_FIXTURE(Fixture, "Save validation and conflict copy") {
+  sudoku::Game game;
+  game.clues = game.values = p.clues;
+  game.solution = p.solution;
+  game.hardest = p.rating.hardest;
+  auto b = sudoku::export_game(game);
+  r.data = {{"base_revision", 0}, {"edited_at", noon + 500}, {"state_blob", hex(b)}};
+  CHECK(save(r, "game")["edited_at"] == noon);
+  b[100] ^= 1;
+  r.data["state_blob"] = hex(b);
+  CHECK_THROWS_AS(save(r, "game"), Error);
+  r.data["state_blob"] = std::string(65538, '0');
+  CHECK_THROWS_AS(save(r, "game"), Error);
+  CHECK_THROWS_AS(save(r, "progress"), Error);
+  r.data["state_blob"] = "invalid";
+  CHECK_THROWS_AS(save(r, "progress"), Error);
+  r.data["state_blob"] = "{}";
+  CHECK(save(r, "progress")["revision"] == 1);
+  r.data["state_blob"] = "[]";
+  auto conflict = save(r, "progress");
+  CHECK(r.status == 409);
+  CHECK(conflict["state_blob"] == "{}");
+  CHECK(conflict["revision"] == 1);
+  CHECK(conflict["edited_at"] == noon);
+  r.data["base_revision"] = 1;
+  CHECK(save(r, "progress")["revision"] == 2);
+  CHECK(saves(r)["slots"]["progress"]["state_blob"] == "[]");
+  r.user = 2;
+  CHECK(saves(r)["slots"].empty());
+}
+TEST_CASE_FIXTURE(Fixture, "Backup restored to another file") {
+  std::filesystem::remove("backup.db");
+  std::filesystem::remove("restore.db");
+  finish(solve());
+  db.backup("backup.db");
+  CHECK_THROWS(db.backup("backup.db"));
+  std::filesystem::copy_file("backup.db", "restore.db");
+  Database restored("restore.db");
+  auto row = restored.query("SELECT mistakes FROM daily_scores");
+  REQUIRE(row.next());
+  CHECK(row.num() == 1);
+}
+TEST_CASE_FIXTURE(Fixture, "Daily saves match the requested difficulty") {
+  sudoku::Game g;
+  g.clues = g.values = p.clues;
+  g.solution = p.solution;
+  g.flags = sudoku::kDaily;
+  g.day = 20261222;
+  r.data = {{"base_revision", 0}, {"edited_at", noon}, {"state_blob", hex(sudoku::export_game(g))}};
+  CHECK_THROWS_AS(save(r, "daily-1"), Error);
+  CHECK_THROWS_AS(save(r, "game"), Error);
+  CHECK(save(r, "daily-0")["revision"] == 1);
+  CHECK(saves(r)["slots"]["daily-0"]["state_blob"] == r.data["state_blob"]);
+}
+TEST_CASE_FIXTURE(Fixture, "Own score outside the top fifty") {
+  for (int i = 6; i <= 56; ++i) db.exec("INSERT INTO users(google_sub,created_at) VALUES(?,0)", std::to_string(i));
+  db.exec("UPDATE users SET nickname='P'||id");
+  db.exec("INSERT INTO daily_scores SELECT 20261222,0,id,0,30000+id,0,0,X'00',1 FROM users");
+  r.user = 56;
+  auto board = leaderboard(r);
+  CHECK(board["entries"].size() == 50);
+  CHECK(board["me"]["rank"] == 56);
+  CHECK(board["me"]["elapsed_ms"] == 30056);
+}

@@ -34,16 +34,16 @@ jobs:
         run: npm run lint
       - name: Install C++ tools
         run: |
-          sudo apt-get update && sudo apt-get install -y ninja-build clang
+          sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
           python3 -m venv "$RUNNER_TEMP/tools"
           "$RUNNER_TEMP/tools/bin/pip" install -q "clang-format==$CLANG_TOOLS" "clang-tidy==$CLANG_TOOLS"
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - name: C++ layout (clang-format)
-        run: clang-format --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp
+        run: clang-format --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp server/*.cpp server/*.hpp tests/server/*.cpp
       - name: C++ mistakes (clang-tidy)
         run: |
           cmake -S . -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-          printf '%s\n' engine/*.cpp | xargs -P 4 -n 1 clang-tidy -p build/lint --quiet
+          printf '%s\n' engine/*.cpp server/*.cpp | xargs -P 4 -n 1 clang-tidy -p build/lint --quiet
       - name: Workflow files (actionlint)
         run: |
           curl -fsSL -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
@@ -64,10 +64,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
       - name: Build
         run: |
-          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SANITIZE=${{ matrix.sanitize }}
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF -DSUDOKU_SANITIZE=${{ matrix.sanitize }}
           cmake --build build/native --parallel
       - name: Test
         run: ctest --test-dir build/native --output-on-failure --parallel 4
@@ -84,7 +84,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ninja-build clang llvm
       - name: Build
         run: |
-          cmake -S . -B build/coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_COVERAGE=ON
+          cmake -S . -B build/coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF -DSUDOKU_COVERAGE=ON
           cmake --build build/coverage --parallel
       - name: Measure
         run: node tools/checks/coverage.mjs build/coverage
@@ -174,10 +174,50 @@ jobs:
           name: extension
           path: dist/*.zip
 
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - name: Check sample sign-in responses offline
+        run: node --test tests/server/sign-in.test.mjs
+      - name: Build and test the native server
+        run: |
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build/native --target server server-tests test-server --parallel 3
+          ctest --test-dir build/native -L server --no-tests=error --output-on-failure
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Play the extension against the server
+        run: npx playwright test online.spec
+        env:
+          SUDOKU_TEST_SERVER: build/native/server/test-server
+      - name: Replace the server container and check the saved data
+        run: |
+          docker build -f server/Dockerfile -t sudoku-server:ci .
+          python3 tests/server/restart.py --image sudoku-server:ci
+      # Google refuses the made-up token (401). A 503 would mean the container can't reach Google securely.
+      - name: Check that the container can ask Google about a sign-in
+        run: |
+          SUDOKU_KEY=$(openssl rand -hex 32) docker run -d --name google -p 127.0.0.1:8099:8080 \
+            -e SUDOKU_KEY -e SUDOKU_KEY_ID=ci -e SUDOKU_GOOGLE_CLIENT=ci sudoku-server:ci
+          status=$(curl -s --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -w '%{http_code}' \
+            -d '{"token":"made-up-token"}' http://127.0.0.1:8099/v1/auth/google)
+          docker rm -f google
+          echo "The server answered $status"
+          test "$status" = 401
+      - name: Rehearse the public setup
+        run: tests/server/deploy.sh
+
   passed:
     name: CI passed
     if: always()
-    needs: [lint, engine, coverage, fixtures, wasm, extension]
+    needs: [lint, engine, coverage, fixtures, wasm, extension, server]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

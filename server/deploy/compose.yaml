@@ -1,0 +1,32 @@
+# What runs on the public machine: the Sudoku server, and Caddy in front of it for HTTPS. Started by setup.sh.
+name: sudoku
+services:
+  server:
+    image: sudoku-server
+    build: { context: ../.., dockerfile: server/Dockerfile }
+    restart: unless-stopped
+    environment:
+      SUDOKU_ORIGIN: chrome-extension://gclkflfijgbgdkmilpoljdhbndkanebm
+      SUDOKU_GOOGLE_CLIENT: 621723618058-tbuhgqm4nffeeaq2b5bnfejp768i3eaf.apps.googleusercontent.com
+      SUDOKU_KEY_ID: ${SUDOKU_KEY_ID:?run setup.sh first}
+      SUDOKU_KEY: ${SUDOKU_KEY:?run setup.sh first}
+      SUDOKU_TRUSTED_PROXY: 172.30.0.2 # Caddy, below. Only it may say which address a request came from.
+    volumes: [data:/data]
+    networks: { inside: { ipv4_address: 172.30.0.3 } }
+    logging: &logs { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    depends_on: [server]
+    ports: ["80:80", "443:443"]
+    environment:
+      SUDOKU_ADDRESS: ${SUDOKU_ADDRESS:?run setup.sh first}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data", "caddy-config:/config"]
+    networks: { inside: { ipv4_address: 172.30.0.2 } }
+    logging: *logs
+networks:
+  inside: { ipam: { config: [{ subnet: 172.30.0.0/24 }] } }
+volumes:
+  data:
+  certificates:
+  caddy-config:

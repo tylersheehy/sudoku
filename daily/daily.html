@@ -25,11 +25,58 @@
   <p class="intro"><b id="dayTitle"></b> <span id="nextIn"></span></p>
   <p class="intro rules">Everyone gets the same puzzle. The clock starts when you open one and keeps running until you finish, even if you pause or close the tab.</p>
   <ul class="dailies" id="dailies"></ul>
+
+  <section class="account" id="account" aria-labelledby="accountTitle" hidden>
+    <h2 id="accountTitle">Leaderboard and sync</h2>
+    <p id="accountText"></p>
+    <div class="account-actions" id="accountActions"></div>
+    <p class="account-status" id="accountStatus" role="status"></p>
+  </section>
 </main>
+
+<dialog class="menu wide" id="nameDialog" aria-labelledby="nameTitle">
+  <form method="dialog" id="nameForm">
+    <h1 id="nameTitle">Your leaderboard name</h1>
+    <p id="nameHelp">Everyone can see it, so don't use your real name. 3 to 20 English letters, digits, spaces, _ or -. You can change it once a day.</p>
+    <label for="nameInput">Name</label>
+    <input id="nameInput" name="nickname" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]([A-Za-z0-9 _\-]*[A-Za-z0-9_\-])?"
+      autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="nameHelp nameError" autofocus>
+    <p class="problem" id="nameError" role="alert"></p>
+    <button type="submit" class="btn primary">Save name</button>
+    <button type="button" class="menu-cancel" data-close>Cancel</button>
+  </form>
+</dialog>
+
+<dialog class="menu wide" id="deleteDialog" aria-labelledby="deleteTitle">
+  <form method="dialog">
+    <h1 id="deleteTitle">Delete your account?</h1>
+    <p>This removes your name, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
+    <button value="" class="btn" autofocus>Keep my account</button>
+    <button value="delete" class="btn danger">Delete my account</button>
+  </form>
+</dialog>
+
+<dialog class="menu wide" id="boardDialog" closedby="any" aria-labelledby="boardTitle">
+  <form method="dialog">
+    <h1 id="boardTitle"></h1>
+    <p id="boardText" role="status"></p>
+    <div class="board-scroll" id="boardScroll" tabindex="0" role="region" aria-labelledby="boardTitle">
+      <table>
+        <thead><tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Hints</th><th scope="col">Time</th><th scope="col"><span class="vh">Report</span></th></tr></thead>
+        <tbody id="boardRows"></tbody>
+      </table>
+    </div>
+    <button value="" class="menu-cancel" autofocus>Close</button>
+  </form>
+</dialog>
 <script src="../shared/save-data.js"></script>
+<script src="../shared/cloud.js"></script>
 <script src="../shared/levels.js"></script>
 <script src="../shared/scores.js"></script>
 <script src="../shared/daily-dates.js"></script>
+<script src="../shared/dialogs.js"></script>
+<script src="account.js"></script>
+<script src="leaderboard.js"></script>
 <script src="daily.js"></script>
 </body>
 </html>

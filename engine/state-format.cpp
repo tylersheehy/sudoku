@@ -200,7 +200,7 @@ ImportError import_game(std::span<const uint8_t> bytes, Game& out) {
   }
   if (!consistent(g)) return ImportError::kCorrupt;
   out = std::move(g);
-  return ImportError::kNone;
+  return ImportError::kOk;
 }
 
 }  // namespace sudoku

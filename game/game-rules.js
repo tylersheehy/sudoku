@@ -30,6 +30,7 @@ const fresh = (diff) => ({
   puzzle: zeros(), solution: zeros(), values: zeros(), hinted: zeros(), revealed: zeros(), notes: zeros(),
   // Only the page knows about these.
   sel: -1, notesMode: false, paused: false, busy: true, entryId: '', rank: 0,
+  movedAt: 0,  // when the player last did something, so the newest save wins when signed in
   tip: '',     // what the last hint was
   problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened
 });
@@ -49,9 +50,9 @@ const saveKey = (diff, day) => (day ? SAVE_KEYS.daily + diff : SAVE_KEYS.game);
 
 function save() {
   if (S.busy) return;
-  const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank } = S;
+  const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt } = S;
   // Everything but `state` is there so other pages can describe the game without starting the engine.
-  storeSet(saveKey(diff, day), { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank });
+  storeSet(saveKey(diff, day), { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt });
 }
 
 // Opens the saved game, or the given daily puzzle if it was started. Returns false if there is nothing to open.
@@ -62,25 +63,39 @@ async function openSaved(diff = '', day = 0) {
   if (!saved && !day) { saved = await storeGet(SAVE_KEYS.oldGame); old = true; }
   if (!saved) return false;
   await loadEngine();
+  openRecord(saved, { old, diff, day });
+  return true;
+}
+function openRecord(saved, { old = false, diff = '', day = 0 } = {}) {
   try {
     engineOpen(old ? upgradeOldSave(saved) : bytesFromText(saved.state));
   } catch (err) {
     console.warn('The saved game could not be opened:', err);
-    if (!old) storeSet(key + '.unreadable', saved); // the next new game replaces the original
+    if (!old) storeSet(saveKey(diff, day) + '.unreadable', saved); // the next new game replaces the original
     showProblem('save', diff || 'medium', day);
-    return true;
+    return;
   }
-  const { sel, notesMode, entryId, rank } = saved;
+  const { sel, notesMode, entryId, rank, movedAt } = saved;
   S = Object.assign(fresh(saved.diff), {
     sel: Number.isInteger(sel) && sel >= 0 && sel < 81 ? sel : -1,
-    notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, busy: false,
+    notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, movedAt: movedAt || 0, busy: false,
   });
   sync();
   S.paused = !S.day && S.status === 'playing' && S.seconds > 0;
   render();
   save();
-  return true;
 }
+
+// Another computer's newer save has just arrived (background/cloud-sync.js), or its scores have.
+chrome.storage?.onChanged.addListener((changes) => {
+  const saved = changes[saveKey(S.diff, S.day)]?.newValue;
+  if (saved?.fromCloud && !S.busy && saved.day === S.day && saved.movedAt > S.movedAt) {
+    closeAsk();
+    openRecord(saved, { diff: S.diff, day: S.day });
+  }
+  if (changes[SAVE_KEYS.scores]) scores = cleanScores(changes[SAVE_KEYS.scores].newValue);
+  if (changes[SAVE_KEYS.stats]) stats = cleanStats(changes[SAVE_KEYS.stats].newValue, scores);
+});
 
 function showProblem(problem, diff, day = 0) {
   S = Object.assign(fresh(diff), { day, problem });
@@ -95,7 +110,7 @@ const locked = (i) => S.puzzle[i] !== 0 || (S.values[i] !== 0 && S.values[i] ===
 function act(action, cell = -1, value = 0, changes = {}) {
   const before = total();
   if (!engineAct(action, cell, value)) return;
-  Object.assign(S, { tip: '' }, changes);
+  Object.assign(S, { tip: '', movedAt: Date.now() }, changes);
   sync();
   if (total() > before) showGain(total() - before);
   if (S.status === 'won') S.rank = S.practice || S.day ? 0 : recordScore();

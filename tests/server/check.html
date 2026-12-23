@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sudoku for Fun | Sign-in check</title>
+  <style>
+    body { max-width: 36rem; margin: 12vh auto; padding: 1.5rem; color: #203453; font: 18px/1.55 system-ui; }
+    h1 { line-height: 1.2; }
+    button { font: inherit; background: #174b9b; color: white; border: 0; border-radius: .5rem; padding: .6rem 1rem; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    output { display: block; margin-top: 1rem; font-weight: 600; }
+  </style>
+  <script type="module" src="check.mjs"></script>
+</head>
+<body>
+  <strong>Sudoku for Fun · Local test</strong>
+  <h1>Check Google sign-in</h1>
+  <p>Use a separate Chrome profile with extension sync off and no installed copy of the game.</p>
+  <p>Choose the same Google account twice. Each check asks Google for an access token with only the openid scope and checks which app it belongs to. Only Google receives the token.</p>
+  <p>This page displays no account details. Closing it clears the comparison. This test does not sign you into the game.</p>
+  <button id="start" type="button">Check 1 of 2</button>
+  <output id="result" role="status"></output>
+</body>
+</html>

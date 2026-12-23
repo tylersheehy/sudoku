@@ -1,5 +1,6 @@
 /* Daily puzzles page: today's puzzle for each level and how far you've got. The puzzles are played on the game page.
-   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Load this file last. */
+   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Signing in is in account.js and the
+   leaderboard window in leaderboard.js. Load this file last. */
 (() => {
 'use strict';
 
@@ -22,7 +23,16 @@ function element(tag, className, text) {
   return el;
 }
 
-function row(diff, day, saved) {
+// What became of a finished puzzle's time, for players who are signed in.
+function leaderboardNote(result) {
+  if (!result) return '';
+  if (result.state === 'waiting') return 'Your time will go on the leaderboard once the server can be reached.';
+  if (result.state === 'sent') return result.result.ranked ? '' : 'Not on the leaderboard, because you kept playing after three mistakes.';
+  return result.reason === 'too fast' ? 'Not on the leaderboard: it was solved faster than the server accepts.'
+    : 'The server could not accept this time for the leaderboard.';
+}
+
+function row(diff, day, saved, signedIn, result) {
   const { label } = DIFFS[diff];
   const now = describeGame(saved?.day === day ? saved : null);
   const li = element('li', 'daily');
@@ -31,6 +41,15 @@ function row(diff, day, saved) {
   link.href = dailyLink(diff, day);
   link.setAttribute('aria-label', `${now.button} ${label}`);
   li.append(element('h2', '', label), element('p', now.won ? 'won' : '', now.text), link);
+  if (signedIn) {
+    const board = element('button', 'board-btn', 'Leaderboard');
+    board.type = 'button';
+    board.dataset.board = diff;
+    board.setAttribute('aria-label', `${label} leaderboard`);
+    li.append(board);
+    const note = leaderboardNote(result);
+    if (note) li.append(element('p', 'note', note));
+  }
   // Only one puzzle per level is kept, so say so before an unfinished one is replaced.
   if (saved && saved.day < day && unfinished(saved)) {
     const p = element('p', 'unfinished', `Your puzzle from ${dayName(saved.day)} isn't finished. Starting today's replaces it. `);
@@ -45,10 +64,11 @@ function row(diff, day, saved) {
 let shownDay = 0;
 async function refresh() {
   const day = today();
-  const saves = await Promise.all(LEVEL_IDS.map((k) => storeGet(SAVE_KEYS.daily + k)));
+  const [account, results, ...saves] = await Promise.all(
+    [SAVE_KEYS.account, SAVE_KEYS.results, ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
   shownDay = day;
   $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
-  $('#dailies').replaceChildren(...LEVEL_IDS.map((k, i) => row(k, day, saves[i])));
+  $('#dailies').replaceChildren(...LEVEL_IDS.map((k, i) => row(k, day, saves[i], !!account?.token, results?.[`${day}-${i}`])));
   showCountdown();
 }
 function showCountdown() {
@@ -60,4 +80,8 @@ refresh();
 setInterval(() => { if (today() === shownDay) showCountdown(); else refresh(); }, 10000);
 // Coming back to this tab after playing: show the latest results.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+// Signing in or out, a result reaching the server, or a game arriving from another computer.
+chrome.storage?.onChanged.addListener((changes) => {
+  if (Object.keys(changes).some((k) => k === SAVE_KEYS.account || k === SAVE_KEYS.results || k.startsWith(SAVE_KEYS.daily))) refresh();
+});
 })();
