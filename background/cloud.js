@@ -14,7 +14,12 @@ function inTurn(task) {
 async function catchUp() {
   if (!(await getAccount()).token) return;
   try {
+    let rankedError = null;
+    // First, because the server only trusts a finish time that is less than a minute old.
+    await sendRanked().catch((err) => { rankedError = err; });
+    if (rankedError?.status === 401) return; // wait for the player to sign in again
     await sendResults(await syncAll());
+    if (rankedError) throw rankedError;
     await chrome.storage.local.remove(SAVE_KEYS.retry);
   } catch (err) {
     if (!(err instanceof RequestError)) console.error('Syncing failed:', err);
@@ -35,6 +40,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (Object.values(PROGRESS).some((key) => changes[key])) inTurn(async () => { if (await noteProgress()) await catchUpSoon(); });
   if (changes[SAVE_KEYS.game]) inTurn(catchUpSoon);
+  if (RANKED_ENDINGS.includes(changes[SAVE_KEYS.ranked]?.newValue?.status)) {
+    inTurn(finishRanked).catch((err) => { if (!(err instanceof RequestError)) console.error('Sending a ranked game failed:', err); });
+  }
   for (const { key } of DAILY_SLOTS) {
     if (changes[key]?.newValue) inTurn(() => dailyChanged(changes[key].oldValue, changes[key].newValue));
   }
@@ -60,6 +68,9 @@ const COMMANDS = {
   deleteAccount: () => inTurn(deleteAccount),
   nickname: async ({ nickname }) => setNickname((await request('PUT', '/v1/me/nickname', { body: { nickname } })).nickname),
   leaderboard: ({ day, difficulty }) => request('GET', `/v1/leaderboard?day=${day}&difficulty=${difficulty}`),
+  ranked: () => inTurn(getRanked),
+  rankedStart: () => inTurn(startRanked),
+  rankedFinish: () => inTurn(finishRanked),
   report: ({ user }) => request('POST', '/v1/leaderboard/report', { body: { user_id: user } }),
 };
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

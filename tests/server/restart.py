@@ -133,11 +133,71 @@ def moderation(exe, folder, env):
             raise RuntimeError("Manual restore failed")
 
 
+def upgrade(exe, previous, folder, env):
+    folder.mkdir()
+    path = folder / "local.db"
+    if previous:
+        with native(previous, folder, env) as (port, _):
+            request(port, "/v1/daily?day=20260101&difficulty=0")
+    else:
+        with closing(sqlite3.connect(path)) as db:
+            db.executescript(Path(__file__).with_name("before-ranks.sql").read_text(encoding="utf8"))
+
+    def records(db):
+        tables = ("users", "daily_scores", "daily_sessions", "nickname_reports", "cloud_saves")
+        return {table: db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall() for table in tables}
+
+    with closing(sqlite3.connect(path)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'ranked%'").fetchone():
+            raise RuntimeError("Expected the previous database format")
+        db.executescript("""
+            INSERT INTO users(google_sub,nickname,created_at) VALUES('sample-a','Owl',0),('sample-b','Fox',0);
+            UPDATE users SET hidden=1 WHERE id=2;
+            INSERT INTO nickname_reports VALUES(1,2,0);
+            INSERT INTO daily_sessions VALUES(20260101,0,1,1);
+            INSERT INTO daily_scores VALUES(20260101,0,1,0,300000,0,300001,X'01',1),
+                                           (20260101,0,2,0,100000,0,100001,X'02',1);
+            INSERT INTO cloud_saves VALUES(1,'progress',7,10,9,X'0102');
+        """)
+        before = records(db)
+        puzzles = db.execute("SELECT * FROM daily_puzzles").fetchall()
+
+    ranked = {
+        "ranked_players": [(1, 320, 340, 6, 2, 1, 5)],
+        "ranked_games": [(1, 1, 1, b"", b"", 3, '{"won":true}'), (2, 1, 1, b"\x01", b"\x02", 4, None)],
+    }
+    # What versions before ranks received, which they must still receive.
+    expected = {"user_id": 1, "nickname": "Owl", "hints_used": 0, "elapsed_ms": 300000, "rank": 1}
+    for start in range(2):  # Starting the upgraded server again must also be safe.
+        with native(exe, folder, env) as (port, _):
+            if request(port, "/v1/leaderboard?day=20260101&difficulty=0") != {"entries": [expected], "me": None}:
+                raise RuntimeError("Old leaderboard reply changed")
+            owl = {"user_id": 1, "nickname": "Owl", "points": 320, "wins": 6, "rank": 1}
+            if request(port, "/v1/ranked") != {"entries": [owl] if start else [], "me": None}:
+                raise RuntimeError("Unexpected ranked leaderboard")
+        with closing(sqlite3.connect(path)) as db:
+            if records(db) != before or not set(puzzles).issubset(db.execute("SELECT * FROM daily_puzzles")):
+                raise RuntimeError("Upgrade changed existing data")
+            if start == 0:  # Ranked games played after the upgrade must survive the second start.
+                for table, rows in ranked.items():
+                    marks = ",".join("?" * len(rows[0]))
+                    db.executemany(f"INSERT INTO {table} VALUES({marks})", rows)
+                db.commit()
+            for table, rows in ranked.items():
+                if db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall() != rows:
+                    raise RuntimeError(f"{table} changed")
+    with closing(sqlite3.connect(path)) as db:
+        if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+            raise RuntimeError("Upgrade integrity check failed")
+    print("Rank upgrade preserved player data and old leaderboard replies.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--server")
     target.add_argument("--image")
+    parser.add_argument("--previous-server", help="Use the previous executable instead of its frozen schema")
     args = parser.parse_args()
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("SUDOKU_")}
     env.update(SUDOKU_KEY=secrets.token_hex(32), SUDOKU_KEY_ID="test")
@@ -146,6 +206,7 @@ def main():
         if args.server:
             check(lambda: native(args.server, folder, env), folder)
             moderation(args.server, folder, env)
+            upgrade(args.server, args.previous_server, folder / "upgrade", env)
         else:
             volume = docker("volume", "create")
             try:

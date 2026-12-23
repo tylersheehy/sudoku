@@ -154,7 +154,7 @@ jobs:
           unzip -q dist/*.zip -d dist/unpacked
           cd dist/unpacked
           test -f manifest.json
-          if find . -type f | grep -vE '^\./(manifest\.json|(background|home|game|learn|stats|daily|shared|icons)/.+)$'; then
+          if find . -type f | grep -vE '^\./(manifest\.json|(background|home|game|ranked|learn|stats|daily|settings|shared|icons)/.+)$'; then
             echo "::error::The package contains files that should not ship."; exit 1
           fi
       - run: npm ci --ignore-scripts

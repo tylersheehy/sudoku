@@ -1,4 +1,4 @@
-/* Game part 3 of 7: the current game's state, saving and opening it, and the player's moves. The rules themselves
+/* Game part 3 of 8: the current game's state, saving and opening it, and the player's moves. The rules themselves
    are in the engine. Needs game-engine.js, save-upgrade.js, new-puzzle.js and daily-dates.js. */
 'use strict';
 
@@ -32,27 +32,34 @@ const fresh = (diff) => ({
   sel: -1, notesMode: false, paused: false, busy: true, entryId: '', rank: 0,
   movedAt: 0,  // when the player last did something, so the newest save wins when signed in
   tip: '',     // what the last hint was
-  problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened
+  problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened, or one of RANKED_PROBLEMS
+  ranked: null, // { id, startedAt } in a ranked game (ranked-game.js). To the engine it is a daily, but `day` stays 0 here
 });
 let S = fresh('medium');
 
 function sync() {
   Object.assign(S, engineView());
-  if (S.day) S.seconds = dailySeconds();
+  if (S.ranked) S.day = 0;
+  if (nonStop()) S.seconds = nonStopSeconds();
 }
-// A daily puzzle's clock runs from start to finish, even while paused or closed.
-const clockRuns = () => S.day > 0 && !S.busy && (S.status === 'playing' || S.status === 'failed');
-const dailySeconds = () => Math.max(0, Math.floor(((S.status === 'playing' || S.status === 'failed' ? Date.now() : S.lastMoveAt) - S.startedAt) / 1000));
+// In a daily puzzle or a ranked game the clock runs from start to finish, even while paused or closed.
+const nonStop = () => S.day > 0 || !!S.ranked;
+// Three mistakes end a ranked game, but a daily can still be carried on.
+const unfinished = () => S.status === 'playing' || (S.status === 'failed' && !S.ranked);
+const clockRuns = () => nonStop() && !S.busy && unfinished();
+const nonStopSeconds = () => Math.max(0, Math.floor(((unfinished() ? Date.now() : S.lastMoveAt) - S.startedAt) / 1000));
 
 /* ---------- Saving ---------- */
-// Dailies have their own saves, so they never replace the game in progress.
+// Dailies and ranked games have their own saves, so they never replace the game in progress.
 const saveKey = (diff, day) => (day ? SAVE_KEYS.daily + diff : SAVE_KEYS.game);
+const keyNow = () => (S.ranked ? SAVE_KEYS.ranked : saveKey(S.diff, S.day));
 
-function save() {
-  if (S.busy) return;
+function save() { if (!S.busy) storeSet(keyNow(), saveRecord()); }
+function saveRecord() {
   const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt } = S;
   // Everything but `state` is there so other pages can describe the game without starting the engine.
-  storeSet(saveKey(diff, day), { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt });
+  const record = { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt };
+  return S.ranked ? { ...record, game: S.ranked } : record;
 }
 
 // Opens the saved game, or the given daily puzzle if it was started. Returns false if there is nothing to open.
@@ -66,39 +73,43 @@ async function openSaved(diff = '', day = 0) {
   openRecord(saved, { old, diff, day });
   return true;
 }
-function openRecord(saved, { old = false, diff = '', day = 0 } = {}) {
+function openRecord(saved, { old = false, diff = '', day = 0, ranked = null } = {}) {
   try {
     engineOpen(old ? upgradeOldSave(saved) : bytesFromText(saved.state));
   } catch (err) {
     console.warn('The saved game could not be opened:', err);
-    if (!old) storeSet(saveKey(diff, day) + '.unreadable', saved); // the next new game replaces the original
-    showProblem('save', diff || 'medium', day);
+    if (!old) storeSet((ranked ? SAVE_KEYS.ranked : saveKey(diff, day)) + '.unreadable', saved); // the next new game replaces the original
+    showProblem('save', diff || 'medium', day, ranked);
     return;
   }
   const { sel, notesMode, entryId, rank, movedAt } = saved;
   S = Object.assign(fresh(saved.diff), {
     sel: Number.isInteger(sel) && sel >= 0 && sel < 81 ? sel : -1,
-    notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, movedAt: movedAt || 0, busy: false,
+    notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, movedAt: movedAt || 0, busy: false, ranked,
   });
   sync();
-  S.paused = !S.day && S.status === 'playing' && S.seconds > 0;
+  S.paused = !nonStop() && S.status === 'playing' && S.seconds > 0;
   render();
   save();
 }
 
 // Another computer's newer save has just arrived (background/cloud-sync.js), or its scores have.
 chrome.storage?.onChanged.addListener((changes) => {
-  const saved = changes[saveKey(S.diff, S.day)]?.newValue;
-  if (saved?.fromCloud && !S.busy && saved.day === S.day && saved.movedAt > S.movedAt) {
+  const saved = changes[keyNow()]?.newValue;
+  // Ranked games stay on this computer, but the same one may be open in two tabs.
+  const newer = S.ranked ? saved?.game?.id === S.ranked.id : saved?.fromCloud && saved.day === S.day;
+  if (newer && !S.busy && saved.movedAt > S.movedAt) {
     closeAsk();
-    openRecord(saved, { diff: S.diff, day: S.day });
+    openRecord(saved, { diff: S.diff, day: S.day, ranked: S.ranked });
+    if (S.ranked && !S.busy && S.status !== 'playing') finishRanked();
   }
+  if (changes[SAVE_KEYS.streak]) streak = changes[SAVE_KEYS.streak].newValue;
   if (changes[SAVE_KEYS.scores]) scores = cleanScores(changes[SAVE_KEYS.scores].newValue);
   if (changes[SAVE_KEYS.stats]) stats = cleanStats(changes[SAVE_KEYS.stats].newValue, scores);
 });
 
-function showProblem(problem, diff, day = 0) {
-  S = Object.assign(fresh(diff), { day, problem });
+function showProblem(problem, diff, day = 0, ranked = null) {
+  S = Object.assign(fresh(diff), { day, problem, ranked });
   render();
 }
 
@@ -113,20 +124,23 @@ function act(action, cell = -1, value = 0, changes = {}) {
   Object.assign(S, { tip: '', movedAt: Date.now() }, changes);
   sync();
   if (total() > before) showGain(total() - before);
-  if (S.status === 'won') S.rank = S.practice || S.day ? 0 : recordScore();
+  if (S.status === 'won') S.rank = S.practice || nonStop() ? 0 : recordScore();
+  if (S.status === 'won' && S.day) countStreak();
+  if (S.ranked && S.status !== 'playing') S.sel = -1; // a clean board beside the result
   render();
   save();
+  if (S.ranked && S.status !== 'playing') finishRanked(true);
 }
 
 function input(d, asNote) { if (active() && S.sel >= 0) act(asNote ? 'note' : 'enter', S.sel, d); }
 function erase() { if (active() && S.sel >= 0) act('erase', S.sel); }
 function undo() { if (active()) act('undo'); }
-function keepPlaying() { act('keep'); }
+function keepPlaying() { if (!S.ranked) act('keep'); }
 function giveUp() { if (S.status === 'playing' && !S.busy) act('giveUp', -1, 0, { paused: false }); }
 
 // Fills in the selected cell. With none selected, fills in the easiest next one and says how to find it.
 function hint() {
-  if (!active() || S.hints <= 0) return;
+  if (!active() || S.hints <= 0 || S.ranked) return; // hints aren't allowed in ranked games
   const h = engineHint(S.sel);
   if (h) act('hint', S.sel, 0, { sel: h.cell, tip: hintText(h) });
 }

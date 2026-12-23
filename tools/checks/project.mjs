@@ -65,7 +65,7 @@ function findRepeatedNames(file, scripts) {
 // The folder map in README.md mentions every file in the main folders.
 const readme = read('README.md');
 for (const f of files) {
-  if (!/^(home|game|learn|stats|daily|shared|background|engine|server)\//.test(f) || generated.test(f)) continue;
+  if (!/^(home|game|learn|stats|daily|ranked|settings|shared|background|engine|server)\//.test(f) || generated.test(f)) continue;
   if (!readme.includes(path.posix.basename(f))) problems.push(`README.md doesn't mention ${f}.`);
 }
 

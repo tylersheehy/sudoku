@@ -16,9 +16,10 @@
 
 /* Cards */
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* Wide windows: Puzzles and Daily puzzles on the left, Lessons and Statistics on the right */
+/* Wide windows: Ranked across the top, then two cards in a row */
 @media (min-width: 680px) {
-  .cards { grid-template: auto auto / minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: column; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card.ranked { grid-column: 1 / -1; }
 }
 .card {
   display: grid; gap: 6px; align-content: start;
@@ -34,9 +35,29 @@ a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .card-title { margin: 0; font: 700 26px/1.1 var(--font-print); }
 .card-sub { margin: 0; color: var(--muted); }
 
+/* Ranked card, the first and largest: the badge, how far to the next division, and one button */
+.card.ranked { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 28px; padding: 26px 28px; }
+.ranked .emblem { --size: 96px; gap: 6px 8%; }
+.ranked .emblem i { width: 10%; }
+.ranked-text { display: grid; gap: 8px; }
+.ranked .card-title { font-size: 34px; text-wrap: balance; }
+.ranked .rank-progress { height: 8px; max-width: 420px; }
+.ranked-actions { display: grid; gap: 10px; justify-items: center; }
+.ranked-actions .btn { text-decoration: none; }
+.more { color: var(--accent); font-size: 14px; font-weight: 600; }
+.home-btn:focus-visible, .more:focus-visible, .ranked a:focus-visible, .continue:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 679px) {
+  .card.ranked { grid-template-columns: auto minmax(0, 1fr); gap: 16px 18px; padding: 20px; }
+  .ranked .emblem { --size: 72px; }
+  .ranked .card-title { font-size: 27px; }
+  .ranked-actions { grid-column: 1 / -1; justify-items: stretch; text-align: center; }
+}
+.streak { font-weight: 600; }
+
 /* Play card: a big New game button, and a smaller Continue button under it */
 .play-actions { display: grid; gap: 8px; margin-top: 10px; justify-items: start; }
 .btn.big { padding: 14px 28px; font-size: 17px; font-weight: 700; }
+.btn.outline { background: none; box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }
 .continue { padding: 8px 14px; font-size: 14px; text-decoration: none; }
 .continue span { font-weight: 500; color: var(--muted); }
 
@@ -46,3 +67,22 @@ a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Dashboard */
 .dash { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--ink); }
 .dash h2 { font: 700 26px/1.1 var(--font-print); }
+.dash-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.dash .btn { justify-self: start; }
+.dash.small { border-top-color: var(--line); }
+.dash.small h2 { font-size: 20px; }
+.dash.small .sc { font-size: 17px; }
+
+/* The best ranked players */
+.leaders { list-style: none; margin: 0; padding: 0; }
+.leaders li { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.leaders li:first-child { border-top: 0; }
+.leaders .emblem { --size: 28px; }
+.leaders .place { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.leaders .who { display: grid; overflow-wrap: anywhere; }
+.leaders b { font-weight: 600; }
+.leaders small { font-size: 12px; color: var(--muted); }
+.leaders .pts { font-weight: 600; font-variant-numeric: tabular-nums; }
+.leaders .mine { background: var(--accent-soft); }
+.leaders .mine .place, .leaders .mine small { color: inherit; }
+.leaders .apart { border-top: 4px double var(--ink); }

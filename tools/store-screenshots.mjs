@@ -42,13 +42,13 @@ try {
     console.log(path.join(out, name + '.png'));
   };
 
-  // Today's Easy daily, solved in 5:12, so the daily page shows a result.
+  // Today's daily puzzle, solved in 5:12, so the daily page shows a result.
   const finish = new Date();
   finish.setUTCHours(12, 0, 0, 0); // Both times belong to the same puzzle even just after midnight.
   await page.clock.setFixedTime(finish.getTime() - 312000);
   await go('daily/daily.html');
-  const today = await page.evaluate(() => today());
-  await go(`game/game.html#daily=${today}-easy`);
+  const puzzle = await page.evaluate(() => `${today()}-${dailyLevel(today())}`);
+  await go(`game/game.html#daily=${puzzle}`);
   await ready();
   await page.clock.setFixedTime(finish);
   await page.evaluate(() => { S.puzzle.forEach((v, i) => { if (!v) act('enter', i, S.solution[i]); }); });
@@ -70,14 +70,11 @@ try {
   });
   await shoot('1-game');
   await go('daily/daily.html');
-  await page.locator('.daily .won').waitFor();
+  await page.locator('#state.won').waitFor();
   await shoot('2-daily-puzzles');
   await go('learn/learn.html#x-wing');
   await page.locator('#steps [data-stage="2"]').click();
   await shoot('3-lesson');
-  await go('home/home.html');
-  await page.locator('#scoreList .sc').first().waitFor();
-  await shoot('4-home');
   await go('stats/stats.html');
   await page.locator('.tile').first().waitFor();
   await shoot('5-statistics');
@@ -87,32 +84,45 @@ try {
   await page.getByRole('button', { name: 'Sign in with Google' }).waitFor();
   await shoot('6-sign-in');
 
-  // Only this page sees the invented account. Never sign the worker in or ask it for a leaderboard.
+  // Only these pages see the invented account and players. Never sign the worker in or ask it for a leaderboard.
   await page.addInitScript(() => {
-    if (location.pathname !== '/daily/daily.html') return;
-    const entries = [
-      ['MapleFox', 258], ['BlueOrbit', 287], ['PocketOwl', 312], ['MintComet', 356],
-      ['AmberKite', 401], ['LittleLynx', 433], ['CloudBean', 294, 1], ['StarPuff', 341, 1],
-    ].map(([nickname, seconds, hints_used = 0], i) => ({
-      user_id: i + 1, rank: i + 1, nickname, hints_used, elapsed_ms: seconds * 1000,
+    const folder = location.pathname.split('/')[1];
+    if (!['home', 'daily', 'ranked'].includes(folder)) return;
+    const people = (list, make) => list.map(([nickname, ...rest], i) => ({ user_id: nickname.length * 100 + i, rank: i + 1, nickname, ...make(rest) }));
+    const daily = people([['MapleFox', 258], ['BlueOrbit', 287], ['PocketOwl', 312], ['MintComet', 356],
+      ['AmberKite', 401], ['LittleLynx', 433], ['CloudBean', 294, 1], ['StarPuff', 341, 1]],
+    ([seconds, hints_used = 0]) => ({ hints_used, elapsed_ms: seconds * 1000 }));
+    const ladder = people([['MapleFox', 2415, 214], ['QuietHeron', 1930, 171], ['BlueOrbit', 1655, 140], ['AmberKite', 1290, 118],
+      ['LittleLynx', 1045, 83], ['PocketOwl', 760, 41], ['MintComet', 540, 30], ['StarPuff', 385, 22], ['CloudBean', 120, 6]],
+    ([points, wins]) => ({ points, wins }));
+    const own = (list) => list.find((e) => e.nickname === 'PocketOwl');
+    const player = { points: 760, best: 815, wins: 41, losses: 17, streak: 3, placements_left: 0, difficulty: 2, target_ms: 840000, loss: 12 };
+    const recent = [[true, 34, 512], [true, 26, 688], [true, 22, 751], [false, -12, 640], [true, 31, 547]].map(([won, change, seconds], i) => ({
+      difficulty: 2, won, change, reason: won ? 'solved' : 'mistakes', elapsed_ms: seconds * 1000, finished_at: Date.now() - i * 50000000,
     }));
-    const me = entries[2];
-    const read = chrome.storage.local.get.bind(chrome.storage.local);
-    chrome.storage.local.get = async (key) => {
-      if (key === 'sudoku.account.v1') return { [key]: { token: true, nickname: me.nickname } };
-      if (key === 'sudoku.results.v1') return {};
-      return read(key);
+    const day = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    const invented = {
+      'sudoku.account.v1': { token: true, id: own(ladder).user_id, nickname: 'PocketOwl' },
+      'sudoku.results.v1': {}, 'sudoku.rank.v1': player, 'sudoku.daily-streak.v1': { day: +day, count: 6, best: 11 },
     };
-    chrome.runtime.sendMessage = async ({ cloud }) => ({
-      ok: true, data: cloud === 'leaderboard' ? { entries, me } : null,
-    });
+    const replies = { leaderboard: { entries: daily, me: own(daily) }, ranked: { entries: ladder, me: own(ladder), player, playing: false, recent } };
+    const read = chrome.storage.local.get.bind(chrome.storage.local);
+    chrome.storage.local.get = async (key) => (Object.hasOwn(invented, key) ? { [key]: invented[key] } : read(key));
+    chrome.runtime.sendMessage = async ({ cloud }) => ({ ok: true, data: replies[cloud] ?? null });
   });
+  await go('home/home.html');
+  await page.locator('#leaders .mine').waitFor();
+  await page.locator('#scoreList .sc').first().waitFor();
+  await shoot('4-home');
   await go('daily/daily.html');
-  await page.getByRole('button', { name: 'Easy leaderboard' }).click();
   await page.locator('#boardRows .mine').getByText('PocketOwl (you)').waitFor();
-  await page.waitForFunction(() => document.querySelector('.daily .won')?.textContent.includes('05:12')
+  await page.waitForFunction(() => document.querySelector('#state.won')?.textContent.includes('05:12')
     && document.querySelector('#boardRows .mine')?.textContent.includes('05:12'));
+  await page.locator('#board').scrollIntoViewIfNeeded();
   await shoot('7-leaderboard');
+  await go('ranked/ranked.html');
+  await page.locator('#boardRows .mine').waitFor();
+  await shoot('8-ranked');
 } finally {
   await context.close();
   fs.rmSync(profile, { recursive: true, force: true });

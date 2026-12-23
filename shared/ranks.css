@@ -1,0 +1,39 @@
+/* Rank badges and progress (ranks.js). Set --size on .emblem to make one bigger. */
+
+/* Each rank's colour, for the small diamonds and the progress bar. Deeper on paper, brighter in the dark theme. */
+[data-rank="bronze"] { --rank: #a4502a; }
+[data-rank="silver"] { --rank: #5f7290; }
+[data-rank="gold"] { --rank: #a86505; }
+[data-rank="emerald"] { --rank: #00794f; }
+[data-rank="diamond"] { --rank: #0078ad; }
+[data-rank="master"] { --rank: #8034c8; }
+[data-rank="grandmaster"] { --rank: #c00038; }
+[data-rank="legend"] { --rank: #b35a12; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="bronze"] { --rank: #f79a63; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="silver"] { --rank: #c5d1e9; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="gold"] { --rank: #ffbf36; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="emerald"] { --rank: #3ce89e; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="diamond"] { --rank: #6ce9ff; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="master"] { --rank: #c17aff; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="grandmaster"] { --rank: #ff6b82; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-rank="legend"] { --rank: #ffda85; }
+
+.rank-badge { display: inline-flex; align-items: center; gap: 6px; line-height: 1.15; }
+.emblem { --size: 20px; display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px 12%; width: var(--size); }
+.emblem svg { display: block; width: 100%; height: var(--size); }
+:root:not(:has(> head > meta[name="color-scheme"][content="dark"])) .emblem svg { filter: drop-shadow(0 0 0.6px rgb(70 45 10 / 0.75)); } /* pale badges stand out on paper */
+.emblem i { width: 16%; aspect-ratio: 1; transform: rotate(45deg); background: var(--rank, currentColor); }
+
+/* How far into the division. */
+.rank-progress {
+  appearance: none;
+  display: block; width: 100%; height: 10px;
+  border: 0 solid; border-radius: 999px;
+  background: var(--chip); overflow: clip;
+}
+.rank-progress::-webkit-progress-bar { background: transparent; }
+.rank-progress::-webkit-progress-value { border-radius: 999px; background: var(--rank, var(--accent)); }
+@media (forced-colors: active) {
+  .rank-progress { border: 1px solid CanvasText; }
+  .rank-progress::-webkit-progress-value, .emblem i { background: Highlight; forced-color-adjust: none; }
+}

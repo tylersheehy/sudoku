@@ -1,0 +1,98 @@
+/* Ranked page. Colours, fonts and buttons come from shared/theme.css, the badges from shared/ranks.css. */
+
+.rpage { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.rhead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 4px double var(--ink); }
+.rhead h1 { flex: 1; font: 700 34px/1.1 var(--font-print); }
+.rpage p, .rpage dl, .rpage dd { margin: 0; }
+.rpage a:focus-visible, .rpage summary:focus-visible, .board:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rpage section > h2 { font: 700 24px/1.2 var(--font-print); }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.hint, .name-line { color: var(--muted); }
+.hint:empty { display: none; }
+.link { padding: 4px 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; }
+.panel { padding: 28px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.btn.big { padding: 15px 36px; font-size: 18px; font-weight: 700; text-align: center; text-decoration: none; }
+
+/* Your rank */
+.standing { gap: 24px; }
+.standing-top { display: flex; align-items: center; gap: 32px; }
+.standing-top .emblem { --size: 132px; gap: 8px 8%; }
+.standing-top .emblem i { width: 9%; }
+.standing-main { flex: 1; display: grid; gap: 8px; min-width: 0; }
+#rankName { font: 700 42px/1.05 var(--font-print); }
+.points { font-size: 16px; font-variant-numeric: tabular-nums; }
+.to-next { font-weight: 600; }
+.play { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.play .btn { width: min(100%, 340px); }
+#nextPuzzle { color: var(--muted); }
+.placing { font-weight: 600; }
+.record { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.record > div { display: grid; gap: 2px; align-content: start; }
+.record dt { font-size: 13px; color: var(--muted); }
+.record dd { font: 600 19px/1.3 var(--font-num); }
+
+/* Before signing in */
+.invite { justify-items: center; gap: 14px; text-align: center; }
+.rpage .invite h2 { font-size: 30px; }
+.invite p { max-width: 46ch; text-wrap: balance; color: var(--muted); }
+.invite-art { display: flex; justify-content: center; align-items: center; gap: clamp(6px, 1.6vw, 14px); }
+.invite-art .emblem { --size: clamp(28px, 7vw, 52px); }
+
+.problem-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; border-inline-start: 4px solid var(--bad); background: var(--surface); }
+.problem-line p { flex: 1 1 220px; }
+
+/* Leaderboard */
+.board { overflow: auto; max-height: min(560px, 75vh); scroll-padding-block-start: 36px; }
+.board table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.board th, .board td { padding: 8px; text-align: start; }
+.board .num { text-align: end; }
+.board td:first-child { width: 1%; color: var(--muted); font-weight: 600; }
+.board td:last-child { width: 1%; text-align: end; }
+.board thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); font-size: 12px; color: var(--muted); }
+.board tbody tr { border-top: 1px solid var(--line); }
+.board .mine { background: var(--accent-soft); }
+.board .mine td:first-child, .board .mine small { color: inherit; }
+.board .apart { border-top: 4px double var(--ink); }
+.who { display: flex; align-items: center; gap: 10px; }
+.who .emblem { --size: 28px; }
+.who > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.who small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.board button { padding: 6px; border: 0; background: none; font-size: 13px; color: var(--accent); text-decoration: underline; }
+.board button:focus-visible { outline-offset: -1px; }
+.board button[aria-disabled="true"] { color: var(--muted); text-decoration: none; cursor: default; }
+
+/* Latest games */
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 9px 8px; border-top: 1px solid var(--line); }
+.recent b { font-weight: 600; }
+.recent small { grid-column: 1; font-size: 13px; color: var(--muted); }
+.change { grid-area: 1 / 2 / span 2; font: 700 18px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+.change.up { color: var(--good); }
+.change.down { color: var(--bad); }
+
+/* How ranks work */
+.how { border-block: 1px solid var(--ink); }
+.how summary { padding: 14px 4px; font: 700 20px/1.2 var(--font-print); cursor: pointer; }
+.how summary:hover { color: var(--accent); }
+.how-body { display: grid; gap: 10px; padding: 0 4px 20px; }
+.how h3 { margin: 8px 0 0; font: 700 17px/1.2 var(--font-print); }
+.how ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.ladder { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ladder li { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 14px 6px; border-radius: 12px; background: var(--surface); text-align: center; }
+.ladder .emblem { --size: 48px; margin-bottom: 6px; }
+.ladder small { font-size: 13px; color: var(--muted); }
+.ladder [aria-current] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ladder .here { font-size: 12px; font-weight: 700; color: var(--accent); }
+
+@media (max-width: 560px) {
+  .rhead h1 { font-size: 28px; }
+  .panel { padding: 20px 16px; }
+  .standing-top { flex-direction: column; gap: 16px; text-align: center; }
+  .standing-main { width: 100%; }
+  .standing-top .emblem { --size: 112px; }
+  #rankName { font-size: 34px; }
+  .record { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board th, .board td { padding: 8px 4px; }
+  .who { gap: 8px; }
+}

@@ -39,7 +39,7 @@ async function chooseName(page, name) {
 async function solveDaily(c) {
   await c.context.addInitScript(() => { const now = Date.now; window.shift = -60000; Date.now = () => now() + window.shift; });
   const page = await c.open('daily/daily.html');
-  await page.locator('.daily[data-level="easy"] .btn').click();
+  await page.locator('#today .btn').click();
   await gameReady(page);
   await page.evaluate((cells) => cells.forEach((i) => { window.shift += 600; act('enter', i, S.solution[i]); }), openCells(await currentGame(page)));
   await expect(page.locator('#banner')).toContainText('Daily puzzle solved in');
@@ -59,7 +59,9 @@ test('a daily result is accepted and both players see the leaderboard', async ({
   await closeAccount(ben.page);
   await solveDaily(anna);
   await expect.poll(async () => { const r = await result(anna); return [r?.state, r?.reason, r?.result?.ranked]; }).toEqual(['sent', undefined, true]);
-  await ben.page.getByRole('button', { name: 'Easy leaderboard' }).click();
+  // His page has been open since before her time arrived.
+  await expect(ben.page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');
+  await ben.page.reload();
   await expect(ben.page.locator('#boardRows tr')).toHaveCount(1);
   await expect(ben.page.locator('#boardRows')).toContainText('Anna');
   await ben.page.getByRole('button', { name: 'Report the name Anna' }).click();
@@ -98,4 +100,33 @@ test('a game, scores and the name reach a second computer, and deleting the acco
   await expect(one.page.locator('#accountStatus')).toHaveText('Your account was deleted.');
   await two.sync();
   await expect(two.page.locator('#accountText')).toContainText('You have been signed out');
+});
+
+test('a ranked game is checked by the server and shows on the Ranked page', async ({ computer }) => {
+  const c = await signedIn(computer, 'anna');
+  await chooseName(c.page, 'Anna');
+  await expect(c.page.locator('#accountText')).toContainText('name is Anna.');
+  // Solved at 0.6 seconds a digit, finishing slightly "ahead" of the server, which allows 2 minutes.
+  await c.context.addInitScript(() => { const now = Date.now; window.shift = 0; Date.now = () => now() + window.shift; });
+  const page = await c.open('game/game.html#ranked=new');
+  await gameReady(page);
+  await expect(page).toHaveURL(/#ranked$/);
+  const g = await currentGame(page);
+  expect(g.diff).toBe('easy'); // everyone starts in Bronze
+  await page.evaluate((cells) => cells.forEach((i) => { window.shift += 600; act('enter', i, S.solution[i]); }), openCells(g));
+  await expect(page.locator('#result')).toContainText('You won');
+  await expect.poll(async () => { const r = await c.saved('sudoku.ranked-result.v1'); return [r?.state, r?.reason, r?.result?.won]; }).toEqual(['sent', undefined, true]);
+  const { result: earned } = await c.saved('sudoku.ranked-result.v1');
+  expect(earned).toMatchObject({ before: 0, doubled: true, mistakes: 0, player: { wins: 1, losses: 0, placements_left: 4 } });
+  expect(earned.change).toBe(2 * (earned.win + earned.speed + earned.clean + earned.streak));
+
+  const ranks = await c.open('ranked/ranked.html');
+  await expect(ranks.locator('#wins')).toHaveText('1');
+  await expect(ranks.locator('#boardRows tr')).toHaveCount(1);
+  await expect(ranks.locator('#boardRows .mine')).toContainText('Anna (you)');
+  await expect(ranks.locator('#boardRows .mine')).toContainText(String(earned.player.points));
+  await expect(ranks.locator('#recent li')).toHaveCount(1);
+  await expect(ranks.locator('#recent')).toContainText('Won · Easy');
+  // The daily puzzle has its own leaderboard.
+  await expect(c.page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');
 });

@@ -64,7 +64,7 @@ Json daily(Request& r) {
 
 // Compare the engine's own encoding after each action. This also checks the
 // sentinel cell for undo/continue and the exact cell and digit for a hint.
-static Number replay(sudoku::Game& game, const Bytes& log) {
+Number replay(sudoku::Game& game, const Bytes& log) {
   using enum sudoku::Action;
   require(!log.empty() && log.size() % 6 == 0);
   Number total = 0, placed = 0;
@@ -86,7 +86,6 @@ static Number replay(sudoku::Game& game, const Bytes& log) {
     require(game.apply(action, cell, value & 15, total));
     require(game.log.back().cell == cell && game.log.back().value == value);
   }
-  require(game.status == sudoku::Status::kWon && game.values == game.solution);
   require(total >= 400 * placed, 400, "too fast");
   return total;
 }
@@ -114,6 +113,7 @@ Json submit(Request& r) {
   auto log = decode(r.data.at("move_log").get<std::string>(), 6 * sudoku::kMaxLog);
   auto game = puzzle(r.db, d);
   auto elapsed = replay(game, log);
+  require(game.status == sudoku::Status::kWon && game.values == game.solution);
   require(elapsed <= finish - d.start + 2 * minute);
   auto session = r.db.query("SELECT started_at FROM daily_sessions WHERE day=? AND difficulty=? AND user_id=?", d.day,
                             d.level, r.user);

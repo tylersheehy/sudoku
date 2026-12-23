@@ -30,6 +30,9 @@ h1 { margin: 0; font: 700 22px/1.1 var(--font-print); color: var(--ink); letter-
 .seg button:hover { color: var(--ink); }
 .seg button[aria-checked="true"] { color: var(--accent); font-weight: 700; }
 
+.settings-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--chip); color: var(--ink); }
+.settings-btn:hover { color: var(--accent); }
+
 /* Status row above the board: Label value pairs on one baseline */
 .status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; }
 .stat { display: flex; align-items: baseline; gap: 6px; }

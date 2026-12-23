@@ -50,7 +50,7 @@ mkdirSync(out, { recursive: true });
 if (experiment) {
   for (const file of ['check.html', 'check.mjs']) copyFileSync(join(root, 'tests/server', file), join(out, file));
 } else {
-  for (const part of ['background', 'home', 'game', 'daily', 'learn', 'stats', 'shared', 'icons']) {
+  for (const part of ['background', 'home', 'game', 'daily', 'ranked', 'learn', 'stats', 'settings', 'shared', 'icons']) {
     cpSync(join(root, part), join(out, part), { recursive: true });
   }
   // Only in this copy: a button that solves all but the last cell, slowly enough for the server to accept the result.

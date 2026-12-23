@@ -2,6 +2,7 @@
 // Saved: { token, id, nickname, expired }. The token is ours, not Google's.
 const getAccount = async () => (await storeGet(SAVE_KEYS.account)) || {};
 const setAccount = (account) => chrome.storage.local.set({ [SAVE_KEYS.account]: account });
+const RANKED_KEYS = [SAVE_KEYS.ranked, SAVE_KEYS.ranked + '.unreadable', SAVE_KEYS.rankedResult, SAVE_KEYS.rank]; // these belong to one account
 const setNickname = async (nickname) => setAccount({ ...await getAccount(), nickname });
 
 // `status` is the server's reply, or 0 if it couldn't be reached.
@@ -52,10 +53,12 @@ async function signIn() {
   }
   try {
     const { token, user_id: id = 0, nickname = '' } = await request('POST', '/v1/auth/google', { body: { token: google }, token: '' });
-    const before = await getAccount();
-    // What was synced before only means something for the same account.
-    if (!id || before.id !== id) await chrome.storage.local.remove([SAVE_KEYS.sync, ...(before.id ? [SAVE_KEYS.results] : [])]);
-    await setAccount({ token, id, nickname: nickname || (id && before.id === id ? before.nickname : '') || '' });
+    await inTurn(async () => { // so a request made for the previous account can't save its answer afterwards
+      const before = await getAccount();
+      // What was synced before only means something for the same account.
+      if (!id || before.id !== id) await chrome.storage.local.remove([SAVE_KEYS.sync, ...RANKED_KEYS, ...(before.id ? [SAVE_KEYS.results] : [])]);
+      await setAccount({ token, id, nickname: nickname || (id && before.id === id ? before.nickname : '') || '' });
+    });
   } finally {
     chrome.identity.removeCachedAuthToken({ token: google }).catch(() => {}); // it is only needed once
   }
@@ -68,5 +71,5 @@ async function signOut() {
 }
 async function deleteAccount() {
   await request('DELETE', '/v1/me');
-  await chrome.storage.local.remove([SAVE_KEYS.account, SAVE_KEYS.sync, SAVE_KEYS.results]);
+  await chrome.storage.local.remove([SAVE_KEYS.account, SAVE_KEYS.sync, SAVE_KEYS.results, ...RANKED_KEYS]);
 }

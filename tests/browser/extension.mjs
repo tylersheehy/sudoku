@@ -68,7 +68,7 @@ export async function gameReady(page) {
 export const currentGame = (page) => page.evaluate(() => S);
 // Waits until the last move is in Chrome's storage.
 export const gameSaved = (page) => expect.poll(() => page.evaluate(async () => {
-  const key = saveKey(S.diff, S.day);
+  const key = S.ranked ? 'sudoku.ranked.v1' : saveKey(S.diff, S.day);
   return (await chrome.storage.local.get(key))[key]?.state === engineSave();
 })).toBe(true);
 export const stored = (page, key) => page.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);

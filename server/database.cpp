@@ -34,6 +34,15 @@ CREATE TABLE IF NOT EXISTS nickname_reports(
  reporter_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
  reported_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
  created_at INTEGER NOT NULL,PRIMARY KEY(reporter_id,reported_id));
+CREATE TABLE IF NOT EXISTS ranked_players(
+ user_id INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE,points INTEGER NOT NULL,best INTEGER NOT NULL,
+ wins INTEGER NOT NULL,losses INTEGER NOT NULL,streak INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ranked_board ON ranked_players(points DESC,updated_at);
+CREATE TABLE IF NOT EXISTS ranked_games(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+ difficulty INTEGER NOT NULL,clues BLOB NOT NULL,solution BLOB NOT NULL,started_at INTEGER NOT NULL,result TEXT);
+CREATE UNIQUE INDEX IF NOT EXISTS ranked_playing ON ranked_games(user_id) WHERE result IS NULL;
+CREATE INDEX IF NOT EXISTS ranked_recent ON ranked_games(user_id,id DESC);
 )sql",
                      nullptr, nullptr, nullptr));
 }

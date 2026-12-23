@@ -1,5 +1,6 @@
-/* Home page: start a new game or continue the saved one, open the lessons or statistics, and see your top scores.
-   Needs save-data.js, levels.js, scores.js, daily-dates.js, dialogs.js and lesson-list.js. Signing in is in account-window.js. Load this file last. */
+/* Home page: ranked games, a new game or the saved one, the daily puzzle, the lessons, statistics, the best ranked
+   players and your top scores.
+   Needs save-data.js, levels.js, scores.js, daily-dates.js, cloud.js, ranks.js, dialogs.js and lesson-list.js. Signing in is in account-window.js. Load this file last. */
 (() => {
 'use strict';
 
@@ -42,12 +43,33 @@ function showContinue(g) {
   $('#continueInfo').textContent = `· ${lesson ? 'Practice: ' + lesson.title : DIFFS[g.diff].label} · ${fmt(g.seconds | 0)}`;
 }
 
-/* ---------- Daily puzzles ---------- */
-function showDailies(saves) {
-  const solved = saves.filter((g) => g?.day === today() && g.status === 'won').length;
-  $('#dailyInfo').textContent = solved
-    ? `${solved} of ${LEVEL_IDS.length} solved today.`
-    : 'A new puzzle for every level, the same for everyone.';
+/* ---------- Ranked: from what the server last said; nothing is asked here ---------- */
+function showRanked(account, player, game, result) {
+  const signedIn = !!account?.token, known = signedIn && isStanding(player);
+  const { rank, tier, name } = rankOf(known ? player.points : 0);
+  $('#rankedCard').dataset.rank = known ? RANKS[rank].toLowerCase() : 'legend';
+  $('#rankedBadge').replaceChildren(known ? rankEmblem(rank, tier) : rankEmblem(RANKS.length - 1));
+  $('#rankedTitle').textContent = known ? name : 'Climb from Bronze to Legend';
+  $('#rankedBar').hidden = !known;
+  $('#rankedBar').value = known ? rankOf(player.points).into : 0;
+  $('#rankedInfo').textContent = known ? pointsToNext(player.points) : 'Win ranked games to earn points. The puzzles get harder as you rise.';
+  const playing = signedIn && game?.status === 'playing' && !!game.game && result?.id !== game.game.id;
+  $('#playRanked').textContent = playing ? 'Continue ranked' : 'Play ranked';
+  // Guests go to the Ranked page, which explains it and has the sign-in button.
+  $('#playRanked').href = signedIn ? '../game/game.html#ranked=new' : '../ranked/ranked.html';
+  $('#rankedMore').hidden = !signedIn;
+}
+
+/* ---------- Daily puzzle ---------- */
+function showDaily(saves, streak) {
+  const day = today(), diff = dailyLevel(day), saved = saves[LEVEL_IDS.indexOf(diff)];
+  const state = saved?.day !== day ? 'The same puzzle for everyone.'
+    : saved.status === 'won' ? 'Solved.'
+    : saved.status === 'gaveup' ? 'Solution revealed.' : 'In progress. The clock is running.';
+  $('#dailyInfo').textContent = `${DIFFS[diff].label} today. ${state}`;
+  const days = streakNow(streak);
+  $('#dailyStreak').hidden = !days;
+  $('#dailyStreak').textContent = `${days}-day streak` + (streak?.day === day ? '' : '. Solve today to keep it.');
 }
 
 /* ---------- Lessons ---------- */
@@ -65,6 +87,55 @@ function showStatsTeaser(stats) {
   $('#statsInfo').textContent = t.started
     ? `${t.solved.toLocaleString()} won of ${t.started.toLocaleString()} started · ${Math.round(t.winRate * 100)}% win rate`
     : 'Games, wins and times for every difficulty.';
+}
+
+/* ---------- Leaderboard: the five best ranked players, and the player's own place. Asked for only when signed in ---------- */
+const span = (className, text, tag = 'span') => {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text; // names come from other players, so they are only ever added as text
+  return el;
+};
+function leaderRow(entry, me) {
+  const mine = entry.user_id === me?.user_id, { rank, name } = rankOf(entry.points);
+  const li = document.createElement('li'), who = span('who', '');
+  if (mine) li.className = 'mine';
+  who.append(span('', mine ? `${entry.nickname} (you)` : entry.nickname, 'b'), span('', name, 'small'));
+  li.append(span('place', String(entry.rank)), rankEmblem(rank), who, span('pts', entry.points.toLocaleString() + ' points'));
+  return li;
+}
+let asked = 0;
+async function showLeaders() {
+  const mine = ++asked;
+  const account = await storeGet(SAVE_KEYS.account), signedIn = !!account?.token;
+  if (mine !== asked) return;
+  const list = $('#leaders'), note = (text) => { $('#leadersNote').textContent = text; $('#leadersNote').hidden = !text; };
+  $('#leadersSignIn').hidden = signedIn;
+  $('#fullBoard').hidden = !signedIn;
+  if (!signedIn) {
+    list.replaceChildren();
+    list.hidden = true;
+    note('See the best players and where you stand.');
+    return;
+  }
+  if (list.hidden) note('Loading…');
+  let board;
+  try {
+    board = await askCloud('ranked');
+  } catch (err) {
+    // A list already on the page stays. After a 401 the account changes, and this runs again.
+    if (mine === asked && list.hidden) note(err.status === 404 ? 'Ranked games are not open yet.' : 'The leaderboard could not be loaded. Try again later.');
+    return;
+  }
+  if (mine !== asked) return;
+  const { entries, me } = board, top = entries.slice(0, 5), rows = top.map((e) => leaderRow(e, me));
+  if (me && !top.some((e) => e.user_id === me.user_id)) {
+    rows.push(leaderRow(me, me));
+    rows.at(-1).classList.add('apart');
+  }
+  list.replaceChildren(...rows);
+  list.hidden = !rows.length;
+  note(!rows.length ? 'Nobody is on the leaderboard yet.' : account.nickname ? '' : 'Choose a name in your account to be listed.');
 }
 
 /* ---------- Top 5 scores ---------- */
@@ -91,19 +162,30 @@ function showScores(scores) {
 
 /* ---------- Start-up ---------- */
 async function refresh() {
-  const [game, oldGame, rawScores, rawStats, done, ...dailies] = await Promise.all(
-    [SAVE_KEYS.game, SAVE_KEYS.oldGame, SAVE_KEYS.scores, SAVE_KEYS.stats, SAVE_KEYS.lessons,
+  const [account, rank, ranked, rankedResult, streak, game, oldGame, rawScores, rawStats, done, ...dailies] = await Promise.all(
+    [SAVE_KEYS.account, SAVE_KEYS.rank, SAVE_KEYS.ranked, SAVE_KEYS.rankedResult, SAVE_KEYS.streak, SAVE_KEYS.game, SAVE_KEYS.oldGame, SAVE_KEYS.scores, SAVE_KEYS.stats, SAVE_KEYS.lessons,
       ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
   const scores = cleanScores(rawScores);
+  showRanked(account, rank, ranked, rankedResult);
   showContinue(game || oldGame);
-  showDailies(dailies);
+  showDaily(dailies, streak);
   showLessons(done && typeof done === 'object' ? done : {});
   showStatsTeaser(cleanStats(rawStats, scores));
   showScores(scores);
 }
 refresh();
+showLeaders();
 // Coming back to this tab after playing: show the latest scores and saved game.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  refresh();
+  showLeaders();
+});
 // Signing in here brings the account's games and scores.
-chrome.storage?.onChanged.addListener(() => { if (!document.hidden) refresh(); });
+chrome.storage?.onChanged.addListener((changes) => {
+  if (!document.hidden) refresh();
+  // The leaderboard is asked for again only when the player or their name changes, or a ranked game has been counted.
+  const { oldValue: before, newValue: now } = changes[SAVE_KEYS.account] || {};
+  if (changes[SAVE_KEYS.rankedResult] || !!before?.token !== !!now?.token || before?.nickname !== now?.nickname || before?.id !== now?.id) showLeaders();
+});
 })();

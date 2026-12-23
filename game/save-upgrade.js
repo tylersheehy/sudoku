@@ -1,4 +1,4 @@
-/* Game part 2 of 7: turns a game saved by version 1.0.x into the engine's format (engine/state-format.cpp).
+/* Game part 2 of 8: turns a game saved by version 1.0.x into the engine's format (engine/state-format.cpp).
    The old save is only read, never changed. Remove this file once 1.0.x saves no longer matter. Needs game-engine.js. */
 'use strict';
 

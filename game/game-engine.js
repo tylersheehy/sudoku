@@ -1,4 +1,4 @@
-/* Game part 1 of 7: talks to the compiled engine in shared/wasm/, which knows the rules and holds the current game.
+/* Game part 1 of 8: talks to the compiled engine in shared/wasm/, which knows the rules and holds the current game.
    The byte layouts used here are described in engine/sudoku.hpp and engine/state-format.cpp. Needs levels.js. */
 'use strict';
 
@@ -29,12 +29,13 @@ function check(result, what) {
 }
 
 // Starts a game. type is the technique being practised, if any; missed means no puzzle needing it was found.
-function engineStart(made, { diff, day = 0, type = '', missed = false }) {
+// startedAt is when the clock started, for a ranked game handed out by the server a moment ago.
+function engineStart(made, { diff, day = 0, type = '', missed = false, startedAt = Date.now() }) {
   writeBuffer(made.clues);
   writeBuffer(made.solution, 81);
   const flags = (day ? FLAGS.daily : 0) | (type ? (missed ? FLAGS.missed : FLAGS.practice) : 0);
   check(engine._game_new(engineBuffer, engineBuffer + 81, LEVEL_IDS.indexOf(diff), day,
-    type ? TYPE_IDS.indexOf(type) : -1, flags, Date.now()), 'Starting a game');
+    type ? TYPE_IDS.indexOf(type) : -1, flags, startedAt), 'Starting a game');
 }
 
 // Returns false, changing nothing, if the move isn't allowed.

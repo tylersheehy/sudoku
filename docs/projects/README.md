@@ -7,8 +7,9 @@ Suggested order:
 1. [Release 1.1.0](daily-puzzles.md): daily puzzles and the new engine, ready to ship
 2. [Server](server.md): the online part behind leaderboards and sync
 3. [Accounts, leaderboard and sync](accounts-and-sync.md): the online features players see (1.2.0)
+4. [Ranked games and one daily puzzle](ranked.md): ranks from Bronze to Legend, and the main leaderboard
 
-The full design for all three is in [engine-and-online-plan.md](../engine-and-online-plan.md).
+The full design for the first three is in [engine-and-online-plan.md](../engine-and-online-plan.md).
 
 ## Keeping these current
 
