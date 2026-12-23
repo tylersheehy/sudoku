@@ -15,7 +15,7 @@ Read and follow these every time you edit code in this project. They apply to ev
 ## Folder structure
 - Keep the layout easy for a non-technical person to follow. The map is in `README.md`; update it whenever files are added, renamed or moved.
 - `manifest.json` stays in the project root (Chrome requires it). Everything else lives in a folder named for what it is:
-  - `home/`: the home page (what the toolbar icon opens). `game/`: the game page. `learn/`: the lessons page. `stats/`: the statistics page.
+  - `home/`: the home page (what the toolbar icon opens). `game/`: the game page. `daily/`: the daily puzzles page. `learn/`: the lessons page. `stats/`: the statistics page.
   - `shared/`: code and styles used by more than one page. Saved-data names live in `SAVE_KEYS` in `shared/save-data.js`.
   - `engine/`: the C++ Sudoku engine. `tests/`: automatic checks. `docs/`: plans and project statuses. None of these ship in the extension; `shared/wasm/` holds the compiled engine.
   - `background/`: the service worker. `icons/`: icon images. `tools/`: scripts such as packaging.
@@ -24,7 +24,7 @@ Read and follow these every time you edit code in this project. They apply to ev
 
 ## Engine rules
 - The order in which `engine/` looks for patterns and draws random numbers decides every daily puzzle. Never change it without raising `kGeneratorVersion` and keeping the old behaviour for earlier days.
-- After any engine change, rebuild `shared/wasm/` and run the tests (commands in `RUNNING_LOCALLY.md`). `tests/fixtures/` is generated, so it may exceed 400 lines; don't edit it by hand.
+- After any engine change, rebuild `shared/wasm/` and run the tests (commands in `RUNNING_LOCALLY.md`). `tests/reference-js/` is the original 1.0 solver, kept only to record the answers in `tests/fixtures/`; don't change it. `tests/fixtures/` is generated, so it may exceed 400 lines; don't edit it by hand.
 
 ## Checks (CI)
 - `.github/workflows/ci.yml` checks every push; `security.yml` scans pull requests and `main`. Run `npm run lint` before committing.
@@ -36,6 +36,6 @@ Read and follow these every time you edit code in this project. They apply to ev
 ## Chrome extension rules (Manifest V3)
 - No inline scripts or inline event handlers in HTML: Chrome's extension security policy blocks them. Use separate `.js` files.
 - All paths in `manifest.json`, `chrome.runtime.getURL()` and HTML links are relative to the project root or the page's own folder. Update them whenever files move.
-- New files must be inside `background/`, `home/`, `game/`, `learn/`, `stats/`, `shared/` or `icons/` to be included by `tools/package.ps1`.
+- New files must be inside `background/`, `home/`, `game/`, `daily/`, `learn/`, `stats/`, `shared/` or `icons/` to be included by `tools/package.ps1`.
 - Keep `CHROMEWEBSTORE.md` in the project root and update it when features, permissions or the version change.
 - Don't move `privacy.md`; the published privacy policy URL depends on it.

@@ -1,0 +1,24 @@
+/* Daily puzzles page. Colours, fonts and buttons come from shared/theme.css. */
+
+.dpage { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 14px; }
+.dhead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 4px double var(--ink); }
+.dhead h1 { flex: 1; font: 700 34px/1.1 var(--font-print); }
+.intro { margin: 0; color: var(--muted); }
+.intro b { font: 700 22px/1.2 var(--font-print); color: var(--ink); margin-inline-end: 8px; }
+.intro.rules { max-width: 62ch; }
+
+/* One row per level: name, how it is going, and a button */
+.dailies { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+.daily {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.daily h2 { font: 700 20px/1.2 var(--font-print); }
+.daily p { grid-column: 1; margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.daily .won { color: var(--good); font-weight: 600; }
+.daily .btn { grid-column: 2; grid-row: 1 / span 2; min-width: 104px; text-align: center; text-decoration: none; }
+.daily .unfinished { grid-column: 1 / -1; }
+.daily .unfinished a { color: var(--accent); font-weight: 600; }

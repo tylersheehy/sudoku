@@ -17,9 +17,14 @@ sudoku/
 ├── manifest.json      The extension's ID card. Chrome reads this first. Must stay here.
 │
 ├── home/              The home page (opens when you click the extension's icon)
-│   ├── home.html          the page itself: new game, continue, lessons, statistics, top 5 scores
+│   ├── home.html          the page itself: new game, continue, daily puzzles, lessons, statistics, top 5 scores
 │   ├── home.css           how it looks (newspaper front page)
 │   └── home.js            the new game menu, saved game, lesson progress and scores
+│
+├── daily/             The Daily puzzles page (opened from the home page)
+│   ├── daily.html         the page itself
+│   ├── daily.css          how it looks
+│   └── daily.js           today's puzzle for each level, and how far you've got
 │
 ├── stats/             The Statistics page (opened from the home page)
 │   ├── stats.html         the page itself: a summary of all levels, and each level's numbers
@@ -29,7 +34,9 @@ sudoku/
 ├── game/              The Sudoku game page
 │   ├── game.html          the page itself
 │   ├── game.css           how the game looks
-│   ├── game-rules.js      the rules: entering digits, undo, hints, saving
+│   ├── game-engine.js     talks to the engine, which knows the rules
+│   ├── save-upgrade.js    opens games saved by version 1.0.x
+│   ├── game-rules.js      your moves, new games, saving and opening
 │   ├── game-scores.js     scoring and the high-scores window
 │   ├── game-screen.js     drawing the board and buttons
 │   ├── game-menu.js       the "New game" menu for picking a difficulty
@@ -41,6 +48,7 @@ sudoku/
 │   ├── lesson-list.js     the lessons' names, descriptions and prompts
 │   ├── lesson-explain.js  how each technique is explained and highlighted
 │   ├── lesson-terms.js    Sudoku words: the basics lesson and the word tooltips
+│   ├── lesson-steps.js    reads the engine's step-by-step solution
 │   ├── lesson-examples.js makes a fresh example for the "New example" button
 │   ├── lessons-data.js    the first (hand-checked) example puzzle for each lesson
 │   └── learn.js           how the lesson page works, including the replay (loads last)
@@ -51,12 +59,14 @@ sudoku/
 │   ├── save-data.js       saving games, scores and progress on your computer
 │   ├── scores.js          high-score lines, times, and the statistics record
 │   ├── dialogs.js         pop-up menu helper (closing when you click outside)
-│   ├── solver-basics.js       solver part 1: the grid and the search
-│   ├── solver-techniques.js   solver part 2: rating puzzles by technique
-│   ├── puzzle-maker.js        solver part 3: difficulty levels and new puzzles
-│   └── wasm/                  the new C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
+│   ├── levels.js          the names of the difficulty levels and techniques
+│   ├── grid.js            which row, column and box each cell is in
+│   ├── daily-dates.js     which day's puzzles are on
+│   ├── new-puzzle.js      asks for a new puzzle
+│   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
+│   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
 │
-├── engine/            The new Sudoku engine, in C++. It will replace the three solver files above.
+├── engine/            The Sudoku engine, in C++: makes and rates puzzles, and knows the rules
 │   ├── sudoku.hpp             a summary of everything the engine can do
 │   ├── prng.hpp               the random numbers, so the same seed always makes the same puzzle
 │   ├── sudoku.cpp             the grid and the search
@@ -70,6 +80,7 @@ sudoku/
 │
 ├── tests/             Automatic checks (not part of the extension)
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
+│   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video

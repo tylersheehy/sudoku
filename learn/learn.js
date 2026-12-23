@@ -106,6 +106,7 @@ function setMeta() {
 function load(k, keepMode) {
   stopPlay();
   exToken++;
+  cancelPuzzle();
   idx = Math.max(0, Math.min(LESSONS.length - 1, k));
   const l = LESSONS[idx];
   const basics = l.id === 'basics';
@@ -241,7 +242,7 @@ lb.addEventListener('click', (e) => {
   const i = +cell.dataset.i;
   if (isSingle(ex.type)) {
     if (ex.g[i]) return;
-    const ok = ex.type === 'hidden-single' ? i === ex.pat.cells[0] : POP[ex.cand[i]] === 1;
+    const ok = ex.type === 'hidden-single' ? i === ex.pat.cells[0] : digs(ex.cand[i]).length === 1;
     st.pickCell = i;
     if (ok) {
       if (ex.type === 'naked-single' && i !== ex.pat.cells[0]) {
@@ -253,7 +254,7 @@ lb.addEventListener('click', (e) => {
       render();
       say(ex.type === 'hidden-single'
         ? `${b(rc(i))} is not the only place for ${ex.pat.digit} in ${unitName(ex.pat.unit)}. Look at which cells in that ${unitName(ex.pat.unit).split(' ')[0]} can still take it.`
-        : `${b(rc(i))} still has ${POP[ex.cand[i]]} candidates. You need a cell with exactly one.`, 'bad');
+        : `${b(rc(i))} still has ${digs(ex.cand[i]).length} candidates. You need a cell with exactly one.`, 'bad');
     }
     return;
   }
@@ -317,10 +318,17 @@ $('#newEx').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Finding an example…';
   say('Making a new puzzle that needs this technique. The harder techniques can take a few seconds.');
-  const made = await makeExample(l.id, ex);
+  let made = null, failed = false;
+  try {
+    made = await makeExample(l.id, ex);
+  } catch (err) {
+    console.error('Making an example failed:', err);
+    failed = true;
+  }
   if (token !== exToken) return; // the lesson changed while searching
   btn.disabled = false;
   btn.textContent = 'New example';
+  if (failed) { say('The puzzle maker could not start. Reload the page and try again.', 'bad'); return; }
   if (!made) { say('No example turned up in time. Try again.', 'bad'); return; }
   exNo++;
   setExample(made);

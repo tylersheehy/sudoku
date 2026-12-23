@@ -1,5 +1,5 @@
 /* Home page: start a new game or continue the saved one, open the lessons or statistics, and see your top scores.
-   Needs save-data.js, puzzle-maker.js (level names), scores.js, dialogs.js and lesson-list.js. Load this file last. */
+   Needs save-data.js, levels.js, scores.js, daily-dates.js, dialogs.js and lesson-list.js. Load this file last. */
 (() => {
 'use strict';
 
@@ -34,12 +34,20 @@ enableLightDismiss(menu);
 /* ---------- Continue ---------- */
 function showContinue(g) {
   // A game stopped at three mistakes can still be carried on, so it is offered too.
-  const ok = g && DIFFS[g.diff] && (g.status === 'playing' || g.status === 'failed') && Array.isArray(g.values) && g.values.length === 81;
+  const ok = g && DIFFS[g.diff] && (g.status === 'playing' || g.status === 'failed') && (g.state || g.values); // `values`: saved by version 1.0.x
   saved = ok ? g : null;
   $('#continue').hidden = !ok;
   if (!ok) return;
   const lesson = g.practice && LESSONS.find((l) => l.id === g.practice);
   $('#continueInfo').textContent = `· ${lesson ? 'Practice: ' + lesson.title : DIFFS[g.diff].label} · ${fmt(g.seconds | 0)}`;
+}
+
+/* ---------- Daily puzzles ---------- */
+function showDailies(saves) {
+  const solved = saves.filter((g) => g?.day === today() && g.status === 'won').length;
+  $('#dailyInfo').textContent = solved
+    ? `${solved} of ${LEVEL_IDS.length} solved today.`
+    : 'A new puzzle for every level, the same for everyone.';
 }
 
 /* ---------- Lessons ---------- */
@@ -83,10 +91,12 @@ function showScores(scores) {
 
 /* ---------- Start-up ---------- */
 async function refresh() {
-  const [game, rawScores, rawStats, done] = await Promise.all(
-    [SAVE_KEYS.game, SAVE_KEYS.scores, SAVE_KEYS.stats, SAVE_KEYS.lessons].map(storeGet));
+  const [game, oldGame, rawScores, rawStats, done, ...dailies] = await Promise.all(
+    [SAVE_KEYS.game, SAVE_KEYS.oldGame, SAVE_KEYS.scores, SAVE_KEYS.stats, SAVE_KEYS.lessons,
+      ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
   const scores = cleanScores(rawScores);
-  showContinue(game);
+  showContinue(game || oldGame);
+  showDailies(dailies);
   showLessons(done && typeof done === 'object' ? done : {});
   showStatsTeaser(cleanStats(rawStats, scores));
   showScores(scores);

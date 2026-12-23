@@ -1,4 +1,4 @@
-/* Game part 4 of 4: mouse and keyboard controls, the clock, and starting up. Load this file last. */
+/* Game part 7 of 7: mouse and keyboard controls, the clock, and starting up. Load this file last. */
 'use strict';
 
 /* ---------- Events ---------- */
@@ -50,8 +50,9 @@ veilActions.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   if (b.dataset.act === 'resume') pause(false);
-  else if (b.dataset.act === 'keep') { S.unlimited = true; S.status = 'playing'; render(); save(); }
-  else if (b.dataset.act === 'new') openNewMenu();
+  else if (b.dataset.act === 'keep') keepPlaying();
+  else if (b.dataset.act === 'reload') location.reload();
+  else if (b.dataset.act === 'new') { if (S.day) newGame(S.diff, { day: S.day }); else openNewMenu(); }
 });
 
 function move(key) {
@@ -103,32 +104,44 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Stop the clock when the tab is hidden.
-document.addEventListener('visibilitychange', () => { if (document.hidden && active()) pause(true); });
+// Stop the clock when the tab is hidden, except in a daily puzzle, where it always runs.
+document.addEventListener('visibilitychange', () => { if (document.hidden && active() && !S.day) pause(true); });
 
 setInterval(() => {
-  if (!active()) return;
+  if (clockRuns()) { S.seconds = dailySeconds(); renderTime(); return; }
+  if (S.day || !active() || !engineAct('tick', -1, 1)) return;
   S.seconds++;
   renderTime();
   if (S.seconds % 5 === 0) save();
 }, 1000);
 
 /* ---------- Boot ---------- */
-// Opened from a lesson with #practice=<technique>, or from the home page with #new=<level>.
+// Opened from a lesson with #practice=<technique>, from the home page with #new=<level>,
+// or from the daily puzzles page with #daily=<day>-<level>.
 (async () => {
   await loadScores();
+  const [, day, dailyLevel] = /^#daily=(\d{8})-([a-z]+)$/.exec(location.hash) || [];
+  if (DIFFS[dailyLevel]) { await openDaily(dailyLevel, +day); return; }
   const wanted = (/^#practice=([a-z-]+)$/.exec(location.hash) || [])[1];
   const level = (/^#new=([a-z]+)$/.exec(location.hash) || [])[1];
   if (wanted || level) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
-  if (level && DIFFS[level]) { newGame(level); return; } // the home page has already warned about a saved game
-  const saved = await load();
-  if (saved) { S = saved; render(); save(); }
-  if (wanted && TYPE_LEVEL[wanted]) {
-    const start = () => newGame(Object.keys(DIFFS).find((k) => DIFFS[k].level === TYPE_LEVEL[wanted]), wanted);
+  if (DIFFS[level]) { newGame(level); return; } // the home page has already warned about a saved game
+  const saved = await openSaved();
+  if (TYPE_LEVEL[wanted]) {
+    const start = () => newGame(levelForType(wanted), { type: wanted });
     // Coming from a lesson: don't replace a game in progress without asking.
     if (saved && hasProgress()) ask(`Start a ${PRACTICE_NAMES[wanted]} practice puzzle? Your current game will be lost.`, 'Start practice', start);
-    else start();
+    else if (!S.problem) start();
   } else if (!saved) {
     newGame('medium');
   }
-})();
+})().catch((err) => {
+  console.warn('The game could not start:', err);
+  showProblem('engine', S.diff, S.day);
+});
+
+// The address keeps the day, so reloading the page returns to the same puzzle even after midnight.
+async function openDaily(diff, day) {
+  if (day > today()) { location.replace('../daily/daily.html'); return; }
+  if (!await openSaved(diff, day)) await newGame(diff, { day });
+}

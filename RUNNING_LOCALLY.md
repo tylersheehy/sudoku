@@ -24,7 +24,7 @@ The folder layout is explained in [README.md](README.md).
 
 After changing any file, go to `chrome://extensions` and click the **reload** (circular arrow) button on the Sudoku card, then refresh the game tab.
 
-- Changes inside `home/`, `game/`, `learn/`, `stats/` and `shared/` only need a tab refresh once the extension has been reloaded.
+- Changes inside `home/`, `game/`, `daily/`, `learn/`, `stats/` and `shared/` only need a tab refresh once the extension has been reloaded.
 - Changes to `manifest.json` or anything in `background/` always need the reload button.
 
 ## Debugging
@@ -35,7 +35,7 @@ After changing any file, go to `chrome://extensions` and click the **reload** (c
 
 ## Quick preview without Chrome's extension loader (optional)
 
-The pages are plain HTML, so you can also open `game/game.html` directly in a browser. The toolbar button, the keyboard shortcut and anything using `chrome.*` APIs will not work this way, but the game itself should.
+The pages are plain HTML, so you can also open `game/game.html` directly in a browser. The layout shows, but games won't start this way: Chrome only loads the engine inside the extension.
 
 ## Changing the engine
 
@@ -50,6 +50,8 @@ powershell -ExecutionPolicy Bypass -File tools/build-wasm.ps1 -Emsdk C:\path\to\
 node --test "tests/extension/*.test.mjs"
 node tools/export-fixtures.mjs --check
 ```
+
+On the main Windows PC, the tools are in `%USERPROFILE%\cpp-tools`: add `llvm-mingw\bin` and `pyenv\Scripts` to `PATH`, and pass `emsdk` to `tools/build-wasm.ps1`. If you ever reinstall Emscripten there, set `EMSDK_ARCH=x86_64` first, because the PC has an ARM processor.
 
 Check the code before pushing (run `npm ci` once first):
 
@@ -75,7 +77,7 @@ GitHub runs the same checks on every push, plus clang-tidy, memory checks, test 
 powershell -ExecutionPolicy Bypass -File tools/package.ps1
 ```
 
-This creates `dist/sudoku-<version>.zip` containing only what Chrome needs: `manifest.json` and the `background/`, `home/`, `game/`, `learn/`, `stats/`, `shared/` and `icons/` folders. A new file in one of those folders is included automatically. Bump `version` in `manifest.json` before each upload. Listing text, permission justifications and the privacy policy live in `CHROMEWEBSTORE.md`.
+This creates `dist/sudoku-<version>.zip` containing only what Chrome needs: `manifest.json` and the `background/`, `home/`, `game/`, `daily/`, `learn/`, `stats/`, `shared/` and `icons/` folders. A new file in one of those folders is included automatically. Bump `version` in `manifest.json` before each upload. Listing text, permission justifications and the privacy policy live in `CHROMEWEBSTORE.md`.
 
 Requires Chrome 116 or later.
 

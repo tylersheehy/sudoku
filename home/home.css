@@ -14,10 +14,10 @@
 
 /* Cards */
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* Wide windows: Play on the left, Lessons and Statistics stacked on the right */
+/* Wide windows: Play on the left, the other cards stacked on the right */
 @media (min-width: 680px) {
   .cards { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .cards > :first-child { grid-row: span 2; }
+  .cards > :first-child { grid-row: span 3; }
 }
 .card {
   display: grid; gap: 6px; align-content: start;

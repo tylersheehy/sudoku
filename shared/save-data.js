@@ -3,7 +3,9 @@
 
 // The names everything is saved under, in one place so every page agrees.
 const SAVE_KEYS = {
-  game: 'pencilmark.game.v1',     // the game in progress
+  game: 'sudoku.game.v2',         // the game in progress
+  oldGame: 'pencilmark.game.v1',  // the same, from version 1.0.x (see game/save-upgrade.js)
+  daily: 'sudoku.daily.v1.',      // the latest daily puzzle of each level; the level's name is added to the end
   scores: 'pencilmark.scores.v1', // top 50 scores
   stats: 'pencilmark.stats.v1',   // puzzles solved, best score and fastest time per level
   lessons: 'sudoku.learn.v1',     // which lessons are done

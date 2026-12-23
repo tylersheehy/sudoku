@@ -141,6 +141,7 @@ h1 { margin: 0; font: 700 22px/1.1 var(--font-print); color: var(--ink); letter-
   background: var(--chip);
   font-weight: 500;
 }
+.banner.tip { background: var(--accent-soft); } /* what the last hint was */
 .banner b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 
 /* Right panel */

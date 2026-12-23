@@ -1,34 +1,35 @@
 # Daily puzzles and the new engine in the game (1.1.0)
 
-**Status:** Not started
+**Status:** Ready to release, once it has been played by hand and the screenshots are retaken
 **Updated:** 2026-12-22
-**Needs first:** [C++ engine](cpp-engine.md) merged
 
-Move the game and lessons to the C++ engine, then add a daily puzzle for each difficulty. Everything still works offline and nothing is sent anywhere.
+The game and lessons now use the C++ engine, and there is a daily puzzle for each difficulty. Everything still works offline and nothing is sent anywhere.
 
 ## Decided
 - Same puzzle for everyone on a given UTC day, made on the player's computer from the date.
 - The daily clock keeps running when the tab is hidden or the game is paused.
-- Dailies have their own saves, so they never replace the game in progress.
+- Dailies have their own saves, one per level, so they never replace the game in progress. Starting today's replaces an unfinished one from an earlier day; the page says so first.
+- Dailies don't count toward high scores or statistics, because their clock includes breaks.
 - Keep the current pages. No popup.
 
-## Next
-1. `shared/engine.js`: loads the engine for the current game. `shared/engine-worker.js`: makes puzzles without freezing the page.
-2. `shared/save-upgrade.js`: converts saved games from 1.0.x. Keep the old save for one release in case it fails.
-3. Move `game/` to the engine, then `learn/`. Move the old solver to `tests/reference-js/`, which the recorded answers still need, and update `tools/fixtures/` to match.
-4. Add `daily/` (page, style, code). Add it to `tools/package.ps1`, `AGENTS.md` and `README.md`.
-5. Add `'wasm-unsafe-eval'` to the security policy in `manifest.json`.
-6. Update `CHROMEWEBSTORE.md`, `CHANGELOG.md` and the version, then release.
+## Done
+- `game/game-engine.js` talks to the engine. `shared/new-puzzle.js` and `shared/puzzle-worker.js` make puzzles in the background.
+- `game/save-upgrade.js` converts saves from 1.0.x. The old save stays under its old name.
+- The lessons get their examples from the engine (`learn/lesson-steps.js`).
+- `daily/` page, a card on the home page, and `'wasm-unsafe-eval'` in the manifest.
+- The old solver moved to `tests/reference-js/`.
+- Browser tests for all of the above (`tests/browser/`), including a game played with the real 1.0.1 rules and then opened in this version.
 
-## How to check it
-Add browser tests in `tests/browser/` for each of these:
-- A game saved in 1.0.1 opens with its board, notes, undo, score and time intact.
-- The game rules behave as before. All 12 lessons, "New example" and replays work.
-- Starting two new games quickly cancels the first.
-- A daily works with no connection, and its clock runs while the tab is hidden.
-- If the engine can't load, the player sees a clear message and keeps their save.
+## Next
+1. Confirm in the Chrome Web Store dashboard that 1.0.1 is approved. Don't release while a version is in review.
+2. Play it by hand for a while, including a game saved by the store version.
+3. Retake the store screenshots.
+4. Set `version` to `1.1.0`, update the version tables in `CHROMEWEBSTORE.md` and `CHANGELOG.md`, and paste the new store description.
+5. Release: "Releasing a new version" in `RUNNING_LOCALLY.md`.
 
 ## Good to know
 - The background service worker can't load the engine. Only pages and workers can.
+- `game/save-upgrade.js` and the `oldGame` name in `shared/save-data.js` can go one release after 1.1.0.
+- The day changes at midnight UTC, so in the evening in America the daily page already shows tomorrow's date.
 - See how players respond to 1.1.0 before starting the [server](server.md).
-- Design details: sections 1 to 3 and 6 (M3) of the [plan](../engine-and-online-plan.md).
+- Design details: sections 1 to 3 and 6 (M3) of the [plan](../engine-and-online-plan.md). Some file names there differ from what was built.
