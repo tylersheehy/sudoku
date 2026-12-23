@@ -160,7 +160,7 @@ function renderVeil() {
     veilActions.innerHTML = btn('resume', 'Resume', true);
   } else if (kind === 'engine') {
     veilTitle.textContent = 'The game could not start';
-    veilText.textContent = 'Your saved game is safe. Reload the page to try again.';
+    veilText.textContent = 'Your saved game is safe. Reload the page to try again. If that does not help, restart Chrome.';
     veilActions.innerHTML = btn('reload', 'Reload', true);
   } else if (kind === 'save') {
     veilTitle.textContent = 'Saved game not opened';

@@ -6,12 +6,16 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.0 (ready, not released yet)
+
 ### For players
-- Daily puzzles: a new puzzle every day for each of the six levels, the same for everyone. They work offline. The clock runs from the moment you open one until you finish, even while paused or closed. (Planned for 1.1.0.)
-- Hints teach more: with no cell selected, a hint fills in the easiest next cell and names the technique that finds it, instead of picking a random cell. (Planned for 1.1.0.)
-- Making a puzzle no longer freezes the page. (Planned for 1.1.0.)
-- If a saved game can't be opened, the game says so and keeps a copy, instead of silently starting a new one. (Planned for 1.1.0.)
-- On a Mac, the Erase button's tooltip says "Delete", the key's name on Mac keyboards, instead of "Backspace". (Planned for 1.0.2.)
+- Daily puzzles: a new puzzle every day for each of the six levels, the same for everyone. They work offline. The clock runs from the moment you open one until you finish, even while paused or closed.
+- Hints teach more: with no cell selected, a hint fills in the easiest next cell and names the technique that finds it, instead of picking a random cell.
+- Making a puzzle no longer freezes the page.
+- If a saved game can't be opened, the game says so and keeps a copy, instead of silently starting a new one.
+- On a Mac, the Erase button's tooltip says "Delete", the key's name on Mac keyboards, instead of "Backspace".
 
 ### Behind the scenes
 - New Sudoku engine in C++ (`engine/`), compiled for Chrome in `shared/wasm/`. It gives the same answers as the old JavaScript solver, and the game and lessons now use it.
@@ -20,6 +24,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 - Recorded answers from the JavaScript solver (`tests/fixtures/`), used to prove the two match.
 - Automatic checks on every push: code style, bug patterns, engine tests, memory checks, test coverage, and the real extension played in Chrome with screenshots and video.
 - Security checks for code, dependencies and leaked passwords or keys.
+- `npm run screenshots` takes the store screenshots.
 - Publishing to the Chrome Web Store now requires the checks to pass first, and only works from `main`.
 - Project rules moved from `CLAUDE.md` to `AGENTS.md`, so Codex, Antigravity and Claude Code all follow the same ones.
 - This change log, and a status file for each unfinished project.
