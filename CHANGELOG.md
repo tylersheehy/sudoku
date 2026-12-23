@@ -15,6 +15,11 @@ Planned as 1.2.0. It can't be released until there is a public server and an upd
 - You can sign out, or delete your account and everything stored with it.
 
 ### Behind the scenes
+- The server now returns the player's account number and chosen nickname at sign-in so another computer can recognize them.
+- Prepared a separate test to check whether Google can identify the same player twice without requesting their name or email. Sign-in remains unavailable in the game.
+- Added a Windows launcher and a check that saved puzzles survive replacing the server.
+- Built a local server to check daily results move by move, rank players, handle nickname reports and sync saved games between devices. Google sign-in is still pending. Nothing is online yet.
+- Added server checks for account deletion, session security, simultaneous saves and restoring backups. These checks will run before changes can be merged.
 - All contact with the server is in `background/`. Pages save as they always have.
 - Browser tests with two computers sharing one account and a stand-in server.
 

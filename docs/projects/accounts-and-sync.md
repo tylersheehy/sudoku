@@ -19,11 +19,12 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - Sign-in, names, leaderboard, reporting a name, signing out and deleting the account: `daily/account.js`, `daily/leaderboard.js`, `background/account.js`.
 - Sync and results, with retries after 1 minute, doubling up to 60: `background/cloud-sync.js`, `background/daily-results.js`, `background/cloud.js`.
 - Tests: `tests/browser/accounts.spec.mjs` and `tests/browser/sync.spec.mjs`.
+- The server's successful sign-in response includes the local `user_id` and `nickname` along with the token. The HTTP tests use a test-only verifier.
 
 ## Next
-1. **Server change:** the reply to `POST /v1/auth/google` should also include `user_id` and `nickname`. Without them the extension forgets the player's name on a new computer, and treats every sign-in as a new account.
-2. Run the extension against the real server (`tools/local-server.py` on the `server` branch) with a test sign-in. The stand-in in `tests/browser/fake-server.mjs` doesn't check move logs or saved games.
-3. Real Google sign-in: create the client ID, add `oauth2` to `manifest.json`, and check it with Tyler's account. Until then "Sign in" ends with "Google sign-in did not work".
+1. Run the [isolated Google experiment](server.md#google-account-experiment) with Tyler's account. The client ID is ready. Real sign-in remains disabled.
+2. Once the experiment succeeds, implement server verification and configure the extension's OAuth client.
+3. Test the extension against the real server in this branch with `tools/local-server.py`. The stand-in in `tests/browser/fake-server.mjs` doesn't check move logs or saved games.
 4. Put the real address in `background/server-address.js`.
 5. **Before release:** update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
 

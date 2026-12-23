@@ -1,0 +1,120 @@
+#include "http.hpp"
+#include <httplib.h>
+#include <mutex>
+namespace online {
+using Incoming = httplib::Request;
+using Reply = httplib::Response;
+static Json parse(const Incoming& input) {
+  if (input.method == "GET") {
+    Json data = Json::object();
+    for (auto name : {"day", "difficulty", "limit"})
+      if (input.has_param(name)) data[name] = decimal(input.get_param_value(name));
+    return data;
+  }
+  if (input.body.empty()) return Json::object();
+  // All envelopes are flat. Bound recursion before parsing attacker-controlled data.
+  auto data = Json::parse(input.body, [](int depth, Json::parse_event_t, Json&) {
+    require(depth <= 2);
+    return true;
+  });
+  require(data.is_object());
+  return data;
+}
+static Json dispatch(Request& r, const Incoming& input) {
+  auto& path = input.path;
+  if (path == "/v1/daily") return daily(r);
+  if (path == "/v1/daily/submit") return submit(r);
+  if (path == "/v1/leaderboard") return leaderboard(r);
+  if (path == "/v1/leaderboard/report") return report(r);
+  if (path == "/v1/me/nickname") return nickname(r);
+  if (path == "/v1/me") {
+    r.db.exec("DELETE FROM users WHERE id=?", r.signed_in());
+    return {{"deleted", true}};
+  }
+  if (path == "/v1/sync") return saves(r);
+  return save(r, path.substr(9));
+}
+struct Service {
+  Config config;
+  Database db;
+  Limits limits;
+  std::mutex lock;
+  explicit Service(const Config& c) : config(c), db(c.path.c_str()) {}
+  Json handle(const Incoming& input, Reply& reply) {
+    std::lock_guard guard(lock);
+    auto now = config.clock();
+    auto& path = input.path;
+    // Only the direct peer is trusted until a reverse proxy is configured.
+    limits.take("ip:" + input.remote_addr, path, now);
+    if (path == "/health") {
+      db.exec("SELECT 1 FROM users LIMIT 1");
+      return {{"ok", true}};
+    }
+    Transaction tx(db);
+    Session s;
+    Json result;
+    bool signing_in = path == "/v1/auth/google";
+    if (signing_in) {
+      require(config.verifier != nullptr, 503, "Google sign-in unavailable");
+      auto account = login(db, config, parse(input).at("token").get<std::string>(), now);
+      s = account.session;
+      result = {{"user_id", s.user}, {"nickname", account.nickname}};
+    } else if (input.has_header("Authorization")) {
+      s = authorize(db, config, input.get_header_value("Authorization"), now);
+    }
+    if (s.user) limits.take("user:" + std::to_string(s.user), path, now);
+    Request r{db, now, s.user, signing_in ? Json::object() : parse(input)};
+    if (signing_in) result["token"] = issue(config, s, now);
+    else result = dispatch(r, input);
+    tx.commit();
+    if (s.user && path != "/v1/me" && now - s.issued >= 7 * day_ms)
+      reply.set_header("X-Session-Token", issue(config, s, now));
+    reply.status = r.status;
+    return result;
+  }
+};
+void routes(httplib::Server& server, const Config& config) {
+  auto service = std::make_shared<Service>(config);
+  server.set_payload_max_length(400 * 1024);
+  server.set_pre_routing_handler([origin = config.origin](const Incoming& req, Reply& res) {
+    using Result = httplib::Server::HandlerResponse;
+    res.set_header("Cache-Control", "no-store");
+    res.set_header("Vary", "Origin");
+    if (req.has_header("Origin")) {
+      if (origin.empty() || req.get_header_value_count("Origin") != 1 || req.get_header_value("Origin") != origin) {
+        res.status = 403;
+        return Result::Handled;
+      }
+      res.set_header("Access-Control-Allow-Origin", origin);
+      res.set_header("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+      res.set_header("Access-Control-Expose-Headers", "X-Session-Token");
+    }
+    if (req.method == "OPTIONS") {
+      res.status = 204;
+      return Result::Handled;
+    }
+    return Result::Unhandled;
+  });
+  auto run = [service](const Incoming& req, Reply& res) {
+    try {
+      res.set_content(service->handle(req, res).dump(), "application/json");
+    } catch (const Error& e) {
+      res.status = e.status;
+      res.set_content(Json{{"error", e.what()}}.dump(), "application/json");
+    } catch (const Json::exception&) { res.status = 400; } catch (...) {
+      res.status = 500;
+    }
+  };
+  for (auto path : {"/health", "/v1/daily", "/v1/leaderboard", "/v1/sync"}) server.Get(path, run);
+  for (auto path : {"/v1/auth/google", "/v1/daily/submit", "/v1/leaderboard/report"}) server.Post(path, run);
+  server.Put("/v1/me/nickname", run);
+  server.Put("/v1/sync/[^/]+", run);
+  server.Delete("/v1/me", run);
+}
+bool listen(const Config& config, const std::string& host, int port) {
+  httplib::Server server;
+  routes(server, config);
+  return server.listen(host, port);
+}
+}  // namespace online

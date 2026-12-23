@@ -1,30 +1,80 @@
 # Server
 
-**Status:** Blocked. Three decisions are needed (below)
-**Updated:** 2026-12-22
-**Needs first:** [Daily puzzles](daily-puzzles.md) released, and signs that players want leaderboards
+**Status:** In progress. Isolated Google experiment ready for Tyler. Real verification and hosting are pending.
 
-A small C++ server that uses the same engine, stores data in SQLite, and provides sign-in, leaderboards and sync.
+**Updated:** 2026-12-23
 
-## Decisions needed from Tyler
-1. Where to host it.
-2. Which web address (domain) it uses.
-3. Who handles reports of offensive nicknames.
+**Before launch:** Release daily puzzles and check that players want leaderboards.
 
-## Decided
-- C++ with `cpp-httplib` and SQLite, linked directly to `engine/`.
-- Players type their own nickname. The server stores Google's account ID, never a name or email.
-- Limited protection against cheating is accepted: a careful cheat can still compute the answer.
+## Hosting requirements
 
-## Suggested, not confirmed
-- No Kubernetes. SQLite allows one server writing at a time, so there is nothing for it to manage. A standard container with a health check keeps the option open.
+Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. No provider has been selected.
+
+## Done
+
+- Prepared the isolated sign-in experiment using the public Chrome and OAuth identifiers. Verified the installed public key matches the supplied store ID. The game manifest and real server are unchanged.
+
+- Consolidated the native C++20 server, tests and extension in the shared `sudoku` folder on `accounts-and-sync`. The server is excluded from WebAssembly.
+- Successful `POST /v1/auth/google` replies contain the session `token`, the numeric local `user_id` and the saved `nickname` (an empty string until chosen). The Google subject stays on the server.
+- Pinned cpp-httplib 0.28.0, SQLite 3.53.2 and nlohmann/json 3.12.0 by SHA-256. SQLite uses WAL, foreign keys and a five-second busy timeout. Writes use immediate transactions. User IDs are never reused after deletion.
+- Added daily puzzles, move replay, rankings, reports, nicknames, revision-based sync, deletion, signed sessions, request limits, CORS and a health check. The server stores a Google subject ID, never an email or real name. A careful cheat can still compute a solution.
+- Google verification is an interface. Only tests link a fake. The executable returns 503 for sign-in and cannot issue the first session until a real verifier is added.
+- Added a container recipe, backups, a restore test and a required server job in CI. Nothing deployed.
+- Added a Windows launcher and a Python restart test. CI also replaces a Docker container using the same volume and checks a fresh backup for the original cached puzzle before requesting it again.
 
 ## Next
-1. A small experiment proving that Google sign-in returns a stable account ID. Do this before anything else.
-2. Database tables, then the web addresses the extension calls, each with tests in `tests/server/`.
-3. Container, backups with a tested restore, and a health check.
-4. Add a server job to `.github/workflows/ci.yml`.
 
-## Good to know
-- Passwords and keys go in environment variables, never in this repository, which is public.
-- Design details: sections 4, 5 and 6 (M4) of the [plan](../engine-and-online-plan.md).
+1. With Tyler's Google account, test whether the openid-only flow returns a stable subject and an audience we can verify against our client ID. If necessary test the ID token and nonce fallback. Only then implement verification.
+2. Evaluate free hosting with durable storage and HTTPS that can be managed from Windows. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
+3. Check the Linux build, OpenSSL path, Docker image and GitHub workflow in CI. Docker is unavailable on this PC. Keep PR #4 in draft until Tyler asks otherwise.
+4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. The current single process serializes requests, including puzzle generation. Measure latency under load.
+
+## Google account experiment
+
+Use a separate Chrome profile with extension sync off and no installed copy of the game. This experiment shares the store ID, so loading it into the regular game profile could interfere with the installed game. Keep the OAuth client tied to the Chrome Web Store item ID if the listing changes.
+
+1. The prepared unpacked folder is `build/sign-in-check`. To rebuild on Windows set `SUDOKU_EXTENSION_ID` and `SUDOKU_CLIENT_ID` to the public item and OAuth client IDs and run `node tools/prepare-sign-in.mjs`. It verifies the installed public key against the item ID. Generated configuration stays under ignored build output.
+2. In the separate profile, open `chrome://extensions`, enable Developer mode and use Load unpacked. Select the prepared folder. Open Details and Extension options. Sign into Chrome with the test account if needed. Keep extension sync off.
+3. Run both checks with the same Google account. Share only the status message. Never send tokens, account IDs or screenshots containing account details. Remove the test extension from that profile afterwards.
+4. A pass requires distinct access tokens, the same nonempty subject, a matching audience, a positive lifetime and only the openid scope. The page checks Google's token information endpoint directly and asks Chrome to evict each token from its cache. It sends nothing to the Sudoku server. This is an observation only. The server must still verify Google tokens independently before issuing sessions.
+
+Both offline tests passed with `node --test tests/server/sign-in.test.mjs`. A temporary headless Chromium profile loaded the page with the expected item ID, client ID, openid scope and identity API. No real account was used. Live consent, Google responses and subject stability remain unchecked.
+
+## Windows quick start
+
+From the shared `sudoku` folder in PowerShell, run the following to build and test without leaving a service running.
+
+```powershell
+& "$HOME\cpp-tools\pyenv\Scripts\python.exe" tools/local-server.py --check
+```
+
+Omit `--check` to start the server after testing. Use `--port 18793` if 8080 is busy. Check `http://127.0.0.1:8080/health` with the chosen port and press Ctrl+C to stop. This local launcher uses `build/local-server.db`, generates a fresh session key on each run and ignores inherited server settings, including any public bind option. It needs the Windows tools described below and Python 3.9 or later. No Linux installation, hosting account or website is required.
+
+## Local checks
+
+Run the native commands in [the plan](../engine-and-online-plan.md) with Ninja and clang++. On Windows put llvm-mingw and the CMake tools on PATH. Linux needs OpenSSL development headers. Pass `-DSUDOKU_SERVER=OFF` for engine-only builds.
+
+```
+cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+cmake --build build/native --parallel
+ctest --test-dir build/native -L server --output-on-failure
+ctest --test-dir build/native --output-on-failure --parallel 8
+```
+
+Windows checks passed for the server label, all 22 native CTest entries, clang-format, clang-tidy on server sources and npm lint after npm ci. The launcher passed both check-only mode and a loopback health check on port 18793. The restart check passed on Windows. Container replacement remains unverified until CI runs. A loopback check against the executable confirmed health, disabled sign-in and backup creation. Tests restore a backup into a new file and read a saved result. Two independent HTTP servers writing the same revision produced one success and one conflict.
+
+## Running locally
+
+- Set `SUDOKU_DB` to a private database path, `SUDOKU_KEY_ID` to a short identifier and `SUDOKU_KEY` to a fresh secret generated from at least 32 random bytes and encoded as text. Supply these through the environment. For rotation, set `SUDOKU_PREVIOUS_ID` and `SUDOKU_PREVIOUS_KEY` while old sessions expire.
+- Run `build/native/server/server` (with `.exe` on Windows). It listens on loopback port 8080 by default. Set `SUDOKU_PORT` to change the port. Check `GET /health`. Set `SUDOKU_ORIGIN` to the exact Chrome extension origin to allow it. Other origins are rejected. Forwarded IP headers are ignored. Per-IP and per-user counters are held in memory.
+- Build from the repository root with `docker build -f server/Dockerfile .`. The container sets `SUDOKU_BIND_ALL=1` and needs a persistent `/data` directory writable by UID 10001. Keep it on a private network.
+- Run the executable with `backup <new-file>` and the same `SUDOKU_DB` to take a consistent SQLite copy and check integrity. To restore, stop the service, preserve the old database and sidecars, copy the backup to a fresh path and point `SUDOKU_DB` there. Check health and saved data before reopening access.
+
+## API choices for the extension
+
+Use JSON, Unix milliseconds, integer UTC dates (YYYYMMDD) and difficulty 0–5. Protected requests use `Authorization: Bearer <token>`. After seven days store the replacement from `X-Session-Token`. Tokens expire after 30 days. Incrementing a user's `token_epoch` revokes all sessions.
+
+- `GET /v1/daily` and `GET /v1/leaderboard` take `day` and `difficulty` query parameters. Clues are 81 numbers. The board returns `entries` and `me`, with a default limit of 50. Only visible named players qualify. Equal hints and time share rank, then finish time and user ID order the display.
+- `POST /v1/daily/submit` takes `day`, `difficulty`, `finished_at` and `move_log` as hex of the engine's six-byte records. The seven-day upload window starts at finish. Keep-playing results are stored as unranked so retries return the first verified result.
+- `PUT /v1/me/nickname` takes `nickname`. `POST /v1/leaderboard/report` takes the board's `user_id`. `DELETE /v1/me` cascades to that player's data.
+- `GET /v1/sync` returns `slots` and `server_time`. PUT to `/v1/sync/{slot_key}` with `base_revision` (initially zero), `edited_at` and `state_blob`. Use hex of the engine save for game and daily-0 through daily-5, or a JSON string for progress. On 409 compare the returned copy's edit time and revision as described in section 4 of the plan.

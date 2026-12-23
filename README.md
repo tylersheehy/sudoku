@@ -69,6 +69,14 @@ sudoku/
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
 │   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
 │
+├── server/            Local server for daily scores and saved games, separate from the extension
+│   ├── CMakeLists.txt, Dockerfile    native build and optional container
+│   ├── Dockerfile.dockerignore       limits container builds to server inputs
+│   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
+│   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
+│   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
+│   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
+│   └── leaderboard.cpp, sync.cpp     rankings, nicknames, reports and cloud saves
 ├── engine/            The Sudoku engine, in C++: makes and rates puzzles, and knows the rules
 │   ├── sudoku.hpp             a summary of everything the engine can do
 │   ├── prng.hpp               the random numbers, so the same seed always makes the same puzzle
@@ -84,6 +92,8 @@ sudoku/
 ├── tests/             Automatic checks (not part of the extension)
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
+│   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
+│   ├── server/                server-tests.cpp, http-tests.cpp and restart.py check the server offline
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video
@@ -101,6 +111,8 @@ sudoku/
 ├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
 │   ├── checks/            the project's own checks: file length, broken links, test coverage
+│   ├── prepare-sign-in.mjs    prepares a separate local Chrome sign-in experiment
+│   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
 │   ├── build-wasm.ps1     compiles the engine for Chrome
