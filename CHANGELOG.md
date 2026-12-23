@@ -17,6 +17,7 @@ Planned as 1.2.0. It can't be released until there is a public server and an upd
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
+- The server container now uses the same compiler family as the engine tests to avoid a build failure.
 - The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. The check with a real account passed on 2026-12-23.
 - Drafted the privacy policy and store answers for 1.2.0. The published policy is unchanged.
 - Checking a sign-in with Google no longer holds up other players' requests.

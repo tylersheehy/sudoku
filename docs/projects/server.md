@@ -1,6 +1,6 @@
 # Server
 
-**Status:** In progress. Local moderation, proxy handling and daily preparation are complete. Google sign-in checking is built. The hosting decision is pending.
+**Status:** Local server tests pass on Windows. Hosting and an in-game sign-in test with a real account are still pending. Merging the code does not launch the service.
 
 **Updated:** 2026-12-23
 
@@ -11,6 +11,8 @@
 Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Railway Free is the pilot recommendation. No provider has been selected.
 
 ## Done
+
+- Switched the Docker build to Clang 16. GCC 12 reported out-of-bounds access while expanding the recursive search, but all callers pass 2 or 3 and the search stops at that depth. Engine code and warning settings are unchanged. Both Windows server tests, formatting, clang-tidy and lint passed on December 23.
 
 - The [Google experiment](#google-account-experiment) passed on 2026-12-23 with Tyler's account and an OAuth client of the type "Chrome Extension". A "Web application" client does not work with it.
 - `google.cpp` asks Google's token information endpoint over HTTPS and accepts a token only if it was issued to our client ID, has the `openid` scope and has not expired. If Google can't be reached, sign-in returns 503 and can be retried. Windows uses its built-in HTTPS, Linux uses OpenSSL. The database lock is not held meanwhile. On Windows, real Google refused a made-up token as expected. CI repeats that in the container.
@@ -31,7 +33,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 1. Try the whole flow with a real account on this PC. The steps are in [accounts and sync](accounts-and-sync.md#how-to-check-it).
 2. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
-3. Check the Linux build, OpenSSL path, Docker image and GitHub workflow in CI. Docker is unavailable on this PC. Keep PR #4 in draft until Tyler asks otherwise.
+3. Require the Linux build, OpenSSL check and container replacement test to pass in CI before merging PR #4. Docker is unavailable on this PC.
 4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
 
 ## Google account experiment
