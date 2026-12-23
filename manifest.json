@@ -5,6 +5,9 @@
   "description": "Sudoku in its own tab: six difficulty levels, notes, hints, undo, pause, scoring, and full keyboard play.",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
   "action": {
     "default_title": "Play Sudoku",
     "default_icon": {

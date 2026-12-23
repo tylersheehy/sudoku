@@ -1,4 +1,4 @@
-/* Game part 2 of 4: scoring and the high-scores window. Needs game-rules.js. */
+/* Game part 4 of 7: scoring and the high-scores window. Needs game-rules.js. */
 'use strict';
 
 /* ---------- Score and high scores ---------- */

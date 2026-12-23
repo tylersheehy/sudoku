@@ -33,13 +33,15 @@ const pageScripts = [...others].map(([file, names]) => ({
 }));
 
 export default [
-  { ignores: ['build/', 'dist/', 'shared/wasm/', '.agents/', '.claude/'] },
+  { ignores: ['build/', 'dist/', 'shared/wasm/', 'tests/reference-js/', '.agents/', '.claude/'] },
   ...pageScripts,
   { files: ['background/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker, chrome: 'readonly' } }, rules },
+  { files: ['shared/puzzle-worker.js'], languageOptions: { sourceType: 'module', globals: globals.worker }, rules },
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node }, rules },
   {
     files: ['tests/browser/*.mjs'], // these also contain small pieces that run inside the page
-    languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly', LESSONS: 'readonly' } },
+    languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly', LESSONS: 'readonly',
+      S: 'readonly', saveKey: 'readonly', engineSave: 'readonly', newGame: 'readonly' } },
     rules: { ...rules, 'no-empty-pattern': 'off' }, // Playwright requires the {} argument
   },
 ];

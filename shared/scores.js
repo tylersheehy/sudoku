@@ -1,5 +1,5 @@
 /* Shared: time formatting, the text of a high-score line, and per-level stats.
-   Used by the game and the home page. Needs puzzle-maker.js (for the level names) and save-data.js. */
+   Used by the game and the home page. Needs levels.js and save-data.js. */
 'use strict';
 
 // 75 -> "01:15", 3725 -> "1:02:05"

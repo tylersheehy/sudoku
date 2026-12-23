@@ -1,5 +1,5 @@
 /* Learn: Sudoku words. Each term has a short definition (used in tooltips), a longer one for
-   "The basics" lesson, and what to light up on the board. Needs solver-basics.js and lesson-explain.js. */
+   "The basics" lesson, and what to light up on the board. Needs grid.js and lesson-explain.js. */
 'use strict';
 
 // show(ex) returns what to highlight: pat = the main cells, unit = cells around them, hi = 'cell:digit' candidates.
@@ -44,7 +44,7 @@ const TERMS = [
 
 // An empty cell with several candidates, to show what candidates are.
 function sampleCell(ex) {
-  const i = ex.g.findIndex((v, k) => !v && POP[ex.cand[k]] >= 3);
+  const i = ex.g.findIndex((v, k) => !v && digs(ex.cand[k]).length >= 3);
   return i >= 0 ? i : ex.g.findIndex((v) => !v);
 }
 

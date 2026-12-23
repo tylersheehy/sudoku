@@ -18,10 +18,11 @@ Play Sudoku in a full browser tab, and learn the solving techniques behind harde
 
 Features:
 Six difficulty levels, from Easy to Insane
+Daily puzzles: a new one every day for each level, the same for everyone
 Notes (pencil marks) for tracking candidates
-Up to three hints per puzzle
+Up to three hints per puzzle, which can name the technique behind the next step
 Unlimited undo
-Pause, with the clock stopping automatically when you switch tabs
+Pause, with the clock stopping automatically when you switch tabs (daily puzzles keep the clock running)
 Scoring with a difficulty multiplier and a high-score list
 Full keyboard play: arrow keys, digits, and single-key shortcuts for every tool
 12 interactive lessons that teach solving techniques with worked examples, "try it yourself" exercises and matching practice puzzles
@@ -31,7 +32,7 @@ A "basics" lesson that explains Sudoku words like box, unit and candidate, with 
 A home page to start a new game, continue your saved one, and see your top scores
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
-<!-- The last six lines were added in 1.0.1. -->
+<!-- The last six lines were added in 1.0.1. The daily puzzles line, and the words after the comma in the hints line and in brackets in the pause line, are for 1.1.0: leave them out until then. -->
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
@@ -152,6 +153,7 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Screenshots need refreshing. | Draft |
 | 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Draft |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |
 | 1.0.0 | 2026-11-11 | Initial release: six difficulty levels, notes, hints, undo, pause, scoring, high scores, keyboard play, 12 technique lessons. | Published (approved by 2026-11-12) |

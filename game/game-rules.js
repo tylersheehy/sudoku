@@ -1,10 +1,9 @@
-/* Game part 1 of 4: settings, the current game's state, saving, and the rules (enter a digit, erase, undo, hint, new game). */
+/* Game part 3 of 7: the current game's state, saving and opening it, and the player's moves. The rules themselves
+   are in the engine. Needs game-engine.js, save-upgrade.js, new-puzzle.js and daily-dates.js. */
 'use strict';
 
 const $ = (s) => document.querySelector(s);
-const KEY = SAVE_KEYS.game;
 const SCORES = SAVE_KEYS.scores;
-const POINTS = [10, 3, 1]; // first, second, third try; nothing after that
 const MAX_MISTAKES = 3;
 const PRACTICE_NAMES = {
   'naked-single': 'Naked single', 'hidden-single': 'Hidden single', 'pointing': 'Pointing pair or triple',
@@ -24,140 +23,108 @@ const ICONS = {
 const icon = (n) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
 const zeros = () => new Array(81).fill(0);
+// What the screen shows. The first group is a copy of the engine's game, refreshed by sync() after every move.
 const fresh = (diff) => ({
-  diff, puzzle: zeros(), solution: zeros(), values: zeros(), notes: zeros(),
-  hinted: zeros(), revealed: zeros(), history: [], sel: -1, notesMode: false,
-  mistakes: 0, hints: 3, seconds: 0, paused: false, busy: true,
-  status: 'playing', unlimited: false, clues: 0, hardest: '',
-  score: 0, tries: zeros(), awarded: zeros(), entryId: '', rank: 0, practice: '',
-  missed: '', // a practice technique that was asked for but no puzzle needing it was found in time
+  diff, day: 0, status: 'playing', unlimited: false, practice: '', missed: '', hardest: '', seconds: 0,
+  startedAt: 0, lastMoveAt: 0, score: 0, mistakes: 0, hints: 3, undoCount: 0,
+  puzzle: zeros(), solution: zeros(), values: zeros(), hinted: zeros(), revealed: zeros(), notes: zeros(),
+  // Only the page knows about these.
+  sel: -1, notesMode: false, paused: false, busy: true, entryId: '', rank: 0,
+  tip: '',     // what the last hint was
+  problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened
 });
 let S = fresh('medium');
 
+function sync() {
+  Object.assign(S, engineView());
+  if (S.day) S.seconds = dailySeconds();
+}
+// A daily puzzle's clock runs from start to finish, even while paused or closed.
+const clockRuns = () => S.day > 0 && !S.busy && (S.status === 'playing' || S.status === 'failed');
+const dailySeconds = () => Math.max(0, Math.floor(((S.status === 'playing' || S.status === 'failed' ? Date.now() : S.lastMoveAt) - S.startedAt) / 1000));
+
+/* ---------- Saving ---------- */
+// Dailies have their own saves, so they never replace the game in progress.
+const saveKey = (diff, day) => (day ? SAVE_KEYS.daily + diff : SAVE_KEYS.game);
+
 function save() {
   if (S.busy) return;
-  // Round-trip through JSON so the stored copy matches what JSON would keep.
-  storeSet(KEY, JSON.parse(JSON.stringify(Object.assign({}, S, { history: S.history.slice(-100), busy: false }))));
-}
-async function load() {
-  try {
-    const o = await storeGet(KEY);
-    const ok = o && DIFFS[o.diff] && ['puzzle', 'solution', 'values', 'notes'].every((k) => Array.isArray(o[k]) && o[k].length === 81);
-    if (!ok) return null;
-    return Object.assign(fresh(o.diff), o, { busy: false, paused: o.status === 'playing' && o.seconds > 0 });
-  } catch (e) { return null; }
+  const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank } = S;
+  // Everything but `state` is there so other pages can describe the game without starting the engine.
+  storeSet(saveKey(diff, day), { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank });
 }
 
-/* ---------- Game logic ---------- */
+// Opens the saved game, or the given daily puzzle if it was started. Returns false if there is nothing to open.
+async function openSaved(diff = '', day = 0) {
+  const key = saveKey(diff, day);
+  let saved = await storeGet(key), old = false;
+  if (day && saved?.day !== day) return false; // an earlier day's puzzle
+  if (!saved && !day) { saved = await storeGet(SAVE_KEYS.oldGame); old = true; }
+  if (!saved) return false;
+  await loadEngine();
+  try {
+    engineOpen(old ? upgradeOldSave(saved) : bytesFromText(saved.state));
+  } catch (err) {
+    console.warn('The saved game could not be opened:', err);
+    if (!old) storeSet(key + '.unreadable', saved); // the next new game replaces the original
+    showProblem('save', diff || 'medium', day);
+    return true;
+  }
+  const { sel, notesMode, entryId, rank } = saved;
+  S = Object.assign(fresh(saved.diff), {
+    sel: Number.isInteger(sel) && sel >= 0 && sel < 81 ? sel : -1,
+    notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, busy: false,
+  });
+  sync();
+  S.paused = !S.day && S.status === 'playing' && S.seconds > 0;
+  render();
+  save();
+  return true;
+}
+
+function showProblem(problem, diff, day = 0) {
+  S = Object.assign(fresh(diff), { day, problem });
+  render();
+}
+
+/* ---------- Moves ---------- */
 const active = () => S.status === 'playing' && !S.paused && !S.busy;
 const locked = (i) => S.puzzle[i] !== 0 || (S.values[i] !== 0 && S.values[i] === S.solution[i]);
 
-function snapshot() {
-  S.history.push({ v: S.values.slice(), n: S.notes.slice() });
-  if (S.history.length > 300) S.history.shift();
-}
-
-function clearPeerNotes(i, d) {
-  const bit = 1 << (d - 1);
-  for (let k = 0; k < 81; k++) {
-    if (k !== i && (ROW[k] === ROW[i] || COL[k] === COL[i] || BOX[k] === BOX[i])) S.notes[k] &= ~bit;
-  }
-}
-
-function afterChange() {
-  if (S.values.every((v, i) => v === S.solution[i])) {
-    S.status = 'won';
-    S.rank = S.practice ? 0 : recordScore();
-  } else if (S.mistakes >= MAX_MISTAKES && !S.unlimited) {
-    S.status = 'failed';
-  }
+// Makes a move, then redraws and saves. `changes` are page details to update along with it.
+function act(action, cell = -1, value = 0, changes = {}) {
+  const before = total();
+  if (!engineAct(action, cell, value)) return;
+  Object.assign(S, { tip: '' }, changes);
+  sync();
+  if (total() > before) showGain(total() - before);
+  if (S.status === 'won') S.rank = S.practice || S.day ? 0 : recordScore();
   render();
   save();
 }
 
-function input(d, asNote) {
-  if (!active() || S.sel < 0) return;
-  const i = S.sel;
-  if (locked(i)) return;
-  if (asNote) {
-    if (S.values[i]) return;
-    snapshot();
-    S.notes[i] ^= 1 << (d - 1);
-  } else {
-    if (S.values[i] === d) return;
-    snapshot();
-    const attempt = S.tries[i]++;
-    S.values[i] = d;
-    S.notes[i] = 0;
-    if (d === S.solution[i]) {
-      if (!S.awarded[i]) {
-        S.awarded[i] = 1;
-        const before = total();
-        S.score += POINTS[attempt] || 0;
-        if (total() > before) showGain(total() - before);
-      }
-      clearPeerNotes(i, d);
-    } else S.mistakes++;
-  }
-  afterChange();
-}
+function input(d, asNote) { if (active() && S.sel >= 0) act(asNote ? 'note' : 'enter', S.sel, d); }
+function erase() { if (active() && S.sel >= 0) act('erase', S.sel); }
+function undo() { if (active()) act('undo'); }
+function keepPlaying() { act('keep'); }
+function giveUp() { if (S.status === 'playing' && !S.busy) act('giveUp', -1, 0, { paused: false }); }
 
-function erase() {
-  if (!active() || S.sel < 0) return;
-  const i = S.sel;
-  if (locked(i) || (!S.values[i] && !S.notes[i])) return;
-  snapshot();
-  S.values[i] = 0;
-  S.notes[i] = 0;
-  afterChange();
-}
-
-function undo() {
-  if (!active() || !S.history.length) return;
-  const h = S.history.pop();
-  S.values = h.v;
-  S.notes = h.n;
-  // Hints are spent for good: a hinted cell stays filled in, so undo can't waste the hint.
-  for (let i = 0; i < 81; i++) {
-    if (!S.hinted[i]) continue;
-    S.values[i] = S.solution[i];
-    S.notes[i] = 0;
-    clearPeerNotes(i, S.solution[i]);
-  }
-  render();
-  save();
-}
-
+// Fills in the selected cell. With none selected, fills in the easiest next one and says how to find it.
 function hint() {
   if (!active() || S.hints <= 0) return;
-  let i = S.sel;
-  if (i < 0 || locked(i)) {
-    const open = [];
-    for (let k = 0; k < 81; k++) if (!locked(k)) open.push(k);
-    if (!open.length) return;
-    i = open[(Math.random() * open.length) | 0];
-  }
-  S.hints--; // no undo step is saved: a hint can't be taken back
-  S.values[i] = S.solution[i];
-  S.notes[i] = 0;
-  S.hinted[i] = 1;
-  S.awarded[i] = 1; // hinted cells earn nothing
-  S.sel = i;
-  clearPeerNotes(i, S.values[i]);
-  afterChange();
+  const h = engineHint(S.sel);
+  if (h) act('hint', S.sel, 0, { sel: h.cell, tip: hintText(h) });
 }
-
-function giveUp() {
-  if (S.status !== 'playing' || S.busy) return;
-  for (let i = 0; i < 81; i++) {
-    if (!locked(i)) S.revealed[i] = 1;
-    S.values[i] = S.solution[i];
-    S.notes[i] = 0;
+function hintText({ cell, digit, technique, unit }) {
+  if (technique === NO_VALUE) return '';
+  const where = `row ${ROW[cell] + 1}, column ${COL[cell] + 1}`;
+  if (technique === 0) return `Naked single: ${digit} is the only digit that fits in ${where}.`;
+  if (technique === 1) {
+    const place = unit < 9 ? 'row ' + (unit + 1) : unit < 18 ? 'column ' + (unit - 8) : 'box ' + (unit - 17);
+    return `Hidden single: in ${place}, ${digit} fits only in ${where}.`;
   }
-  S.status = 'gaveup';
-  S.paused = false;
-  render();
-  save();
+  if (technique === NESTED_GUESSING) return `${digit} goes in ${where}. Only trial and error finds the next step here.`;
+  return `${digit} goes in ${where}. The hardest technique needed to find it: ${techniqueName(technique)}.`;
 }
 
 function toggleNotes() {
@@ -174,23 +141,27 @@ function pause(on) {
   save();
 }
 
-let genToken = 0;
-// practice: the id of a technique. The puzzle is generated so that solving it needs that technique.
-async function newGame(diff, practice) {
+// type: the id of a technique to practise. day: a daily puzzle. Starting another game cancels the search.
+async function newGame(diff, { type = '', day = 0 } = {}) {
   closeAsk();
-  S = fresh(diff);
+  const waiting = S = Object.assign(fresh(diff), { day });
   render();
-  const token = ++genToken;
-  const g = practice ? await generatePractice(practice, PRACTICE_BUDGET_MS[practice] || 8000) : await generate(diff, DIFFS[diff].budget);
-  if (token !== genToken) return;
-  S = Object.assign(fresh(g.diff || diff), {
-    puzzle: g.puzzle, solution: g.solution, values: g.puzzle.slice(),
-    clues: g.clues, hardest: g.rating.hardest, busy: false,
-    practice: practice && g.hit ? practice : '',
-    missed: practice && !g.hit ? practice : '',
-  });
-  // Count the game as started for the statistics (practice games from the lessons don't count, as with scores).
-  if (!S.practice) { addStart(stats, S.diff); storeSet(SAVE_KEYS.stats, stats); }
+  try {
+    await loadEngine();
+    if (S !== waiting) return;
+    const made = await requestPuzzle(diff, { type, day });
+    if (!made) return; // another game was started meanwhile
+    engineStart(made, { diff, day, type, missed: !made.hit });
+  } catch (err) {
+    if (S !== waiting) return;
+    console.warn('The game could not start:', err);
+    showProblem('engine', diff, day);
+    return;
+  }
+  S = Object.assign(fresh(diff), { busy: false });
+  sync();
+  // Count the game as started for the statistics (practice games and dailies don't count, as with scores).
+  if (!S.practice && !S.day) { addStart(stats, S.diff); storeSet(SAVE_KEYS.stats, stats); }
   render();
   save();
 }
@@ -208,7 +179,7 @@ function ask(msg, yes, fn) {
 function closeAsk() { pending = null; confirmEl.hidden = true; }
 
 // A game stopped at three mistakes can still be carried on, so it counts as progress too.
-const hasProgress = () => (S.status === 'playing' || S.status === 'failed') && (S.history.length > 0 || S.hints < 3);
+const hasProgress = () => (S.status === 'playing' || S.status === 'failed') && (S.undoCount > 0 || S.hints < 3);
 function startNew(diff) {
   if (hasProgress()) ask(`Start a new ${DIFFS[diff].label} game? Your current progress will be lost.`, 'New game', () => newGame(diff));
   else newGame(diff);

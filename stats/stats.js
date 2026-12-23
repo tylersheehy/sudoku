@@ -1,5 +1,5 @@
 /* Statistics page: a summary of every difficulty, and the details for each one.
-   Needs save-data.js, puzzle-maker.js (level names) and scores.js. Load this file last. */
+   Needs save-data.js, levels.js and scores.js. Load this file last. */
 (() => {
 'use strict';
 

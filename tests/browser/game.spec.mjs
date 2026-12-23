@@ -1,5 +1,5 @@
 // Playing the game in the real extension.
-import { test, expect, newGame, savedGame, cell, openCells, wrongDigit } from './extension.mjs';
+import { test, expect, newGame, currentGame, gameReady, gameSaved, stored, cell, openCells, wrongDigit } from './extension.mjs';
 
 test('play a whole game, then see it in the scores and statistics', async ({ open, photo }) => {
   const page = await open('home/home.html');
@@ -44,7 +44,8 @@ test('a game survives closing and reopening the page', async ({ open, photo }) =
   await cell(page, b).click();
   await page.keyboard.press('Shift+Digit4');
   await expect(cell(page, b).locator('i.on, i.hl')).toHaveText(['4']);
-  await expect.poll(async () => (await savedGame(page)).notes[b]).toBe(8);
+  expect((await currentGame(page)).notes[b]).toBe(8);
+  await gameSaved(page);
   await page.close();
 
   const home = await open('home/home.html');
@@ -107,4 +108,61 @@ test('pausing hides the board and stops the clock', async ({ open }) => {
   await expect(page.locator('#time')).toHaveText(time);
   await page.keyboard.press('p');
   await expect(page.locator('#veil')).toBeHidden();
+});
+
+test('a hint with no cell selected fills the easiest cell and names the technique', async ({ open, photo }) => {
+  const page = await open('home/home.html');
+  const g = await newGame(page, 'hard');
+  await page.keyboard.press('h');
+  await expect(page.locator('#banner')).toContainText(/Naked single|Hidden single|hardest technique/);
+  const { sel, values, hinted } = await currentGame(page);
+  expect(hinted[sel]).toBe(1);
+  expect(values[sel]).toBe(g.solution[sel]);
+  await photo(page, 'a hint that names the technique');
+  await cell(page, openCells(await currentGame(page)).find((i) => i !== sel)).click();
+  await page.keyboard.press('Shift+Digit1');
+  await expect(page.locator('#banner')).toBeHidden();
+});
+
+test('starting two games quickly keeps only the second', async ({ open }) => {
+  const page = await open('home/home.html');
+  await newGame(page, 'easy');
+  await page.evaluate(() => { newGame('insane'); newGame('medium'); });
+  await gameReady(page);
+  await page.waitForTimeout(1500); // time for a stray first game to appear
+  expect((await currentGame(page)).diff).toBe('medium');
+  const { levels } = await stored(page, 'pencilmark.stats.v1');
+  expect(levels.medium.started).toBe(1);
+  expect(levels.insane).toBeUndefined();
+});
+
+test('a damaged saved game shows a message and keeps a copy', async ({ open, photo }) => {
+  const home = await open('home/home.html');
+  const bad = { state: btoa('nonsense'), diff: 'hard', status: 'playing', seconds: 5 };
+  await home.evaluate((g) => chrome.storage.local.set({ 'sudoku.game.v2': g }), bad);
+  const page = await open('game/game.html');
+  await expect(page.locator('#veilTitle')).toHaveText('Saved game not opened');
+  await photo(page, 'a damaged save');
+  expect(await stored(page, 'sudoku.game.v2.unreadable')).toEqual(bad);
+  await page.locator('[data-act="new"]').click();
+  await page.locator('#newMenu button[value="easy"]').click();
+  await gameReady(page);
+});
+
+test.describe('when the engine cannot load', () => {
+  test.use({ expectedErrors: [/wasm|WebAssembly|ArrayBuffer instantiation/i] });
+  test('the player sees a message and keeps the saved game', async ({ open, context, photo }) => {
+    const page = await open('home/home.html');
+    await newGame(page, 'easy');
+    await gameSaved(page);
+    const before = await stored(page, 'sudoku.game.v2');
+    await page.close();
+    await context.addInitScript(() => {
+      WebAssembly.instantiate = WebAssembly.instantiateStreaming = () => Promise.reject(new Error('WebAssembly is off'));
+    });
+    const broken = await open('game/game.html');
+    await expect(broken.locator('#veilTitle')).toHaveText('The game could not start');
+    await photo(broken, 'the engine is missing');
+    expect(await stored(broken, 'sudoku.game.v2')).toEqual(before);
+  });
 });

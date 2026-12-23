@@ -1,0 +1,63 @@
+/* Daily puzzles page: today's puzzle for each level and how far you've got. The puzzles are played on the game page.
+   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Load this file last. */
+(() => {
+'use strict';
+
+const $ = (s) => document.querySelector(s);
+const count = (n, word) => `${n} ${n === 1 ? word : word + 's'}`;
+const unfinished = (g) => g.status === 'playing' || g.status === 'failed';
+
+// What to say about today's puzzle, and the button's label.
+function describeGame(g) {
+  if (!g) return { text: 'Not started', button: 'Play' };
+  if (unfinished(g)) return { text: 'In progress. The clock is running.', button: 'Continue' };
+  if (g.status === 'gaveup') return { text: 'Solution revealed', button: 'View' };
+  return { text: `Solved in ${fmt(g.seconds)} · ${count(g.mistakes, 'mistake')} · ${count(3 - g.hints, 'hint')}`, button: 'View', won: true };
+}
+
+function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+function row(diff, day, saved) {
+  const { label } = DIFFS[diff];
+  const now = describeGame(saved?.day === day ? saved : null);
+  const li = element('li', 'daily');
+  li.dataset.level = diff;
+  const link = element('a', now.button === 'View' ? 'btn' : 'btn primary', now.button);
+  link.href = dailyLink(diff, day);
+  link.setAttribute('aria-label', `${now.button} ${label}`);
+  li.append(element('h2', '', label), element('p', now.won ? 'won' : '', now.text), link);
+  // Only one puzzle per level is kept, so say so before an unfinished one is replaced.
+  if (saved && saved.day < day && unfinished(saved)) {
+    const p = element('p', 'unfinished', `Your puzzle from ${dayName(saved.day)} isn't finished. Starting today's replaces it. `);
+    const back = element('a', '', 'Finish it');
+    back.href = dailyLink(diff, saved.day);
+    p.append(back);
+    li.append(p);
+  }
+  return li;
+}
+
+let shownDay = 0;
+async function refresh() {
+  const day = today();
+  const saves = await Promise.all(LEVEL_IDS.map((k) => storeGet(SAVE_KEYS.daily + k)));
+  shownDay = day;
+  $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('#dailies').replaceChildren(...LEVEL_IDS.map((k, i) => row(k, day, saves[i])));
+  showCountdown();
+}
+function showCountdown() {
+  const minutes = Math.ceil(msToNextDay() / 60000), h = Math.floor(minutes / 60), m = minutes % 60;
+  $('#nextIn').textContent = `New puzzles in ${h ? h + ' h ' : ''}${m} min.`;
+}
+
+refresh();
+setInterval(() => { if (today() === shownDay) showCountdown(); else refresh(); }, 10000);
+// Coming back to this tab after playing: show the latest results.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();

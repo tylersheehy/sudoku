@@ -1,4 +1,4 @@
-/* Game part 3 of 4: builds the board and number pad, and redraws the screen from the game state. Needs game-rules.js. */
+/* Game part 5 of 7: builds the board and number pad, and redraws the screen from the game state. Needs game-rules.js. */
 'use strict';
 
 /* ---------- DOM ---------- */
@@ -80,10 +80,13 @@ function render() {
   $('#score').textContent = total().toLocaleString();
   $('#mult').textContent = '×' + DIFFS[S.diff].mult;
   $('#scoreStat').hidden = !!S.practice;
+  // A daily puzzle can't be swapped for another game from here.
+  $('#seg').hidden = $('#newBtn').hidden = S.day > 0;
   const tag = $('#practiceTag');
   const missed = PRACTICE_NAMES[S.missed] ? S.missed : '';
-  tag.hidden = !S.practice && !missed;
-  if (S.practice) tag.innerHTML = `Practice: <b>${PRACTICE_NAMES[S.practice]}</b>. This puzzle needs it. <a href="../learn/learn.html#${S.practice}">Back to the lesson</a>`;
+  tag.hidden = !S.practice && !missed && !S.day;
+  if (S.day) tag.innerHTML = `Daily puzzle: <b>${DIFFS[S.diff].label}</b>, ${dayName(S.day)}. <a href="../daily/daily.html">All daily puzzles</a>`;
+  else if (S.practice) tag.innerHTML = `Practice: <b>${PRACTICE_NAMES[S.practice]}</b>. This puzzle needs it. <a href="../learn/learn.html#${S.practice}">Back to the lesson</a>`;
   else if (missed) tag.innerHTML = `No puzzle that needs <b>${PRACTICE_NAMES[missed]}</b> turned up in time, so this is a regular ${DIFFS[S.diff].label} game. <a href="../learn/learn.html#${missed}">Back to the lesson</a>`;
   $('#hardest').textContent = S.busy || !S.hardest ? '–' : S.hardest;
   renderTime();
@@ -94,7 +97,7 @@ function render() {
 
   // Tools
   const act = active();
-  undoBtn.disabled = !act || !S.history.length;
+  undoBtn.disabled = !act || !S.undoCount;
   eraseBtn.disabled = !act || S.sel < 0 || locked(S.sel) || (!S.values[S.sel] && !S.notes[S.sel]);
   notesBtn.setAttribute('aria-pressed', String(S.notesMode));
   $('#notesBadge').textContent = S.notesMode ? 'On' : 'Off';
@@ -113,14 +116,21 @@ function render() {
   });
 
   // Result banner
+  banner.classList.toggle('tip', S.status === 'playing');
   if (S.status === 'won') {
     const place = S.rank > 0 && S.rank <= 10 ? ` That is #${S.rank} on your high scores.` : '';
-    banner.innerHTML = S.practice
-      ? `Practice solved in <b>${fmt(S.seconds)}</b> with ${S.mistakes} ${S.mistakes === 1 ? 'mistake' : 'mistakes'}. Practice rounds do not count toward your high scores.`
-      : `Solved in <b>${fmt(S.seconds)}</b> with ${S.mistakes} ${S.mistakes === 1 ? 'mistake' : 'mistakes'}. Score: <b>${total().toLocaleString()}</b>.${place}`;
+    const mistakes = `${S.mistakes} ${S.mistakes === 1 ? 'mistake' : 'mistakes'}`, hints = 3 - S.hints;
+    banner.innerHTML = S.day
+      ? `Daily puzzle solved in <b>${fmt(S.seconds)}</b> with ${mistakes} and ${hints} ${hints === 1 ? 'hint' : 'hints'}. Score: <b>${total().toLocaleString()}</b>. Daily puzzles are kept apart from your high scores.`
+      : S.practice
+      ? `Practice solved in <b>${fmt(S.seconds)}</b> with ${mistakes}. Practice rounds do not count toward your high scores.`
+      : `Solved in <b>${fmt(S.seconds)}</b> with ${mistakes}. Score: <b>${total().toLocaleString()}</b>.${place}`;
     banner.hidden = false;
   } else if (S.status === 'gaveup') {
     banner.textContent = 'Solution revealed. Cells you did not fill are shown in grey. This round is not added to your high scores.';
+    banner.hidden = false;
+  } else if (S.tip) {
+    banner.textContent = S.tip;
     banner.hidden = false;
   } else {
     banner.hidden = true;
@@ -132,7 +142,7 @@ function render() {
 function renderTime() { $('#time').textContent = fmt(S.seconds); }
 
 function renderVeil() {
-  const kind = S.busy ? 'busy' : S.paused ? 'pause' : S.status === 'failed' ? 'failed' : '';
+  const kind = S.problem ? S.problem : S.busy ? 'busy' : S.paused ? 'pause' : S.status === 'failed' ? 'failed' : '';
   // The "setting up" message names the level, so redraw it if the level changes mid-search.
   const key = kind === 'busy' ? 'busy:' + S.diff : kind;
   if (key === veilKind) return;
@@ -142,16 +152,24 @@ function renderVeil() {
   const btn = (act, label, primary) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-act="${act}">${label}</button>`;
   if (kind === 'busy') {
     veilTitle.textContent = 'Setting up';
-    veilText.textContent = `Finding a ${DIFFS[S.diff].label} puzzle. Harder levels can take a few seconds.`;
+    veilText.textContent = S.day ? `Opening the ${DIFFS[S.diff].label} puzzle for ${dayName(S.day)}.` : `Finding a ${DIFFS[S.diff].label} puzzle. Harder levels can take a few seconds.`;
     veilActions.innerHTML = '';
   } else if (kind === 'pause') {
     veilTitle.textContent = 'Paused';
-    veilText.textContent = 'The board is hidden and the clock is stopped.';
+    veilText.textContent = S.day ? 'The board is hidden. The clock keeps running in a daily puzzle.' : 'The board is hidden and the clock is stopped.';
     veilActions.innerHTML = btn('resume', 'Resume', true);
+  } else if (kind === 'engine') {
+    veilTitle.textContent = 'The game could not start';
+    veilText.textContent = 'Your saved game is safe. Reload the page to try again.';
+    veilActions.innerHTML = btn('reload', 'Reload', true);
+  } else if (kind === 'save') {
+    veilTitle.textContent = 'Saved game not opened';
+    veilText.textContent = 'Your saved game could not be read. A copy has been kept, and you can start a new puzzle.';
+    veilActions.innerHTML = btn('new', S.day ? 'Start this puzzle again' : 'New game', true);
   } else {
     veilTitle.textContent = 'Three mistakes';
-    veilText.textContent = 'Keep playing without a limit, or start a new puzzle.';
-    veilActions.innerHTML = btn('keep', 'Keep playing', true) + btn('new', 'New game', false);
+    veilText.textContent = S.day ? 'Keep playing without a limit. The clock is still running.' : 'Keep playing without a limit, or start a new puzzle.';
+    veilActions.innerHTML = btn('keep', 'Keep playing', true) + (S.day ? '' : btn('new', 'New game', false));
   }
   const first = veilActions.querySelector('button');
   if (first) first.focus({ preventScroll: true });

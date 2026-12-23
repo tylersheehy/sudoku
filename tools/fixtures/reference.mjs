@@ -6,18 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { attemptStream } from './random.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-// The solver moves to tests/reference-js/ once the extension stops shipping it.
-const find = (...choices) => {
-  const hit = choices.map((c) => path.join(root, c)).find((p) => fs.existsSync(p));
-  if (!hit) throw new Error('Missing reference file: ' + choices.join(' or '));
-  return fs.readFileSync(hit, 'utf8');
-};
+const source = (f) => fs.readFileSync(path.join(root, 'tests/reference-js', f), 'utf8');
 
 let stream = null;
 const context = vm.createContext({ nextRandom: () => stream.fraction(), console, setTimeout });
 vm.runInContext('Math.random = nextRandom;', context);
 for (const f of ['solver-basics.js', 'solver-techniques.js', 'puzzle-maker.js']) {
-  vm.runInContext(find('tests/reference-js/' + f, 'shared/' + f), context, { filename: f });
+  vm.runInContext(source(f), context, { filename: f });
 }
 // The rules call these to redraw and save; the fixtures only need the rules themselves.
 vm.runInContext(`
@@ -26,7 +21,7 @@ vm.runInContext(`
   const render = () => {}, showGain = () => {}, recordScore = () => 0;
   const total = () => Math.round(S.score * DIFFS[S.diff].mult);
 `, context);
-vm.runInContext(find('tests/reference-js/game-rules.js', 'game/game-rules.js'), context, { filename: 'game-rules.js' });
+vm.runInContext(source('game-rules.js'), context, { filename: 'game-rules.js' });
 
 export const js = vm.runInContext('({ search, attempt, rate, DIFFS, input, erase, undo, hint, giveUp })', context);
 export const LEVELS = Object.keys(js.DIFFS);

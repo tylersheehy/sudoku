@@ -1,32 +1,27 @@
-/* Learn: makes a fresh worked example for a technique. It builds a new puzzle that needs the technique,
-   replays the solver step by step, and stops at the moment the technique is used. Needs puzzle-maker.js. */
+/* Learn: makes a fresh worked example for a technique. It asks for a new puzzle that needs the technique,
+   follows its solution step by step, and stops at the moment the technique is used.
+   Needs new-puzzle.js and lesson-steps.js. */
 'use strict';
 
 const SINGLE_TYPES = ['naked-single', 'hidden-single'];
+const EXAMPLE_TRIES = 3; // each try is a long search of its own, so a second one is rarely needed
 
-// Returns a new example (same shape as the ones in lessons-data.js), or null if none was found in time.
+// Returns a new example (same shape as the ones in lessons-data.js), or null if none was found or the search was cancelled.
 async function makeExample(type, previous) {
-  // Let the "Finding an example" message paint before the first (blocking) search.
-  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-  const budget = PRACTICE_BUDGET_MS[type] || 6000; // the longer times for rare techniques are in puzzle-maker.js
-  const t0 = Date.now();
-  while (Date.now() - t0 < budget) {
-    const made = await generatePractice(type, budget - (Date.now() - t0));
-    if (made.hit) {
-      const ex = exampleFromPuzzle(type, made);
-      if (ex && !(previous && previous.puzzle && previous.puzzle.join('') === ex.puzzle.join(''))) return ex;
-    }
-    await new Promise((r) => setTimeout(r, 0));
+  for (let k = 0; k < EXAMPLE_TRIES; k++) {
+    const made = await requestPuzzle(levelForType(type), { type, withSteps: true });
+    if (!made) return null;
+    const ex = made.hit ? exampleFromPuzzle(type, made) : null;
+    if (ex && previous?.puzzle?.join('') !== ex.puzzle.join('')) return ex;
   }
   return null;
 }
 
-// Replay the solver on the puzzle and capture the board just before the technique is first used.
+// Find the first use of the technique, and capture the board just before it.
 function exampleFromPuzzle(type, made) {
-  const run = rate(made.puzzle, { record: true });
-  const step = run.steps.find((s) => s.pat && s.pat.type === type);
+  const step = readSteps(made.steps).find((s) => s.pat.type === type);
   if (!step) return null;
-  const g = Array.from(step.before.g), cand = Array.from(step.before.cand);
+  const { g, cand } = step.before;
   const placed = [], elims = [];
   if (SINGLE_TYPES.includes(type)) {
     placed.push([step.pat.cells[0], step.pat.digit]);
@@ -41,5 +36,5 @@ function exampleFromPuzzle(type, made) {
     }
     if (!elims.length) return null;
   }
-  return { type, puzzle: made.puzzle, solution: made.solution, g, cand, pat: step.pat, elims, placed };
+  return { type, puzzle: made.clues, solution: made.solution, g, cand, pat: step.pat, elims, placed };
 }
