@@ -43,7 +43,7 @@ ssh -i $HOME\.ssh\sudoku-oracle.key ubuntu@YOUR-IP
 Then on the server:
 
 ```bash
-git clone --branch accounts-and-sync https://github.com/tylersheehy/sudoku.git
+git clone https://github.com/tylersheehy/sudoku.git
 cd sudoku
 sudo server/deploy/setup.sh YOUR-NAME.duckdns.org
 ```

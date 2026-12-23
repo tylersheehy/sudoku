@@ -44,6 +44,8 @@ jobs:
             echo "::error::Commit $GITHUB_SHA isn't on main. Merge it first, then tag main."
             exit 1
           fi
+      - name: Refuse a version whose server or privacy policy isn't ready
+        run: node tools/checks/release.mjs
 
   test:
     needs: on-main

@@ -116,7 +116,7 @@ sudoku/
 ├── icons/             The extension's icon in 4 sizes
 ├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
-│   ├── checks/            the project's own checks: file length, broken links, test coverage
+│   ├── checks/            the project's own checks: file length, broken links, test coverage, ready to release
 │   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in on this computer
 │   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows

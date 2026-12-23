@@ -2,7 +2,7 @@
 
 **Status:** In progress. The extension works with the real server on one computer. Real Google sign-in works too. What is missing is a public server and the privacy policy.
 **Updated:** 2026-12-23
-**Branch:** `accounts-and-sync`. Don't merge it into `main` yet: `main` must stay releasable, and the published privacy policy says nothing is sent anywhere.
+**Branch:** merged into `main` on 2026-12-23 with PR #4. `main` can't be released until the server is public and the privacy policy is updated. `tools/checks/release.mjs` enforces that.
 **Needs first:** [Server](server.md) running at a public https address
 
 Optional Google sign-in, a daily leaderboard, and saved games that follow the player between computers. Playing without signing in keeps working as it does today.
