@@ -38,7 +38,6 @@ static Json parse(const Incoming& input) {
     Json data = Json::object();
     for (auto name : {"day", "difficulty", "limit"})
       if (input.has_param(name)) data[name] = decimal(input.get_param_value(name));
-    if (input.path == "/v1/leaderboard" && input.get_param_value("ranks") == "1") data["ranks"] = true;
     return data;
   }
   if (input.body.empty()) return Json::object();
@@ -56,6 +55,9 @@ static Json dispatch(Request& r, const Incoming& input) {
   if (path == "/v1/daily/submit") return submit(r);
   if (path == "/v1/leaderboard") return leaderboard(r);
   if (path == "/v1/leaderboard/report") return report(r);
+  if (path == "/v1/ranked") return ranked(r);
+  if (path == "/v1/ranked/start") return ranked_start(r);
+  if (path == "/v1/ranked/finish") return ranked_finish(r);
   if (path == "/v1/me/nickname") return nickname(r);
   if (path == "/v1/me") {
     r.db.exec("DELETE FROM users WHERE id=?", r.signed_in());
@@ -70,6 +72,7 @@ struct Service {
   Limits limits;
   std::mutex lock;
   DailyCache cache;
+  std::mutex ranked_maker;
   // Destroy the worker first so all resources it uses remain alive until it joins.
   std::jthread worker;
   void prepare_days(const std::stop_token& stop) {
@@ -132,6 +135,7 @@ struct Service {
       Daily d(r);
       cache.prepare(db, d.day, d.level, guard);
     }
+    if (path == "/v1/ranked/start") prepare_ranked(r, ranked_maker, guard);
     Transaction tx(db);
     // A player can sign out or delete the account while generation runs.
     if (s.user)
@@ -178,8 +182,10 @@ void routes(httplib::Server& server, const Config& config) {
       res.status = 500;
     }
   };
-  for (auto path : {"/health", "/v1/daily", "/v1/leaderboard", "/v1/sync"}) server.Get(path, run);
-  for (auto path : {"/v1/auth/google", "/v1/daily/submit", "/v1/leaderboard/report"}) server.Post(path, run);
+  for (auto path : {"/health", "/v1/daily", "/v1/leaderboard", "/v1/ranked", "/v1/sync"}) server.Get(path, run);
+  for (auto path :
+       {"/v1/auth/google", "/v1/daily/submit", "/v1/leaderboard/report", "/v1/ranked/start", "/v1/ranked/finish"})
+    server.Post(path, run);
   server.Put("/v1/me/nickname", run);
   server.Put("/v1/sync/[^/]+", run);
   server.Delete("/v1/me", run);

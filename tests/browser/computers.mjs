@@ -8,7 +8,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import { startFakeServer } from './fake-server.mjs';
 
 const root = process.env.EXTENSION_DIR || fileURLToPath(new URL('../..', import.meta.url));
-const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'learn', 'stats', 'shared', 'icons'];
+const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'ranked', 'learn', 'stats', 'shared', 'icons'];
 
 // Every computer gets the same extension ID, as with the real extension. Chrome works it out from a public key.
 const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'der' });

@@ -1,0 +1,51 @@
+# Ranked games and one daily puzzle
+
+**Status:** In progress on `daily-ranks`, based on `e3dc75b`.
+**Updated:** 2026-12-23
+
+## The design
+
+- **Ranked games are the main ladder.** One "Play ranked" button. The server picks a puzzle to match the player's rank, so nobody climbs on easy boards. Signing in is needed. Guests and offline players keep the ordinary games, which are unchanged.
+- **8 ranks of 3 divisions:** Bronze, Silver, Gold, Emerald, Diamond, Master, Grandmaster, Legend, each I (lowest) to III. A division is 100 points. `division = min(24, floor(points / 100) + 1)`. Legend III has no upper limit.
+- **Puzzle level by rank:** Easy, Medium, Hard, Expert, Evil, then Insane for the top three.
+- **A win** gives 15, plus up to 15 for speed, 5 for no mistakes and 5 for the third win in a row onwards. **A loss** costs 5 (Bronze) to 25 (Legend). Three mistakes, giving up, or not finishing within a day is a loss. A loss stops at the bottom of a rank; losing again from there drops a rank.
+- **First 5 games:** wins count double and losses cost nothing.
+- **No hints, no pausing.** The clock runs from when the server hands out the puzzle.
+- **One daily puzzle**, the same for everyone, harder through the week: Monday and Tuesday Easy, Wednesday and Thursday Medium, Friday Hard, Saturday Expert, Sunday Evil. It has its own leaderboard and a streak, and never affects rank. Seeds are unchanged and the server still accepts every level, so older versions keep working.
+- Not included: seasons, friends, matches against another player.
+
+## Server replies
+
+All need a session except `GET /v1/ranked`, which without one has only `entries` and `me: null`.
+
+- `GET /v1/ranked?limit=50`: `{ entries: [{ user_id, nickname, points, wins, rank }], me: entry|null, player, playing: bool, recent: [{ difficulty, won, reason, elapsed_ms, change, finished_at }] }`. `me` is null until the player has a name and a finished game.
+- `player`: `{ points, best, wins, losses, streak, placements_left, difficulty, target_ms, loss }`. `difficulty` is 0-5, the next puzzle's level. Under half of `target_ms` earns the full speed bonus; over twice earns none.
+- `POST /v1/ranked/start` `{}`: `{ game_id, difficulty, clues[81], solution[81], started_at, server_time, player }`. Returns the game under way if there is one.
+- `POST /v1/ranked/finish` `{ game_id, move_log, finished_at }` or `{ game_id, give_up: true }`: `{ game_id, difficulty, won, reason: "solved"|"mistakes"|"gave up"|"out of time", elapsed_ms, mistakes, before, change, finished_at, doubled, player }`, plus `win, speed, clean, streak` after a win (before doubling). Asking again gives the same answer.
+
+## In the extension
+
+Saved data (`SAVE_KEYS`): `ranked` is the ranked game on the board, `rankedResult` what became of it, `rank` the last known `player`, `streak` the daily streak. Ranked games aren't synced between computers.
+
+- `ranked`: the same record as other games plus `game: { id, startedAt }` (this computer's clock). To the engine it is a daily (flag 1, with the day it started), so the clock never stops and moves are logged.
+- `rankedResult`: `{ id, state: 'waiting'|'sent'|'refused', reason?, result? }`, written only by the background script.
+- `rank`: `player` exactly as the server sends it.
+- `streak`: `{ day, count, best }`, `day` being the last daily solved. Synced with scores.
+
+`askCloud` commands: `ranked` (the `GET` reply; also refreshes `rank`), `rankedStart` (resolves to `{ id, startedAt, diff, clues, solution, player }`; sends a waiting result first), `rankedFinish` (sends the finished game in storage; resolves to the `rankedResult`). The background script also sends a finished game by itself when `ranked` changes or the server can be reached again.
+
+Links: `game/game.html#ranked=new` starts or resumes; it becomes `#ranked`, which reopens the game on the board after a reload. The Ranked page is `ranked/ranked.html`.
+
+Shared code: `shared/ranks.js` (badges and points), `shared/ranks.svg`, `shared/ranks.css`, `shared/player-rows.js` (leaderboard names and the Report button).
+
+## Done
+
+Server code for ranked games.
+
+## Next
+
+Extension pages, tests, then the privacy policy wording (needs the owner's approval, because merging publishes it), then update the server before releasing the extension.
+
+## Privacy: new information
+
+Stored: each ranked game's level, start, finish, time, mistakes and result, and the player's points, wins, losses and streak. Moves are checked, then not kept. Public: name, points, rank and wins.

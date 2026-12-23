@@ -74,6 +74,9 @@ void Limits::take(const std::string& caller, const std::string& path, Number now
   } else if (path == "/v1/daily/submit") {
     group = "submit";
     cap = 10;
+  } else if (path.starts_with("/v1/ranked/")) {
+    group = "ranked";
+    cap = 20;
   } else if (path.starts_with("/v1/sync")) {
     group = "sync";
     cap = 60;

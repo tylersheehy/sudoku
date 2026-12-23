@@ -18,14 +18,11 @@ function entryRow(entry, me) {
   if (mine) tr.className = 'mine';
   const name = cellOf('th', mine ? `${entry.nickname} (you)` : entry.nickname);
   name.scope = 'row';
-  const badge = skillRanks.badge(entry.division);
-  if (badge) name.append(badge);
   let report = '';
   if (!mine) {
     report = cellOf('button', 'Report');
     report.type = 'button';
     report.dataset.user = entry.user_id;
-    report.dataset.nickname = entry.nickname;
     report.setAttribute('aria-label', `Report the name ${entry.nickname}`);
   }
   tr.append(cellOf('td', String(entry.rank)), name, cellOf('td', String(entry.hints_used)), cellOf('td', fmt(Math.floor(entry.elapsed_ms / 1000))), cellOf('td', report));
@@ -38,7 +35,6 @@ async function open(diff) {
   $('#boardTitle').textContent = `${DIFFS[diff].label}, ${dayName(day)}`;
   text.textContent = 'Loading…';
   rows.replaceChildren();
-  skillRanks.show(null);
   scroll.hidden = true;
   dialog.showModal();
   let board;
@@ -49,7 +45,6 @@ async function open(diff) {
     return;
   }
   if (mine !== asked) return; // another level was opened meanwhile
-  skillRanks.show(board);
   const { entries, me } = board;
   const list = entries.map((e) => entryRow(e, me));
   if (me && !entries.some((e) => e.user_id === me.user_id)) list.push(entryRow(me, me)); // below the top 50
@@ -71,7 +66,7 @@ rows.addEventListener('click', async (e) => {
     await askCloud('report', { user: +b.dataset.user });
     if (board !== asked) return;
     b.textContent = 'Reported';
-    b.setAttribute('aria-label', 'Reported the name ' + b.dataset.nickname);
+    b.setAttribute('aria-label', 'Reported the name ' + b.closest('tr').querySelector('th').textContent);
     text.textContent = 'Thank you. The name will be hidden if other players report it too.';
   } catch (err) {
     if (board !== asked) return;

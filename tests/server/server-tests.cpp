@@ -136,59 +136,6 @@ TEST_CASE_FIXTURE(Fixture, "Replay checks and idempotent results") {
   r.now += 6 * day_ms;
   CHECK(finish(solve(500, 3))["ranked"] == false);
 }
-TEST_CASE_FIXTURE(Fixture, "Only replayed daily data decides skill, independent of position and client claims") {
-  db.exec("UPDATE users SET nickname='Player'||id");
-  r.data["ranks"] = true;
-  r.data["division"] = 24;
-  r.data["rating"] = 2399;
-  CHECK(leaderboard(r)["my_skill"].is_null());
-  CHECK_THROWS_AS(finish(solve(399, 0, false)), Error);
-  CHECK(leaderboard(r)["my_skill"].is_null());
-  r.now -= 90000;
-  daily(r);
-  r.now = noon;
-  finish(solve());  // One hint and one mistake, despite zeroes sent in the body.
-  finish(solve(500, 0, false));
-  auto board = leaderboard(r);
-  CHECK(board["my_skill"]["rating"] == 470);
-  CHECK(board["my_skill"]["results"] == 1);
-  CHECK(board["me"]["division"] == 5);
-  CHECK(board["me"]["rank"] == 1);
-  r.user = 2;
-  finish(solve(500, 3));
-  board = leaderboard(r);
-  CHECK(board["my_skill"].is_null());
-  CHECK(board["me"].is_null());
-  REQUIRE(board["entries"].size() == 1);
-  CHECK(board["entries"][0]["division"] == 5);
-  CHECK_FALSE(board["entries"][0].contains("rating"));
-  r.data.erase("ranks");
-  board = leaderboard(r);
-  CHECK(board.size() == 2);
-  CHECK(board["entries"][0].size() == 5);
-}
-
-TEST_CASE_FIXTURE(Fixture, "Skill uses the ten latest eligible finishes, across difficulties") {
-  r.data["ranks"] = true;
-  auto result = [&](Number day, Number level, Number elapsed, Number ranked) {
-    db.exec("INSERT INTO daily_scores VALUES(?,?,1,0,?,0,?,X'00',?)", day, level, elapsed, day, ranked);
-  };
-  result(20261201, 0, 12 * minute, 1);
-  CHECK(leaderboard(r)["my_skill"]["division"] == 1);
-  for (int day = 2; day <= 11; ++day) result(20261200 + day, 5, minute, 1);
-  result(20261212, 0, 20 * minute, 0);
-  auto rank = leaderboard(r)["my_skill"];
-  CHECK(rank["rating"] == 2399);
-  CHECK(rank["division"] == 24);
-  CHECK(rank["results"] == 10);
-  result(20261213, 0, 5 * minute, 1);
-  CHECK(leaderboard(r)["my_skill"]["rating"] == 2219);
-  result(20261214, 0, 6 * minute, 1);
-  CHECK(leaderboard(r)["my_skill"]["rating"] == 2027);
-  CHECK(leaderboard(r)["entries"].empty());  // No score today, no name.
-  db.exec("UPDATE users SET hidden=1 WHERE id=1");
-  CHECK(leaderboard(r)["my_skill"].is_null());
-}
 TEST_CASE_FIXTURE(Fixture, "Nickname moderation ignores spacing, case and common digit substitutions") {
   for (auto name : {"A d-M_1 N", "4DM1N99", "M0d 3r4-t0R", "5u_p p0r7", "F_u C-k", "5 h-1_7", "SudokuAdmin",
                     "Badminton_Admin", "Supporter 5h17"}) {
@@ -224,12 +171,10 @@ TEST_CASE_FIXTURE(Fixture, "Ties, own rank, reports and nickname rules") {
   }
   r.user = 3;
   r.data["limit"] = 2;
-  r.data["ranks"] = true;
   auto board = leaderboard(r);
   CHECK(board["entries"][0]["user_id"] == 2);
   CHECK(board["entries"][1]["rank"] == 1);
   CHECK(board["me"]["rank"] == 3);
-  CHECK(board["me"]["division"] == board["my_skill"]["division"]);
   r.data["user_id"] = 1;
   report(r);
   report(r);
@@ -240,7 +185,6 @@ TEST_CASE_FIXTURE(Fixture, "Ties, own rank, reports and nickname rules") {
   report(r);
   r.user = 1;
   CHECK(leaderboard(r)["me"].is_null());
-  CHECK(leaderboard(r)["my_skill"].is_null());
   r.user = 3;
   CHECK(leaderboard(r)["me"]["rank"] == 2);
 }

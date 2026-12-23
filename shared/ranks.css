@@ -1,0 +1,5 @@
+/* Rank badges (ranks.js). Set --size on .emblem to make one bigger. */
+.rank-badge { display: inline-flex; align-items: center; gap: 6px; line-height: 1.15; }
+.emblem { --size: 20px; display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px 12%; width: var(--size); }
+.emblem svg { display: block; width: 100%; height: var(--size); }
+.emblem i { width: 16%; aspect-ratio: 1; transform: rotate(45deg); background: currentColor; }

@@ -7,6 +7,7 @@
 #include <mutex>
 #include <span>
 #include "database.hpp"
+#include "sudoku.hpp"
 namespace online {
 using Json = nlohmann::json;
 constexpr Number minute = 60000, day_ms = 1440 * minute;
@@ -54,6 +55,9 @@ struct Request {
   Number now, user;
   Json data;
   int status = 200;
+  // A new puzzle for a ranked game, made before the request's transaction starts.
+  sudoku::Puzzle puzzle{};
+  int puzzle_level = -1;
   Number signed_in() const {
     require(user > 0, 401, "sign in required");
     return user;
@@ -71,10 +75,17 @@ class DailyCache {
   void prepare(Database& db, Number day, Number level, std::unique_lock<std::mutex>& guard);
 };
 Number tomorrow_utc(Number now);
+// Plays a move log on a fresh game and returns the time it took. Throws if any move isn't allowed or it was too fast.
+Number replay(sudoku::Game& game, const Bytes& log);
 Json daily(Request& r);
 Json submit(Request& r);
 Json leaderboard(Request& r);
 Json report(Request& r);
+// Makes the next ranked puzzle if one is needed. The caller owns the database lock on entry and on return.
+void prepare_ranked(Request& r, std::mutex& maker, std::unique_lock<std::mutex>& guard);
+Json ranked_start(Request& r);
+Json ranked_finish(Request& r);
+Json ranked(Request& r);
 Json nickname(Request& r);
 Json saves(Request& r);
 Json save(Request& r, const std::string& slot);

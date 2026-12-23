@@ -15,7 +15,7 @@ file(DOWNLOAD https://raw.githubusercontent.com/yhirose/cpp-httplib/v0.28.0/http
 file(DOWNLOAD https://raw.githubusercontent.com/nlohmann/json/v3.12.0/single_include/nlohmann/json.hpp
   ${headers}/json.hpp EXPECTED_HASH SHA256=aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
 
-add_library(server-core STATIC http.cpp access.cpp google.cpp leaderboard.cpp sync.cpp daily.cpp database.cpp)
+add_library(server-core STATIC http.cpp access.cpp google.cpp leaderboard.cpp ranked.cpp sync.cpp daily.cpp database.cpp)
 target_include_directories(server-core PUBLIC .)
 target_include_directories(server-core SYSTEM PUBLIC ${headers})
 target_link_libraries(server-core PUBLIC engine database)
@@ -29,7 +29,7 @@ else()
 endif()
 add_executable(server main.cpp)
 target_link_libraries(server PRIVATE server-core)
-add_executable(server-tests ../tests/server/server-tests.cpp ../tests/server/http-tests.cpp
+add_executable(server-tests ../tests/server/server-tests.cpp ../tests/server/http-tests.cpp ../tests/server/ranked-tests.cpp
   ../tests/server/google-tests.cpp)
 target_include_directories(server-tests SYSTEM PRIVATE ${DOCTEST_DIR})
 target_link_libraries(server-tests PRIVATE server-core)

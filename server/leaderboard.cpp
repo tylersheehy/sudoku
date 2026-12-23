@@ -1,30 +1,5 @@
 #include "routes.hpp"
 namespace online {
-namespace {
-// A rating is a moving average, never a sum of wins. Only consume replayed, eligible results.
-// The index keeps each lookup bounded even for players with years of history.
-Json skill(Database& db, Number user) {
-  auto scores = db.query(R"sql(
- SELECT difficulty,elapsed_ms,hints_used,mistakes FROM daily_scores
- WHERE user_id=? AND ranked
- ORDER BY finished_at DESC,day DESC,difficulty DESC LIMIT 10
- )sql",
-                         user);
-  constexpr std::array<Number, 6> targets = {5, 8, 12, 16, 22, 30};  // minutes
-  Number total = 0, count = 0;
-  while (scores.next()) {
-    const auto level = scores.num();
-    const auto target = targets.at(level) * minute;
-    // Limit the speed bonus before deductions, so even a very fast solve pays for hints and errors.
-    const auto pace = std::min<Number>(2399, 1200 + 270 * level - 600 * scores.num(1) / target);
-    total += std::max<Number>(0, pace - 400 * scores.num(2) - 150 * scores.num(3));
-    ++count;
-  }
-  if (!count) return nullptr;
-  const auto rating = total / count;
-  return {{"rating", rating}, {"division", rating / 100 + 1}, {"results", count}};
-}
-}  // namespace
 Json leaderboard(Request& r) {
   Daily d(r);
   auto limit = r.data.contains("limit") ? number(r.data, "limit") : 50;
@@ -40,11 +15,6 @@ Json leaderboard(Request& r) {
  WHERE line<=? OR user_id=? ORDER BY line
  )sql",
                          d.day, d.level, limit, r.user);
-  // Older clients get exactly the original response. Only the owner sees their points and sample size.
-  const bool ranks = r.data.value("ranks", false);
-  Json mine = nullptr;
-  if (ranks && r.user && r.db.query("SELECT 1 FROM users WHERE id=? AND NOT hidden", r.user).next())
-    mine = skill(r.db, r.user);
   Json entries = Json::array(), me = nullptr;
   while (rows.next()) {
     Json entry = {{"user_id", rows.num()},
@@ -52,16 +22,10 @@ Json leaderboard(Request& r) {
                   {"hints_used", rows.num(2)},
                   {"elapsed_ms", rows.num(3)},
                   {"rank", rows.num(4)}};
-    if (ranks) {
-      const auto rank = rows.num() == r.user ? mine : skill(r.db, rows.num());
-      if (!rank.is_null()) entry["division"] = rank.at("division");
-    }
     if (rows.num() == r.user) me = entry;
     if (rows.num(5) <= limit) entries.push_back(entry);
   }
-  Json board = {{"entries", entries}, {"me", me}};
-  if (ranks) board["my_skill"] = mine;
-  return board;
+  return {{"entries", entries}, {"me", me}};
 }
 namespace {
 // Compare only for moderation. Keep the original spelling and the separate case-insensitive uniqueness key.

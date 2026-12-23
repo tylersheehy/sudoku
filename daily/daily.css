@@ -27,31 +27,7 @@
 .daily .board-btn { grid-column: 1; justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; }
 
 /* The leaderboard window. The rest of its look is .menu in theme.css and account-window.css. */
-#boardDialog { width: min(100% - 32px, 540px); }
-#boardDialog form { grid-template-columns: minmax(0, 1fr); }
-#skill { border-radius: 12px; background: var(--peer); padding: 12px 14px; }
-#mySkill { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
-#mySkill .skill-badge { font: 700 21px/1.1 var(--font-print); }
-#mySkill .emblem { --size: 36px; }
-.rating { font-weight: 600; font-variant-numeric: tabular-nums; }
-.rank-next { grid-column: 1 / -1; font-size: 14px; }
-#rankGuide { margin-top: 6px; font-size: 13px; }
-#rankGuide summary { width: fit-content; cursor: pointer; color: var(--accent); font-weight: 600; }
-#rankGuide p { margin-top: 8px; color: var(--ink); }
-#rankKey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 4px; padding: 14px 6px; margin: 10px 0 0;
-  list-style: none; background: #101827; color: #f3f6fc; border-radius: 10px; text-align: center; font-size: 12px; }
-#rankKey .emblem { --size: 32px; margin: 0 auto 4px; }
-.skill-badge { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
-.emblem { --size: 20px; display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 2px 12%; width: var(--size); }
-.emblem svg { display: block; width: 100%; height: var(--size); }
-.emblem i { width: 16%; aspect-ratio: 1; transform: rotate(45deg); background: currentColor; }
-.board-scroll .skill-badge { margin-top: 4px; font-size: 12px; font-weight: 500; }
-@media (max-width: 480px) {
-  #rankKey { grid-template-columns: repeat(2, 1fr); }
-  #mySkill { grid-template-columns: 1fr; }
-  .board-scroll .skill-badge { flex-wrap: wrap; gap: 4px; }
-}
-.board-scroll { overflow: auto; max-height: min(380px, 47vh); }
+.board-scroll { overflow: auto; max-height: min(440px, 60vh); }
 .board-scroll:focus-visible { outline: 2px solid var(--accent); }
 .board-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .board-scroll th, .board-scroll td { padding: 8px 6px; text-align: start; }
