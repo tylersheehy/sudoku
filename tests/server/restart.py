@@ -97,6 +97,42 @@ def check(start, folder):
     print("Restart, backup integrity and puzzle persistence passed.")
 
 
+def moderation(exe, folder, env):
+    db_path = folder / "local.db"
+    settings = dict(env, SUDOKU_DB=str(db_path))
+
+    def command(*args, success=True):
+        run = subprocess.run([exe, *args], env=settings, capture_output=True, text=True, timeout=10)
+        if (run.returncode == 0) != success:
+            raise RuntimeError(f"Unexpected result from {args[0]}")
+        return run.stdout.splitlines()[1:]
+
+    with closing(sqlite3.connect(db_path)) as db:
+        for name in ["First", "Second", "Third", "Fourth"]:
+            db.execute("INSERT INTO users(google_sub,nickname,created_at) VALUES(?,?,0)", (secrets.token_hex(16), name))
+        db.execute("INSERT INTO daily_scores VALUES(20260101,0,1,0,10000,0,0,X'00',1)")
+        db.executemany("INSERT INTO nickname_reports VALUES(?,?,0)", [(2, 1), (3, 1), (4, 1), (1, 2)])
+        db.execute("UPDATE users SET hidden=1 WHERE id=1")
+        db.commit()
+    if command("reports") != ["1\t3\thidden\tFirst", "2\t1\tvisible\tSecond"]:
+        raise RuntimeError("Incorrect reports")
+    command("restore", "1")
+    if command("reports") != ["2\t1\tvisible\tSecond"]:
+        raise RuntimeError("Restore should clear only the target's reports")
+    with native(exe, folder, env) as (port, _):
+        board = "/v1/leaderboard?day=20260101&difficulty=0"
+        if len(request(port, board)["entries"]) != 1:
+            raise RuntimeError("Restore did not return player to leaderboard")
+        command("hide", "1")
+        if request(port, board)["entries"] or "1\t0\thidden\tFirst" not in command("reports"):
+            raise RuntimeError("Manual hide failed")
+        command("restore", "1")
+        command("hide", "999", success=False)
+        command("restore", "1x", success=False)
+        if len(request(port, board)["entries"]) != 1:
+            raise RuntimeError("Manual restore failed")
+
+
 def main():
     parser = argparse.ArgumentParser()
     target = parser.add_mutually_exclusive_group(required=True)
@@ -109,6 +145,7 @@ def main():
         folder = Path(directory).resolve()
         if args.server:
             check(lambda: native(args.server, folder, env), folder)
+            moderation(args.server, folder, env)
         else:
             volume = docker("volume", "create")
             try:

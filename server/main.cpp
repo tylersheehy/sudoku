@@ -9,6 +9,36 @@ std::string env(const char* name) {
   return value ? value : "";
 }
 }  // namespace
+namespace {
+int moderate(online::Database& db, int argc, char** argv) {
+  using namespace online;
+  const std::string_view command(argv[1]);
+  if (command == "reports" && argc == 2) {
+    auto rows = db.query(R"sql(
+ SELECT u.id,u.nickname,count(r.reporter_id),u.hidden
+ FROM users u LEFT JOIN nickname_reports r ON u.id=r.reported_id
+ GROUP BY u.id HAVING count(r.reporter_id)>0 OR u.hidden
+ ORDER BY count(r.reporter_id) DESC,u.id
+ )sql");
+    std::cout << "player\treports\tstatus\tnickname\n";
+    while (rows.next())
+      std::cout << rows.num() << '\t' << rows.num(2) << '\t' << (rows.num(3) ? "hidden" : "visible") << '\t'
+                << rows.str(1) << '\n';
+    return 0;
+  }
+  require(argc == 3 && (command == "hide" || command == "restore"), 400,
+          "Usage: server reports | hide PLAYER | restore PLAYER | backup FILE");
+  auto id = decimal(argv[2]);
+  Transaction tx(db);
+  require(db.query("SELECT 1 FROM users WHERE id=? AND nickname IS NOT NULL", id).next(), 404,
+          "No named player with that number.");
+  db.exec("UPDATE users SET hidden=? WHERE id=?", command == "hide", id);
+  if (command == "restore") db.exec("DELETE FROM nickname_reports WHERE reported_id=?", id);
+  tx.commit();
+  std::cout << (command == "hide" ? "Hidden" : "Restored") << " player " << id << '\n';
+  return 0;
+}
+}  // namespace
 int main(int argc, char** argv) {
   using namespace online;
   try {
@@ -20,7 +50,11 @@ int main(int argc, char** argv) {
       Database(config.path.c_str()).backup(argv[2]);
       return 0;
     }
-    require(argc == 1);
+    if (argc > 1) {
+      require(std::filesystem::is_regular_file(config.path), 400, "Set SUDOKU_DB to an existing database.");
+      Database db(config.path.c_str());
+      return moderate(db, argc, argv);
+    }
     config.origin = env("SUDOKU_ORIGIN");
     require(config.origin.empty() || config.origin.starts_with("chrome-extension://"));
     config.key_id = env("SUDOKU_KEY_ID");
@@ -43,6 +77,9 @@ int main(int argc, char** argv) {
     auto port = port_text.empty() ? 8080 : decimal(port_text);
     require(port >= 1 && port <= 65535);
     return listen(config, env("SUDOKU_BIND_ALL") == "1" ? "0.0.0.0" : "127.0.0.1", static_cast<int>(port)) ? 0 : 1;
+  } catch (const Error& e) {
+    std::cerr << e.what() << '\n';
+    return 1;
   } catch (...) {
     std::cerr << "Check server settings and database access.\n";
     return 1;
