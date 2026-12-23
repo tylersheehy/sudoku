@@ -32,8 +32,10 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 ## Next
 
-1. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
-2. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
+1. Follow the [Oracle setup guide](../oracle-setup.md). Tyler creates the accounts and the machine.
+2. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
+3. Once it is online: check a sign-in, sync between two computers, a downloaded backup, and response times. Then put the address in `background/server-address.js`.
+4. Update the privacy policy before any player data is collected. Keep PR #4 in draft until Tyler asks otherwise.
 
 ## Google account experiment
 

@@ -72,7 +72,10 @@ sudoku/
 ├── server/            Local server for daily scores and saved games, separate from the extension
 │   ├── CMakeLists.txt, Dockerfile    native build and optional container
 │   ├── Dockerfile.dockerignore       limits container builds to server inputs
-│   ├── deploy/                       puts the server on a public machine: setup, HTTPS and backups
+│   ├── deploy/                       puts the server on a public machine
+│   │   ├── setup.sh                  installs or updates everything
+│   │   ├── compose.yaml, Caddyfile   what runs there, and HTTPS
+│   │   └── backup.sh                 the nightly backup
 │   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
 │   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
 │   ├── google.hpp, google.cpp        asks Google who is signing in
