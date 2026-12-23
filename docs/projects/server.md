@@ -32,8 +32,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 ## Next
 
 1. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
-2. Require the Linux build, OpenSSL check and container replacement test to pass in CI before merging PR #4. Docker is unavailable on this PC.
-3. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
+2. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
 
 ## Google account experiment
 
@@ -102,7 +101,9 @@ ctest --test-dir build/native -L server --output-on-failure
 ctest --test-dir build/native --output-on-failure --parallel 8
 ```
 
-Windows checks passed for the server label, all 22 native CTest entries, clang-format, clang-tidy on server sources and npm lint after npm ci. The launcher passed both check-only mode and a loopback health check on port 18793. The restart check passed on Windows. Container replacement remains unverified until CI runs. A loopback check against the executable confirmed health, disabled sign-in and backup creation. Tests restore a backup into a new file and read a saved result. Two independent HTTP servers writing the same revision produced one success and one conflict.
+On December 23, the [Linux server job](https://github.com/tylersheehy/sudoku/actions/runs/51355204148/job/158661159368) passed. It confirmed that saved data survived container replacement and that Google rejected a made-up token over HTTPS. Docker was unavailable on the Windows PC.
+
+Windows checks passed for the server label, all 22 native CTest entries, clang-format, clang-tidy on server sources and npm lint after npm ci. The launcher passed both check-only mode and a loopback health check on port 18793. The restart check passed on Windows. A loopback check against the executable confirmed health, disabled sign-in and backup creation. Tests restore a backup into a new file and read a saved result. Two independent HTTP servers writing the same revision produced one success and one conflict.
 
 ## Running locally
 
