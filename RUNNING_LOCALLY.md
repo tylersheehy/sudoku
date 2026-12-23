@@ -96,9 +96,11 @@ Requires Chrome 116 or later.
 
 ### Releasing a new version
 
-1. Bump `version` in `manifest.json` (e.g. `1.0.1`), commit and push to `main`.
-2. Tag and push the tag:
+1. On a branch, bump `version` in `manifest.json` (e.g. `1.0.1`). Open a pull request to `main` and merge it once **CI passed** is green. GitHub doesn't accept pushes straight to `main`.
+2. Tag the merged commit and push the tag:
    ```
+   git switch main
+   git pull
    git tag v1.0.1
    git push origin v1.0.1
    ```
