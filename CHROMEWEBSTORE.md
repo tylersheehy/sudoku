@@ -171,8 +171,8 @@ https://github.com/tylersheehy/sudoku
 - [x] Run `tools/package.ps1` and upload `dist/sudoku-1.0.0.zip`
 - [x] Submit for review (2026-11-11)
 
-### TODO later: automatic publishing from GitHub
-Workflow is written (`.github/workflows/publish.yml`); full steps in RUNNING_LOCALLY.md, "Automatic publishing". Paused 2026-11-11 while 1.0.0 is in review.
+### Automatic publishing from GitHub (done)
+Workflow is written (`.github/workflows/publish.yml`); full steps in RUNNING_LOCALLY.md, "Automatic publishing".
 - [x] Wait for 1.0.0 to be approved before any automated upload (published 2026-11-12)
 - [x] Push branch `connect-git-to-chrome` and merge it into `main` (contains the workflow; merged 2026-11-11)
 - [x] Google Cloud (project `sudoku-for-fun-514503`): enable **Chrome Web Store API**
@@ -181,4 +181,4 @@ Workflow is written (`.github/workflows/publish.yml`); full steps in RUNNING_LOC
 - [x] Developer Dashboard → **Account**: add the service account email; note Publisher ID and item ID
 - [x] GitHub → Settings → Environments → `chrome-web-store` with yourself as Required reviewer; add secrets `CWS_SERVICE_ACCOUNT_JSON`, `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`
 - [x] Delete the local JSON key file
-- [ ] First test: bump version to 1.0.1, push tag `v1.0.1`, approve the run, check the log
+- [x] First test: 1.0.1 uploaded by the workflow (2026-11-12, run 43277067546)
