@@ -1,6 +1,6 @@
 # Automatic checks
 
-**Status:** In progress. All checks pass on GitHub and `main` is protected; the security checks haven't run yet
+**Status:** In progress. All checks pass on GitHub and `main` is protected. Pull request #1 brings all of this into `main`
 **Updated:** 2026-12-22
 
 GitHub checks the code on every push, and nothing reaches the Chrome Web Store unless the checks pass.
@@ -12,11 +12,12 @@ GitHub checks the code on every push, and nothing reaches the Chrome Web Store u
 - `publish.yml` waits for the checks and refuses any commit that isn't on `main`.
 - First full pass on GitHub: 2026-12-22, commit `a02e615`.
 - `main` only accepts pull requests with **CI passed** green.
+- First security scan (2026-12-22): one warning, in the checking tool `tools/checks/project.mjs`, now fixed. It never affected the extension.
 - The store passwords on GitHub can only be used from `main` and `v*` tags.
 - Confirmed that each style check rejects deliberately bad code.
 
 ## Next
-1. Open a pull request from `cpp-engine` to `main`. This also gives `security.yml` its first run.
+1. Merge pull request #1 once every check is green, including CodeQL. Only **CI passed** blocks merging, so look at the others yourself.
 
 ## Good to know
 - To see the extension being played, open a run under **Actions** and download **browser-report**. It has screenshots and videos.

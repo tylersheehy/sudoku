@@ -26,9 +26,19 @@ if (manifest.manifest_version !== 3) problems.push('manifest.json must use Manif
 if (!/^\d+(\.\d+){1,3}$/.test(manifest.version)) problems.push(`manifest.json has an invalid version: ${manifest.version}`);
 if (manifest.description.length > 132) problems.push('The manifest description is longer than 132 characters.');
 
+// Repeats until nothing changes, because removing one comment can join up the pieces of another.
+function withoutComments(html) {
+  let before;
+  do {
+    before = html;
+    html = html.replace(/<!--[\s\S]*?-->/g, '');
+  } while (html !== before);
+  return html;
+}
+
 // Pages: no inline code or remote scripts (Chrome blocks them), no broken links, no name defined twice.
 for (const { file, html, scripts } of pages()) {
-  const markup = html.replace(/<!--[\s\S]*?-->/g, '');
+  const markup = withoutComments(html);
   if (/<script\b(?![^>]*\bsrc=)/i.test(markup)) problems.push(`${file} has an inline script.`);
   if (/<[^>]+\son[a-z]+\s*=/i.test(markup)) problems.push(`${file} has an inline event handler.`);
   if (/<(script|link)\b[^>]*\b(src|href)="(https?:)?\/\//i.test(markup)) problems.push(`${file} loads code or styles from another site.`);
