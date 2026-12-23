@@ -2,13 +2,14 @@
 #include <doctest.h>
 #include <chrono>
 #include <filesystem>
+#include <iostream>
 #include <random>
 #include "database.hpp"
 #include "routes.hpp"
 #include "sudoku.hpp"
 using namespace online;
 // Run in a private directory even if the executable is launched by hand.
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
   namespace fs = std::filesystem;
   auto root = fs::current_path();
   auto sandbox = fs::temp_directory_path() / ("sudoku-tests-" + std::to_string(std::random_device{}()));
@@ -18,6 +19,9 @@ int main(int argc, char** argv) {
   fs::current_path(root);
   fs::remove_all(sandbox);
   return result;
+} catch (const std::exception& error) {
+  std::cerr << "Server test runner failed: " << error.what() << '\n';
+  return 1;
 }
 
 TEST_CASE("Preparing tomorrow follows UTC leap days and year boundaries") {
@@ -131,6 +135,23 @@ TEST_CASE_FIXTURE(Fixture, "Replay checks and idempotent results") {
   r.user = 2;
   r.now += 6 * day_ms;
   CHECK(finish(solve(500, 3))["ranked"] == false);
+}
+TEST_CASE_FIXTURE(Fixture, "Nickname moderation ignores spacing, case and common digit substitutions") {
+  for (auto name : {"A d-M_1 N", "4DM1N99", "M0d 3r4-t0R", "5u_p p0r7", "F_u C-k", "5 h-1_7", "SudokuAdmin",
+                    "Badminton_Admin", "Supporter 5h17"}) {
+    CAPTURE(name);
+    r.data["nickname"] = name;
+    CHECK_THROWS_WITH_AS(nickname(r), "blocked nickname", Error);
+  }
+  for (auto name : {"BadmintonFan", "Grid Supporter", "SushiTime", "Ashita", "Sudoku_101", "Puzzl3-54"}) {
+    CAPTURE(name);
+    r.now += day_ms;
+    r.data["nickname"] = name;
+    CHECK(nickname(r).at("nickname") == name);
+  }
+  auto saved = db.query("SELECT nickname_key FROM users WHERE id=1");
+  REQUIRE(saved.next());
+  CHECK(saved.str() == "puzzl3-54");
 }
 TEST_CASE_FIXTURE(Fixture, "Ties, own rank, reports and nickname rules") {
   CHECK(leaderboard(r)["entries"].empty());
