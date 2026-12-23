@@ -45,6 +45,7 @@ function row(diff, day, saved, signedIn, result) {
     const board = element('button', 'board-btn', 'Leaderboard');
     board.type = 'button';
     board.dataset.board = diff;
+    board.setAttribute('aria-haspopup', 'dialog');
     board.setAttribute('aria-label', `${label} leaderboard`);
     li.append(board);
     const note = leaderboardNote(result);
@@ -55,6 +56,7 @@ function row(diff, day, saved, signedIn, result) {
     const p = element('p', 'unfinished', `Your puzzle from ${dayName(saved.day)} isn't finished. Starting today's replaces it. `);
     const back = element('a', '', 'Finish it');
     back.href = dailyLink(diff, saved.day);
+    back.setAttribute('aria-label', `Finish it: ${label}, ${dayName(saved.day)}`);
     p.append(back);
     li.append(p);
   }
@@ -68,7 +70,22 @@ async function refresh() {
     [SAVE_KEYS.account, SAVE_KEYS.results, ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
   shownDay = day;
   $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
-  $('#dailies').replaceChildren(...LEVEL_IDS.map((k, i) => row(k, day, saves[i], !!account?.token, results?.[`${day}-${i}`])));
+  const focused = document.activeElement;
+  const level = focused.closest('.daily')?.dataset.level;
+  const list = $('#dailies');
+  const rows = LEVEL_IDS.map((k, i) => row(k, day, saves[i], !!account?.token, results?.[`${day}-${i}`]));
+  // A result or session refresh can arrive while the leaderboard is open.
+  for (const item of rows) {
+    const board = item.querySelector('.board-btn');
+    const existing = list.querySelector(`[data-board="${item.dataset.level}"]`);
+    if (board && existing) board.replaceWith(existing);
+  }
+  list.replaceChildren(...rows);
+  if (level) {
+    const item = list.querySelector(`[data-level="${level}"]`);
+    const selector = focused.matches('button') ? 'button' : focused.matches('.btn') ? '.btn' : '.unfinished a';
+    (item.querySelector(selector) || item.querySelector('.btn')).focus();
+  }
   showCountdown();
 }
 function showCountdown() {

@@ -47,10 +47,10 @@
   </form>
 </dialog>
 
-<dialog class="menu wide" id="deleteDialog" aria-labelledby="deleteTitle">
+<dialog class="menu wide" id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteHelp">
   <form method="dialog">
     <h1 id="deleteTitle">Delete your account?</h1>
-    <p>This removes your name, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
+    <p id="deleteHelp">This removes your name, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
     <button value="" class="btn" autofocus>Keep my account</button>
     <button value="delete" class="btn danger">Delete my account</button>
   </form>
@@ -61,7 +61,7 @@
     <h1 id="boardTitle"></h1>
     <p id="boardText" role="status"></p>
     <div class="board-scroll" id="boardScroll" tabindex="0" role="region" aria-labelledby="boardTitle">
-      <table>
+      <table aria-labelledby="boardTitle">
         <thead><tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Hints</th><th scope="col">Time</th><th scope="col"><span class="vh">Report</span></th></tr></thead>
         <tbody id="boardRows"></tbody>
       </table>

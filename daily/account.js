@@ -23,15 +23,33 @@ function button(label, act, primary = false) {
   b.dataset.act = act;
   return b;
 }
+let busy = false;
 async function show() {
   const account = await storeGet(SAVE_KEYS.account) || {};
   const signedIn = !!account.token;
   $('#accountText').textContent = !signedIn ? TEXTS[account.expired ? 'expired' : 'out']
     : account.nickname ? `Signed in. Your leaderboard name is ${account.nickname}.`
     : 'Signed in, and your games are synced. Choose a name to appear on the leaderboard.';
-  $('#accountActions').replaceChildren(...(signedIn
-    ? [button(account.nickname ? 'Change name' : 'Choose a name', 'name', !account.nickname), button('Sign out', 'signOut'), button('Delete my account', 'delete')]
-    : [button('Sign in with Google', 'signIn', true)]));
+  const actions = $('#accountActions');
+  const name = actions.querySelector('[data-act="name"]');
+  // Keep the dialog opener alive when the name or session token changes.
+  if (!actions.childElementCount || signedIn !== !!name) {
+    const moveFocus = actions.contains(document.activeElement);
+    actions.replaceChildren(...(signedIn
+      ? [button('', 'name'), button('Sign out', 'signOut'), button('Delete my account', 'delete')]
+      : [button('Sign in with Google', 'signIn', true)]));
+    if (moveFocus) actions.firstElementChild.focus();
+  }
+  if (signedIn) {
+    const opener = actions.firstElementChild;
+    opener.textContent = account.nickname ? 'Change name' : 'Choose a name';
+    opener.classList.toggle('primary', !account.nickname);
+    opener.setAttribute('aria-haspopup', 'dialog');
+    actions.lastElementChild.setAttribute('aria-haspopup', 'dialog');
+  } else {
+    actions.firstElementChild.setAttribute('aria-describedby', 'accountText');
+  }
+  for (const b of actions.children) b.setAttribute('aria-disabled', String(busy));
   $('#account').hidden = false;
 }
 
@@ -40,20 +58,22 @@ const FAILED = {
   signOut: () => 'Signing out did not work. Try again.',
   deleteAccount: (err) => (err.status === 401 ? 'Sign in again first, then delete your account.' : 'Your account was not deleted. ' + OFFLINE),
 };
-async function run(command, busy, done) {
-  const buttons = document.querySelectorAll('#accountActions button');
-  buttons.forEach((b) => { b.disabled = true; });
-  status.textContent = busy;
+async function run(command, message, done) {
+  busy = true;
+  for (const b of $('#accountActions').children) b.setAttribute('aria-disabled', 'true');
+  status.textContent = message;
   try {
     await askCloud(command);
     status.textContent = done;
   } catch (err) {
     status.textContent = FAILED[command](err);
   }
+  busy = false;
   await show();
 }
 
 $('#accountActions').addEventListener('click', (e) => {
+  if (busy) return;
   const act = e.target.closest('button')?.dataset.act;
   if (act === 'signIn') run('signIn', 'Waiting for Google…', 'You are signed in.');
   else if (act === 'signOut') run('signOut', 'Signing out…', 'You are signed out. Your games are still on this computer.');

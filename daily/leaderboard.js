@@ -59,14 +59,18 @@ $('#dailies').addEventListener('click', (e) => {
 });
 rows.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-user]');
-  if (!b) return;
-  b.disabled = true;
+  if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  const board = asked;
+  b.setAttribute('aria-disabled', 'true');
   try {
     await askCloud('report', { user: +b.dataset.user });
+    if (board !== asked) return;
     b.textContent = 'Reported';
+    b.setAttribute('aria-label', 'Reported the name ' + b.closest('tr').querySelector('th').textContent);
     text.textContent = 'Thank you. The name will be hidden if other players report it too.';
   } catch (err) {
-    b.disabled = false;
+    if (board !== asked) return;
+    b.removeAttribute('aria-disabled');
     text.textContent = 'The report could not be sent. Try again later.';
   }
 });
