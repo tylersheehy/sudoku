@@ -4,6 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ ${CI:-} == true ]] || { echo "Only for CI."; exit 1; }
+# If a port is taken, this shows by what.
+ports() { echo "Using ports 80 and 443:"; sudo ss -Htanp '( sport = :80 or sport = :443 )'; sudo docker ps -a --format '{{.Names}} {{.Status}} {{.Ports}}'; }
+ports
+trap 'ports' ERR
 sudo server/deploy/setup.sh localhost
 site=https://localhost
 curl -fsSk --retry 30 --retry-delay 1 --retry-all-errors "$site/health"
