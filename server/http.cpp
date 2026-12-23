@@ -1,9 +1,35 @@
 #include "http.hpp"
 #include <httplib.h>
 #include <mutex>
+#ifndef _WIN32
+#include <arpa/inet.h>
+#endif
 namespace online {
 using Incoming = httplib::Request;
 using Reply = httplib::Response;
+// Keep httplib's proxy rewriting disabled. We need the actual socket peer.
+static std::string numeric_ip(const std::string& text) {
+  if (text.empty() || text.size() >= INET6_ADDRSTRLEN || text.find('\0') != std::string::npos) return {};
+  std::array<unsigned char, 16> bytes{};
+  std::array<char, INET6_ADDRSTRLEN> formatted{};
+  for (int family : {AF_INET, AF_INET6}) {
+    if (inet_pton(family, text.c_str(), bytes.data()) == 1 &&
+        inet_ntop(family, bytes.data(), formatted.data(), formatted.size()))
+      return formatted.data();
+  }
+  return {};
+}
+static std::string client_ip(const Incoming& input, const std::string& proxy) {
+  if (proxy.empty() || numeric_ip(input.remote_addr) != proxy || input.get_header_value_count("X-Forwarded-For") != 1)
+    return input.remote_addr;
+  // The one trusted hop must overwrite this header or append its observed peer.
+  auto chain = input.get_header_value("X-Forwarded-For");
+  auto comma = chain.rfind(',');
+  size_t start = chain.find_first_not_of(" \t", comma == std::string::npos ? 0 : comma + 1);
+  if (start == std::string::npos) return input.remote_addr;
+  auto client = numeric_ip(chain.substr(start, chain.find_last_not_of(" \t") - start + 1));
+  return client.empty() ? input.remote_addr : client;
+}
 static Json parse(const Incoming& input) {
   if (input.method == "GET") {
     Json data = Json::object();
@@ -39,13 +65,17 @@ struct Service {
   Database db;
   Limits limits;
   std::mutex lock;
-  explicit Service(const Config& c) : config(c), db(c.path.c_str()) {}
+  explicit Service(const Config& c) : config(c), db(c.path.c_str()) {
+    if (!config.trusted_proxy.empty()) {
+      config.trusted_proxy = numeric_ip(config.trusted_proxy);
+      require(!config.trusted_proxy.empty(), 400, "SUDOKU_TRUSTED_PROXY must be a single IP address.");
+    }
+  }
   Json handle(const Incoming& input, Reply& reply) {
     std::lock_guard guard(lock);
     auto now = config.clock();
     auto& path = input.path;
-    // Only the direct peer is trusted until a reverse proxy is configured.
-    limits.take("ip:" + input.remote_addr, path, now);
+    limits.take("ip:" + client_ip(input, config.trusted_proxy), path, now);
     if (path == "/health") {
       db.exec("SELECT 1 FROM users LIMIT 1");
       return {{"ok", true}};

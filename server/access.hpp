@@ -17,6 +17,7 @@ struct Config {
   std::map<std::string, std::string> keys;
   GoogleVerifier* verifier = nullptr;
   std::function<Number()> clock;
+  std::string trusted_proxy;  // Empty unless one exact proxy address is configured.
 };
 struct Session {
   Number user = 0, epoch = 0, issued = 0;

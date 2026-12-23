@@ -8,8 +8,7 @@ std::string env(const char* name) {
   const char* value = std::getenv(name);
   return value ? value : "";
 }
-}  // namespace
-namespace {
+
 int moderate(online::Database& db, int argc, char** argv) {
   using namespace online;
   const std::string_view command(argv[1]);
@@ -55,6 +54,7 @@ int main(int argc, char** argv) {
       Database db(config.path.c_str());
       return moderate(db, argc, argv);
     }
+    config.trusted_proxy = env("SUDOKU_TRUSTED_PROXY");
     config.origin = env("SUDOKU_ORIGIN");
     require(config.origin.empty() || config.origin.starts_with("chrome-extension://"));
     config.key_id = env("SUDOKU_KEY_ID");

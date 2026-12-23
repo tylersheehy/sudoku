@@ -22,7 +22,8 @@ struct Site {
   httplib::Server server;
   std::thread worker;
   int port;
-  explicit Site(bool testing = true) {
+  explicit Site(bool testing = true, const std::string& proxy = {}) {
+    config.trusted_proxy = proxy;
     config.path = "http.db";
     std::filesystem::remove(config.path);
     config.origin = "chrome-extension://test";
@@ -54,6 +55,31 @@ struct Site {
   }
 };
 }  // namespace
+TEST_CASE("Only the configured socket peer may supply a client IP") {
+  for (const auto& proxy : {"", "192.0.2.1", "127.0.0.1"}) {
+    Site site(false, proxy);
+    auto client = site.client();
+    auto post = [&](const httplib::Headers& h) {
+      auto reply = client.Post("/v1/auth/google", h, "{}", "application/json");
+      REQUIRE(reply);
+      return reply->status;
+    };
+    auto forwarded = [&](const std::string& value) { return post({{"X-Forwarded-For", value}}); };
+    for (int i = 0; i < 10; i++) CHECK(forwarded("192.0.2." + std::to_string(i) + ", 2001:db8::1") == 503);
+    CHECK(forwarded("2001:0db8:0:0:0:0:0:1") == 429);
+    if (std::string_view(proxy) != "127.0.0.1") {
+      CHECK(forwarded("198.51.100.1") == 429);
+      continue;
+    }
+    CHECK(forwarded("198.51.100.1") == 503);
+    for (int i = 0; i < 10; i++) CHECK(post({}) == 503);
+    CHECK(forwarded("198.51.100.2, invalid") == 429);
+    CHECK(forwarded("198.51.100.2,") == 429);
+    CHECK(post({{"X-Forwarded-For", "192.0.2.1"}, {"X-Forwarded-For", "192.0.2.2"}}) == 429);
+    CHECK(post({{"X-Real-IP", "192.0.2.2"}}) == 429);
+  }
+  CHECK_THROWS_AS(Site(false, "*"), Error);
+}
 TEST_CASE("Without verifier sign-in fails closed") {
   Site site(false);
   CHECK(site.sign("valid")->status == 503);
