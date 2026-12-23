@@ -2,7 +2,6 @@
   "name": "sudoku-for-fun",
   "private": true,
   "description": "Tools for checking the code. Nothing here ships in the extension.",
-  "type": "commonjs",
   "engines": {
     "node": ">=24"
   },

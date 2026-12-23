@@ -90,7 +90,7 @@ jobs:
           echo "$res" | jq '{uploadState, crxVersion}'
           state=$(jq -r '.uploadState // empty' <<<"$res")
           # Large uploads are processed asynchronously; poll until done.
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$state" = "UPLOAD_IN_PROGRESS" ] || break
             sleep 10
             state=$(curl -sS --fail-with-body "$base/v2/$name:fetchStatus" -H "Authorization: Bearer $TOKEN" \
