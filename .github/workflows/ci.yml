@@ -211,6 +211,8 @@ jobs:
           docker rm -f google
           echo "The server answered $status"
           test "$status" = 401
+      - name: Rehearse the public setup
+        run: tests/server/deploy.sh
 
   passed:
     name: CI passed

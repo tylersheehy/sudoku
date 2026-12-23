@@ -4,7 +4,7 @@
 
 ## Decision
 
-Tyler ruled out Railway on 2026-12-23. No provider has been chosen. The Railway notes below are kept only for comparison.
+Tyler ruled out Railway on 2026-12-23. **He chose Oracle Cloud Always Free the same day.** Follow the [Oracle setup guide](../oracle-setup.md). The Railway notes below are kept only for comparison.
 
 ## Original recommendation
 

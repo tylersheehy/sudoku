@@ -72,6 +72,7 @@ sudoku/
 ├── server/            Local server for daily scores and saved games, separate from the extension
 │   ├── CMakeLists.txt, Dockerfile    native build and optional container
 │   ├── Dockerfile.dockerignore       limits container builds to server inputs
+│   ├── deploy/                       puts the server on a public machine: setup, HTTPS and backups
 │   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
 │   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
 │   ├── google.hpp, google.cpp        asks Google who is signing in
@@ -94,7 +95,8 @@ sudoku/
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
-│   ├── server/                server-tests.cpp, http-tests.cpp and restart.py check the server offline
+│   ├── server/                server-tests.cpp, http-tests.cpp and restart.py check the server offline;
+│   │                          deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video
@@ -113,6 +115,7 @@ sudoku/
 ├── tools/
 │   ├── checks/            the project's own checks: file length, broken links, test coverage
 │   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in on this computer
+│   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
@@ -123,6 +126,7 @@ sudoku/
 │
 ├── docs/
 │   ├── projects/          one status file per unfinished project
+│   ├── oracle-setup.md            step-by-step guide for putting the server online
 │   ├── privacy-1.2.0-draft.md     draft privacy policy for the online features, not published
 │   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
 ├── CHANGELOG.md       What changed in each version

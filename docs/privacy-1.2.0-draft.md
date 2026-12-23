@@ -31,7 +31,7 @@ Our server also uses your internet address (IP address) for a short time to limi
 This information is used only to run the leaderboard and keep your progress in step. It is not sold, used for advertising or used to track you. There are no analytics or ads. The extension does not read or change the websites you visit.
 
 - **Google** handles the sign-in, under its own privacy policy.
-- **[Hosting provider]** runs the server where the information is stored, in [country or region].
+- **Oracle Cloud** runs the server where the information is stored, in [country or region].
 - Leaderboard names and results are public.
 
 Information is encrypted while it travels between your browser and our server.

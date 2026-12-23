@@ -25,7 +25,7 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 - Tried by hand on 2026-12-23 with Tyler's Google account and the local server: signing in, a name, a leaderboard entry and deleting the account all worked.
 
 ## Next
-1. Choose where the server runs: [hosting comparison](hosting.md).
+1. Put the server online with Oracle: [setup guide](../oracle-setup.md). Tyler creates the Oracle and DuckDNS accounts.
 2. Put the real address in `background/server-address.js`.
 3. **Before release:** review the [draft policy and store answers](../privacy-1.2.0-draft.md) and fill in its gaps. Then update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
 

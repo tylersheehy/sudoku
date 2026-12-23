@@ -8,10 +8,11 @@
 
 ## Hosting requirements
 
-Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Tyler ruled out Railway on 2026-12-23. No provider has been selected.
+Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Tyler chose Oracle Cloud Always Free on 2026-12-23, after ruling out Railway. Nothing is online yet. The steps are in the [Oracle setup guide](../oracle-setup.md).
 
 ## Done
 
+- One-command installation for a public Ubuntu machine in `server/deploy/`, with HTTPS from Caddy, nightly backups and a restore procedure. CI rehearses all of it with `tests/server/deploy.sh`.
 - Switched the Docker build to Clang 16. GCC 12 reported out-of-bounds access while expanding the recursive search, but all callers pass 2 or 3 and the search stops at that depth. Engine code and warning settings are unchanged. Both Windows server tests, formatting, clang-tidy and lint passed on December 23.
 
 - The [Google experiment](#google-account-experiment) passed on 2026-12-23 with Tyler's account and an OAuth client of the type "Chrome Extension". A "Web application" client does not work with it.
