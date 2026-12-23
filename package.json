@@ -9,6 +9,7 @@
     "lint": "eslint . --max-warnings 0 && node tools/checks/project.mjs",
     "test": "node --test \"tests/extension/*.test.mjs\"",
     "test:browser": "playwright test",
+    "screenshots": "node tools/store-screenshots.mjs",
     "fixtures": "node tools/export-fixtures.mjs --check"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 # Chrome Web Store Listing: Sudoku for Fun
 
-> Last Updated: 2026-11-12
+> Last Updated: 2026-12-23
 
 ## Store Listing
 
@@ -32,7 +32,7 @@ A "basics" lesson that explains Sudoku words like box, unit and candidate, with 
 A home page to start a new game, continue your saved one, and see your top scores
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
-<!-- The last six lines were added in 1.0.1. The daily puzzles line, and the words after the comma in the hints line and in brackets in the pause line, are for 1.1.0: leave them out until then. -->
+<!-- This text is for 1.1.0. Paste it into the dashboard when 1.1.0 is submitted. -->
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
@@ -60,18 +60,16 @@ English
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon | 128×128 PNG | ✅ Ready | icons/icon128.png |
-| Screenshot 1 | 1280×800 | ✅ Ready | store-screenshot-2-game-full-1280x800.png (Downloads) |
-| Screenshot 2 | 1280×800 | ✅ Ready | store-screenshot-3-lesson-1280x800.png (Downloads) |
-| Screenshot 3 | 1280×800 | ⬜ Optional | High scores dialog |
+| Screenshot 1 | 1280×800 | ✅ Ready | dist/screenshots/1-game.png |
+| Screenshot 2 | 1280×800 | ✅ Ready | dist/screenshots/2-daily-puzzles.png |
+| Screenshot 3 | 1280×800 | ✅ Ready | dist/screenshots/3-lesson.png |
+| Screenshot 4 | 1280×800 | ✅ Ready | dist/screenshots/4-home.png |
+| Screenshot 5 | 1280×800 | ✅ Ready | dist/screenshots/5-statistics.png |
 | Small Promo Tile | 440×280 | ✅ Ready | store-promo-small-440x280.png (Downloads) |
 | Marquee Promo Tile | 1400×560 | ⬜ Not created | |
 
 ### Screenshot Notes
-1. A game in progress on Medium or Hard, with a cell selected and some notes visible.
-2. The Learn techniques page showing a worked example with highlighted candidates.
-3. The High scores dialog with a few entries.
-
-Tip: set the browser window to 1280×800 (DevTools device toolbar → Responsive, 1280×800), then capture the screen with DevTools' "Capture screenshot" command.
+Made by `npm run screenshots`, which plays the extension with sample scores and saves the pictures in `dist/screenshots/` (not kept in git). Run it again whenever the pages change.
 
 ## Permissions Justification
 
@@ -153,8 +151,8 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Screenshots need refreshing. | Draft |
-| 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Draft |
+| 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Ready to submit |
+| 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Skipped: included in 1.1.0 |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |
 | 1.0.0 | 2026-11-11 | Initial release: six difficulty levels, notes, hints, undo, pause, scoring, high scores, keyboard play, 12 technique lessons. | Published (approved by 2026-11-12) |
 

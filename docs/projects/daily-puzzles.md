@@ -1,7 +1,7 @@
 # Daily puzzles and the new engine in the game (1.1.0)
 
-**Status:** Ready to release, once it has been played by hand and the screenshots are retaken
-**Updated:** 2026-12-22
+**Status:** Ready to release. The steps left need Tyler
+**Updated:** 2026-12-23
 
 The game and lessons now use the C++ engine, and there is a daily puzzle for each difficulty. Everything still works offline and nothing is sent anywhere.
 
@@ -18,14 +18,15 @@ The game and lessons now use the C++ engine, and there is a daily puzzle for eac
 - The lessons get their examples from the engine (`learn/lesson-steps.js`).
 - `daily/` page, a card on the home page, and `'wasm-unsafe-eval'` in the manifest.
 - The old solver moved to `tests/reference-js/`.
+- Version 1.1.0 set, store text written and screenshots made. It includes the Mac tooltip fix that was planned as 1.0.2.
 - Browser tests for all of the above (`tests/browser/`), including a game played with the real 1.0.1 rules and then opened in this version.
 
 ## Next
 1. Confirm in the Chrome Web Store dashboard that 1.0.1 is approved. Don't release while a version is in review.
-2. Play it by hand for a while, including a game saved by the store version.
-3. Retake the store screenshots.
-4. Set `version` to `1.1.0`, update the version tables in `CHROMEWEBSTORE.md` and `CHANGELOG.md`, and paste the new store description.
-5. Release: "Releasing a new version" in `RUNNING_LOCALLY.md`.
+2. Play it by hand for a while, including a game saved by the store version. On a real Mac, check that the Erase tooltip says "Delete".
+3. In the dashboard, paste the new description from `CHROMEWEBSTORE.md` and upload the pictures in `dist/screenshots/` (make them with `npm run screenshots`).
+4. Release: tag `v1.1.0`, as in "Releasing a new version" in `RUNNING_LOCALLY.md`. The version number is already set.
+5. Put the release date in `CHANGELOG.md` and `CHROMEWEBSTORE.md`, then delete this file and its line in the projects README.
 
 ## Good to know
 - The background service worker can't load the engine. Only pages and workers can.

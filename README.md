@@ -93,6 +93,7 @@ sudoku/
 ├── tools/
 │   ├── checks/            the project's own checks: file length, broken links, test coverage
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
+│   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
 │   ├── build-wasm.ps1     compiles the engine for Chrome
 │   ├── emsdk-version.txt  which version of the compiler to use
 │   ├── export-fixtures.mjs    records the original solver's answers

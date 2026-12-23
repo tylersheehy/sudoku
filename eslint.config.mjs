@@ -39,6 +39,12 @@ export default [
   { files: ['shared/puzzle-worker.js'], languageOptions: { sourceType: 'module', globals: globals.worker }, rules },
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node }, rules },
   {
+    files: ['tools/store-screenshots.mjs'], // this too
+    languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly',
+      ...Object.fromEntries(['S', 'PEERS', 'ROW', 'COL', '$', 'act', 'engineAct', 'gainTimer', 'sync', 'render', 'save', 'today'].map((n) => [n, 'readonly'])) } },
+    rules,
+  },
+  {
     files: ['tests/browser/*.mjs'], // these also contain small pieces that run inside the page
     languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly', LESSONS: 'readonly',
       S: 'readonly', saveKey: 'readonly', engineSave: 'readonly', newGame: 'readonly' } },

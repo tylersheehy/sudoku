@@ -14,10 +14,9 @@
 
 /* Cards */
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* Wide windows: Play on the left, the other cards stacked on the right */
+/* Wide windows: Puzzles and Daily puzzles on the left, Lessons and Statistics on the right */
 @media (min-width: 680px) {
-  .cards { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .cards > :first-child { grid-row: span 3; }
+  .cards { grid-template: auto auto / minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: column; }
 }
 .card {
   display: grid; gap: 6px; align-content: start;
