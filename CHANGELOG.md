@@ -6,10 +6,10 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Planned as 1.2.0. The public server is running. Before release, syncing between two computers needs a try with a real Google account.
+Planned as 1.2.0. The public server is running, and syncing works with a real Google account.
 
 ### For players
-- Optional sign-in with Google on the Daily puzzles page. Playing without it works as before, and nothing is sent anywhere until you sign in.
+- Optional sign-in with Google, from a button at the top of the home page and the Daily puzzles page. Everyone starts as a guest. Playing without it works as before, and nothing is sent anywhere until you sign in.
 - A leaderboard for each daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
 - Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
 - You can sign out, or delete your account and everything stored with it.

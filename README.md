@@ -24,7 +24,6 @@ sudoku/
 ├── daily/             The Daily puzzles page (opened from the home page)
 │   ├── daily.html         the page itself
 │   ├── daily.css          how it looks
-│   ├── account.js         signing in, the leaderboard name, and deleting the account
 │   ├── leaderboard.js     the leaderboard window
 │   └── daily.js           today's puzzle for each level, and how far you've got
 │
@@ -65,6 +64,8 @@ sudoku/
 │   ├── grid.js            which row, column and box each cell is in
 │   ├── daily-dates.js     which day's puzzles are on
 │   ├── new-puzzle.js      asks for a new puzzle
+│   ├── account-window.js  the account button at the top of the home and Daily pages, and its windows
+│   ├── account-window.css how they look
 │   ├── cloud.js           lets pages ask the background to sync, sign in and so on
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
 │   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)

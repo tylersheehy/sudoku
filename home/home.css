@@ -3,8 +3,10 @@
 .home { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; }
 
 /* Masthead: big serif title between rules, with the date, like the top of a newspaper */
-.masthead { position: relative; text-align: center; padding-block: 18px 10px; border-top: 4px double var(--ink); }
-.mast-tools { position: absolute; top: 12px; right: 0; }
+.masthead { text-align: center; padding-block: 12px 10px; border-top: 4px double var(--ink); }
+/* Who is playing, at the top right as on most sites */
+.mast-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; min-height: 36px; margin-bottom: 10px; }
+.guest { color: var(--muted); font-size: 14px; }
 .masthead h1 { font: 700 clamp(36px, 7vw, 64px)/1 var(--font-print); letter-spacing: -0.01em; color: var(--ink); }
 .dateline {
   margin: 12px 0 0; padding-block: 6px;

@@ -1,5 +1,5 @@
 // Signing in, the leaderboard name, daily results and deleting the account, against a stand-in server.
-import { test, expect, signIn } from './computers.mjs';
+import { test, expect, signIn, openAccount, closeAccount } from './computers.mjs';
 import { currentGame, gameReady, cell, openCells } from './extension.mjs';
 
 async function solveDaily(page, level) {
@@ -15,6 +15,7 @@ async function solveDaily(page, level) {
 }
 const row = (page, level) => page.locator(`.daily[data-level="${level}"]`);
 async function chooseName(page, name) {
+  await openAccount(page);
   await page.getByRole('button', { name: /Choose a name|Change name/ }).click();
   await page.locator('#nameInput').fill(name);
   await page.getByRole('button', { name: 'Save name' }).click();
@@ -27,6 +28,37 @@ test('nothing is sent to the server before signing in', async ({ computer, serve
   await open('home/home.html');
   await sync();
   expect(server.requests).toEqual([]);
+});
+
+test('everyone starts as a guest, and can sign in from the home page', async ({ computer, server, photo }) => {
+  const c = await computer();
+  const page = await c.open('home/home.html');
+  await expect(page.locator('#guest')).toHaveText('Playing as a guest');
+  await photo(page, '1 a guest');
+  await openAccount(page);
+  await photo(page, '2 signing in');
+  await page.getByRole('button', { name: 'Keep playing as a guest' }).click();
+  expect(server.requests).toEqual([]);
+  await signIn(page);
+  await expect(page.locator('#guest')).toBeHidden();
+  await chooseName(page, 'TwentyLetterNickname'); // the longest allowed
+  await expect(page.locator('#accountStatus')).toHaveText('Your name was saved.');
+  await photo(page, '3 the account');
+  await closeAccount(page);
+  await expect(page.getByRole('button', { name: 'Your account, TwentyLetterNickname' })).toBeVisible();
+  await photo(page, '4 signed in');
+  const daily = await c.open('daily/daily.html');
+  await expect(daily.locator('.account-btn')).toHaveText('TwentyLetterNickname');
+  await daily.setViewportSize({ width: 400, height: 700 });
+  expect(await daily.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
+  await photo(daily, '5 narrow daily page');
+  await expect(daily.locator('#boardHint')).toBeHidden();
+  server.sessions.clear();
+  await c.sync();
+  await expect(page.locator('#guest')).toHaveText('Signed out. Syncing has stopped.');
+  await page.setViewportSize({ width: 400, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
+  await photo(page, '6 narrow home page');
 });
 
 test('sign in, choose a name and see the leaderboard', async ({ computer, server, photo }) => {
@@ -50,6 +82,8 @@ test('sign in, choose a name and see the leaderboard', async ({ computer, server
   await expect(his.locator('#nameError')).toContainText('Someone else has that name');
   await his.locator('#nameInput').fill('Ben');
   await his.getByRole('button', { name: 'Save name' }).click();
+  await expect(his.locator('#nameDialog')).toBeHidden();
+  await closeAccount(his);
   await solveDaily(his, 'easy');
   await expect.poll(() => Object.keys(server.user('ben').scores).length).toBe(1);
   await photo(his, '3 signed in');
@@ -90,6 +124,7 @@ test('a result the server refuses is explained and not sent again', async ({ com
 
 test('cancelling sign-in, an expired session, signing out and deleting the account', async ({ computer, server, photo }) => {
   const nobody = await (await computer({ google: '' })).open('daily/daily.html');
+  await openAccount(nobody);
   await nobody.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(nobody.locator('#accountStatus')).toHaveText('Sign-in was cancelled.');
 
@@ -100,13 +135,16 @@ test('cancelling sign-in, an expired session, signing out and deleting the accou
   await c.sync();
   await expect(page.locator('#accountText')).toContainText('You have been signed out because');
   await signIn(page);
+  await openAccount(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.locator('#accountStatus')).toContainText('You are signed out');
+  await closeAccount(page);
   const before = server.requests.length;
   await c.sync();
   expect(server.requests).toHaveLength(before);
 
   await signIn(page);
+  await openAccount(page);
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await photo(page, 'deleting the account');
   await page.getByRole('button', { name: 'Keep my account' }).click();

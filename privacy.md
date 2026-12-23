@@ -38,7 +38,7 @@ Information is encrypted while it travels between your browser and our server.
 
 ## Deleting your data
 
-- **Your account:** open Daily puzzles and choose to delete your account. This removes your account number, name, results, reports and saved games from the server straight away. It also disappears from our backup copies within 14 days.
+- **Your account:** on the home page, open your account at the top and choose to delete it. This removes your account number, name, results, reports and saved games from the server straight away. It also disappears from our backup copies within 14 days.
 - **Signing out** stops sending anything, but keeps your account.
 - **Your device:** removing the extension from Chrome deletes what is saved on that device. It does not delete your account, so delete that first if you want both gone.
 

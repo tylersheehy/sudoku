@@ -1,0 +1,20 @@
+/* The account button, and the windows for signing in, the leaderboard name and deleting the account.
+   Used by the home page and the Daily puzzles page. The rest of the windows' look is .menu in theme.css. */
+
+.account-btn { min-width: 0; max-width: 200px; padding: 8px 14px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.menu.wide { width: min(100% - 32px, 440px); }
+.menu h1 { margin: 0; font: 700 22px/1.2 var(--font-print); text-align: center; }
+.menu.wide p { margin: 0; color: var(--muted); }
+.menu label { margin-bottom: -6px; font-weight: 600; }
+.menu input { padding: 12px; border: 1px solid var(--muted); border-radius: 10px; background: var(--cell); color: var(--ink); font: inherit; font-size: 1rem; }
+.menu input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.menu input[aria-invalid="true"] { border-color: var(--bad); }
+.menu.wide .problem { min-height: 1.4em; color: var(--bad); }
+.menu.wide p { overflow-wrap: anywhere; }
+.menu.wide .small { font-size: 13px; }
+.account-actions { display: grid; gap: 8px; }
+.menu.wide .account-status { min-height: 1.4em; color: var(--ink); text-align: center; }
+@media (max-width: 460px) {
+  .menu form { padding: 16px; grid-template-columns: minmax(0, 1fr); }
+}

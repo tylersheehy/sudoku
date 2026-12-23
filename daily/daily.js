@@ -1,5 +1,5 @@
 /* Daily puzzles page: today's puzzle for each level and how far you've got. The puzzles are played on the game page.
-   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Signing in is in account.js and the
+   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Signing in is in shared/account-window.js and the
    leaderboard window in leaderboard.js. Load this file last. */
 (() => {
 'use strict';

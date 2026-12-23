@@ -1,17 +1,52 @@
-/* Daily puzzles page: signing in, the leaderboard name, and deleting the account. The requests themselves are made
-   by background/account.js. Needs save-data.js and cloud.js. */
+/* Shared by the home page and the Daily puzzles page: the account button at the top, and its windows for signing in,
+   the leaderboard name and deleting the account. Everyone starts as a guest. The requests themselves are made by
+   background/account.js. Any button marked data-open-account opens the window. Needs save-data.js, cloud.js and
+   dialogs.js. */
 (() => {
 'use strict';
 
+document.body.insertAdjacentHTML('beforeend', `
+<dialog class="menu wide" id="accountDialog" closedby="any" aria-labelledby="accountTitle">
+  <form method="dialog">
+    <h1 id="accountTitle"></h1>
+    <p id="accountText"></p>
+    <p class="small" id="accountNote">If you have signed in before, the scores and statistics from your account replace the ones on this computer. Only an account number is taken from Google, never your name or email address.</p>
+    <div class="account-actions" id="accountActions"></div>
+    <p class="account-status" id="accountStatus" role="status"></p>
+    <button value="" class="menu-cancel" id="accountClose"></button>
+  </form>
+</dialog>
+
+<dialog class="menu wide" id="nameDialog" aria-labelledby="nameTitle">
+  <form method="dialog" id="nameForm">
+    <h1 id="nameTitle">Your leaderboard name</h1>
+    <p id="nameHelp">Everyone can see it, so don't use your real name. 3 to 20 English letters, digits, spaces, _ or -. You can change it once a day.</p>
+    <label for="nameInput">Name</label>
+    <input id="nameInput" name="nickname" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\\-]([A-Za-z0-9 _\\-]*[A-Za-z0-9_\\-])?"
+      autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="nameHelp nameError" autofocus>
+    <p class="problem" id="nameError" role="alert"></p>
+    <button type="submit" class="btn primary">Save name</button>
+    <button type="button" class="menu-cancel" data-close>Cancel</button>
+  </form>
+</dialog>
+
+<dialog class="menu wide" id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteHelp">
+  <form method="dialog">
+    <h1 id="deleteTitle">Delete your account?</h1>
+    <p id="deleteHelp">This removes your name, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
+    <button value="" class="btn" autofocus>Keep my account</button>
+    <button value="delete" class="btn danger">Delete my account</button>
+  </form>
+</dialog>`);
+
 const $ = (s) => document.querySelector(s);
+const accountDialog = $('#accountDialog');
 const status = $('#accountStatus'), nameDialog = $('#nameDialog'), nameInput = $('#nameInput'), nameError = $('#nameError');
 const deleteDialog = $('#deleteDialog');
 const OFFLINE = 'The server could not be reached. Try again later.';
 
-const PROMISE = 'Only an account number is taken from Google, never your name or email address.';
 const TEXTS = {
-  out: `Sign in with Google to compare daily times and carry your games between computers. ${PROMISE} `
-    + 'If you have signed in before, the scores and statistics from your account replace the ones on this computer.',
+  out: 'Compare your daily times with other players, and carry your games between computers.',
   expired: 'You have been signed out because it has been a while. Sign in again to keep syncing. Your games are still here.',
 };
 
@@ -47,10 +82,24 @@ async function show() {
     opener.setAttribute('aria-haspopup', 'dialog');
     actions.lastElementChild.setAttribute('aria-haspopup', 'dialog');
   } else {
-    actions.firstElementChild.setAttribute('aria-describedby', 'accountText');
+    actions.firstElementChild.setAttribute('aria-describedby', 'accountText accountNote');
   }
   for (const b of actions.children) b.setAttribute('aria-disabled', String(busy));
-  $('#account').hidden = false;
+  $('#accountNote').hidden = signedIn || !!account.expired;
+  $('#accountTitle').textContent = signedIn ? 'Your account' : 'Sign in';
+  $('#accountClose').textContent = signedIn ? 'Close' : 'Keep playing as a guest';
+  const topButton = $('.account-btn');
+  topButton.textContent = signedIn ? account.nickname || 'Your account' : 'Sign in';
+  topButton.classList.toggle('primary', !signedIn);
+  if (account.nickname && signedIn) topButton.setAttribute('aria-label', `Your account, ${account.nickname}`);
+  else topButton.removeAttribute('aria-label');
+  // Only on the home page, and only on the Daily puzzles page.
+  const guest = $('#guest'), boardHint = $('#boardHint');
+  if (guest) {
+    guest.hidden = signedIn;
+    guest.textContent = account.expired ? 'Signed out. Syncing has stopped.' : 'Playing as a guest';
+  }
+  if (boardHint) boardHint.hidden = signedIn;
 }
 
 const FAILED = {
@@ -71,6 +120,14 @@ async function run(command, message, done) {
   busy = false;
   await show();
 }
+
+for (const b of document.querySelectorAll('[data-open-account]')) {
+  b.addEventListener('click', () => {
+    if (!busy) status.textContent = '';
+    accountDialog.showModal();
+  });
+}
+enableLightDismiss(accountDialog);
 
 $('#accountActions').addEventListener('click', (e) => {
   if (busy) return;

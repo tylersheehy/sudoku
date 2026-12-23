@@ -82,8 +82,9 @@ try {
   await page.locator('.tile').first().waitFor();
   await shoot('5-statistics');
 
-  await go('daily/daily.html');
-  await page.getByRole('button', { name: 'Sign in with Google' }).scrollIntoViewIfNeeded();
+  await go('home/home.html');
+  await page.locator('.account-btn').click();
+  await page.getByRole('button', { name: 'Sign in with Google' }).waitFor();
   await shoot('6-sign-in');
 
   // Only this page sees the invented account. Never sign the worker in or ask it for a leaderboard.
