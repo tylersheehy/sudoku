@@ -1,0 +1,8 @@
+# C++ checks for likely mistakes, not style. Left out: rules about bit operations and number sizes, which
+# the engine uses on purpose for its candidate masks.
+Checks: >
+  -*,bugprone-*,performance-*,clang-analyzer-*,
+  -bugprone-easily-swappable-parameters,-bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-narrowing-conversions,-bugprone-signed-bitwise,-performance-enum-size
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(engine|server)/.*'

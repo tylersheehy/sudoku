@@ -1,9 +1,14 @@
 # Sudoku for Fun
 
+[![CI](https://github.com/tylersheehy/sudoku/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tylersheehy/sudoku/actions/workflows/ci.yml)
+
 A Chrome extension for playing Sudoku and learning solving techniques.
 
 - How to run it on your computer: [RUNNING_LOCALLY.md](RUNNING_LOCALLY.md)
 - Chrome Web Store listing details: [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md)
+- What changed in each version: [CHANGELOG.md](CHANGELOG.md)
+- Unfinished projects and their status: [docs/projects/](docs/projects/README.md)
+- Rules for anyone, or any AI tool, editing the code: [AGENTS.md](AGENTS.md)
 
 ## What's in each folder
 
@@ -48,17 +53,48 @@ sudoku/
 │   ├── dialogs.js         pop-up menu helper (closing when you click outside)
 │   ├── solver-basics.js       solver part 1: the grid and the search
 │   ├── solver-techniques.js   solver part 2: rating puzzles by technique
-│   └── puzzle-maker.js        solver part 3: difficulty levels and new puzzles
+│   ├── puzzle-maker.js        solver part 3: difficulty levels and new puzzles
+│   └── wasm/                  the new C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
+│
+├── engine/            The new Sudoku engine, in C++. It will replace the three solver files above.
+│   ├── sudoku.hpp             a summary of everything the engine can do
+│   ├── prng.hpp               the random numbers, so the same seed always makes the same puzzle
+│   ├── sudoku.cpp             the grid and the search
+│   ├── techniques.cpp         rating puzzles: singles and locked candidates
+│   ├── advanced-techniques.cpp    rating puzzles: pairs, triples, X-Wing and harder
+│   ├── puzzle-maker.cpp       new puzzles and daily puzzles
+│   ├── game-state.cpp         the rules: entering digits, undo, hints, score
+│   ├── state-format.cpp       saved games
+│   └── api.cpp                the functions the extension calls
+├── CMakeLists.txt     Instructions for compiling the engine
+│
+├── tests/             Automatic checks (not part of the extension)
+│   ├── fixtures/              recorded answers from the original solver, which the engine must match
+│   ├── engine/                checks for the C++ engine
+│   ├── extension/             checks for the compiled engine
+│   └── browser/               plays the extension in a real Chrome, with screenshots and video
 │
 ├── background/        Runs behind the scenes
 │   └── background.js      opens the home page when you click the toolbar icon
 │
 ├── icons/             The extension's icon in 4 sizes
+├── package.json       The code-checking tools CI uses (nothing here ships)
 ├── tools/
-│   └── package.ps1        builds the zip to upload to the Chrome Web Store
+│   ├── checks/            the project's own checks: file length, broken links, test coverage
+│   ├── package.ps1        builds the zip to upload to the Chrome Web Store
+│   ├── build-wasm.ps1     compiles the engine for Chrome
+│   ├── emsdk-version.txt  which version of the compiler to use
+│   ├── export-fixtures.mjs    records the original solver's answers
+│   └── fixtures/          the parts of export-fixtures.mjs
 │
+├── docs/
+│   ├── projects/          one status file per unfinished project
+│   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
+├── CHANGELOG.md       What changed in each version
+├── AGENTS.md          Rules for AI tools and people editing the code
+├── CLAUDE.md          Points Claude Code to AGENTS.md
 ├── privacy.md         Privacy policy (published at tylersheehy.github.io/sudoku/privacy)
-└── .github/workflows/ Automatic publishing to the Chrome Web Store
+└── .github/workflows/ Automatic tests (ci.yml), security checks, and publishing to the Chrome Web Store
 ```
 
 Every code file is kept under 400 lines so each one stays easy to read.

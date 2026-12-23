@@ -1,6 +1,7 @@
 # Publishes the extension to the Chrome Web Store.
 #
-# Runs only when you push a version tag (e.g. v1.0.1) or start it by hand from the Actions tab.
+# Runs only when you push a version tag (e.g. v1.0.1) or start it by hand from the Actions tab,
+# and stops unless the commit is already on main. Branches are never published.
 # It never runs on pull requests, so code from forks can't reach the secrets.
 #
 # Setup (one time) - see RUNNING_LOCALLY.md "Automatic publishing":
@@ -24,12 +25,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  on-main:
+    name: Commit is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # needed to compare with main
+      - name: Refuse anything that isn't on main
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "::error::Started from branch $GITHUB_REF_NAME. Only main can be published."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Commit $GITHUB_SHA isn't on main. Merge it first, then tag main."
+            exit 1
+          fi
+
+  test:
+    needs: on-main
+    uses: ./.github/workflows/ci.yml
+
   publish:
+    needs: [on-main, test]
     runs-on: ubuntu-latest
     environment: chrome-web-store
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -86,7 +112,7 @@ jobs:
           echo "$res" | jq '{uploadState, crxVersion}'
           state=$(jq -r '.uploadState // empty' <<<"$res")
           # Large uploads are processed asynchronously; poll until done.
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$state" = "UPLOAD_IN_PROGRESS" ] || break
             sleep 10
             state=$(curl -sS --fail-with-body "$base/v2/$name:fetchStatus" -H "Authorization: Bearer $TOKEN" \

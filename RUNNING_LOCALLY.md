@@ -1,6 +1,6 @@
 # Running Sudoku locally
 
-This project is a Chrome extension (Manifest V3). There is no build step and nothing to install: you load the folder straight into Chrome.
+This project is a Chrome extension (Manifest V3). There is nothing to install or build to run it: you load the folder straight into Chrome. Only changes to the C++ engine need extra tools (see "Changing the engine").
 
 ## Load the extension
 
@@ -37,6 +37,38 @@ After changing any file, go to `chrome://extensions` and click the **reload** (c
 
 The pages are plain HTML, so you can also open `game/game.html` directly in a browser. The toolbar button, the keyboard shortcut and anything using `chrome.*` APIs will not work this way, but the game itself should.
 
+## Changing the engine
+
+The Sudoku engine in `engine/` is C++. You need CMake, Ninja, a C++20 compiler, Node 24, and the Emscripten version in `tools/emsdk-version.txt`.
+
+```
+cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+cmake --build build/native --parallel
+ctest --test-dir build/native --output-on-failure --parallel 8
+
+powershell -ExecutionPolicy Bypass -File tools/build-wasm.ps1 -Emsdk C:\path\to\emsdk
+node --test "tests/extension/*.test.mjs"
+node tools/export-fixtures.mjs --check
+```
+
+Check the code before pushing (run `npm ci` once first):
+
+```
+npm run lint
+clang-format -i engine/*.cpp engine/*.hpp tests/engine/*.cpp
+```
+
+Play the extension automatically in a real browser (run `npx playwright install chromium` once first), then open the report with its screenshots and videos:
+
+```
+npm run test:browser
+npx playwright show-report build/browser-report
+```
+
+On GitHub the same report is attached to every CI run as `browser-report`.
+
+GitHub runs the same checks on every push, plus clang-tidy, memory checks, test coverage and a test package. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
+
 ## Packaging for the Chrome Web Store
 
 ```
@@ -59,19 +91,22 @@ Requires Chrome 116 or later.
    - `CWS_SERVICE_ACCOUNT_JSON`: paste the entire JSON key file contents
    - `CWS_PUBLISHER_ID`
    - `CWS_EXTENSION_ID`
-4. Delete the downloaded JSON key file from your computer.
+4. In the same environment, set **Deployment branches and tags** to **Selected branches and tags**, and add the branch `main` and the tag `v*`. This keeps the secrets away from other branches.
+5. Delete the downloaded JSON key file from your computer.
 
 ### Releasing a new version
 
-1. Bump `version` in `manifest.json` (e.g. `1.0.1`), commit and push to `main`.
-2. Tag and push the tag:
+1. On a branch, bump `version` in `manifest.json` (e.g. `1.0.1`). Open a pull request to `main` and merge it once **CI passed** is green. GitHub doesn't accept pushes straight to `main`.
+2. Tag the merged commit and push the tag:
    ```
+   git switch main
+   git pull
    git tag v1.0.1
    git push origin v1.0.1
    ```
 3. On GitHub, open **Actions → Publish to Chrome Web Store**, review and click **Approve**.
 
-The job fails without uploading if the tag doesn't match the manifest version. Don't release while a previous version is still in review.
+Only commits on `main` can be published: a tag on an unmerged branch, or a run started from another branch, stops before anything is uploaded. The job also fails without uploading if the tag doesn't match the manifest version. Don't release while a previous version is still in review.
 
 **If a key is ever exposed:** delete it in Google Cloud (service account → Keys) immediately, create a new one and update the secret. Removing it from git history is not enough.
 

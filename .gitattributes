@@ -1,0 +1,11 @@
+* text=auto
+# These are compared byte for byte, or checked for layout, so they keep the same line endings everywhere.
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.mjs text eol=lf
+*.yml text eol=lf
+.clang-* text eol=lf
+tests/fixtures/*.txt text eol=lf
+shared/wasm/sudoku.js text eol=lf
+*.wasm binary
+*.png binary

@@ -55,7 +55,7 @@ const PRACTICE_BUDGET_MS = { 'xy-wing': 15000, 'swordfish': 15000, 'forcing': 15
 async function generatePractice(type, budgetMs) {
   const diff = Object.keys(DIFFS).find((k) => DIFFS[k].level === TYPE_LEVEL[type]);
   const t0 = Date.now();
-  let last = null;
+  let last;
   for (;;) {
     const a = attempt(diff);
     last = a;
