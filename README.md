@@ -17,15 +17,20 @@ sudoku/
 ├── manifest.json      The extension's ID card. Chrome reads this first. Must stay here.
 │
 ├── home/              The home page (opens when you click the extension's icon)
-│   ├── home.html          the page itself: new game, continue, daily puzzles, lessons, statistics, top 5 scores
+│   ├── home.html          the page itself: new game, continue, ranked, daily puzzle, lessons, statistics, top 5 scores
 │   ├── home.css           how it looks (newspaper front page)
 │   └── home.js            the new game menu, saved game, lesson progress and scores
 │
-├── daily/             The Daily puzzles page (opened from the home page)
+├── ranked/            The Ranked page (opened from the home page)
+│   ├── ranked.html        the page itself: your rank, the main leaderboard, your latest games and how ranks work
+│   ├── ranked.css         how it looks
+│   └── ranked.js          shows your rank and the leaderboard
+│
+├── daily/             The Daily puzzle page (opened from the home page)
 │   ├── daily.html         the page itself
 │   ├── daily.css          how it looks
-│   ├── leaderboard.js     the leaderboard window
-│   └── daily.js           today's puzzle for each level, and how far you've got
+│   ├── leaderboard.js     today's leaderboard
+│   └── daily.js           today's puzzle, how far you've got, and your streak
 │
 ├── stats/             The Statistics page (opened from the home page)
 │   ├── stats.html         the page itself: a summary of all levels, and each level's numbers
@@ -40,6 +45,7 @@ sudoku/
 │   ├── game-rules.js      your moves, new games, saving and opening
 │   ├── game-scores.js     scoring and the high-scores window
 │   ├── game-screen.js     drawing the board and buttons
+│   ├── ranked-game.js     ranked games: starting one, and the result
 │   ├── game-menu.js       the "New game" menu for picking a difficulty
 │   └── game-controls.js   mouse, keyboard, clock, start-up (loads last)
 │
@@ -62,9 +68,11 @@ sudoku/
 │   ├── dialogs.js         pop-up menu helper (closing when you click outside)
 │   ├── levels.js          the names of the difficulty levels and techniques
 │   ├── grid.js            which row, column and box each cell is in
-│   ├── daily-dates.js     which day's puzzles are on
+│   ├── daily-dates.js     which day it is, how hard its puzzle is, and streaks
+│   ├── ranks.js, ranks.css, ranks.svg   the rank badges, from Bronze to Legend
+│   ├── player-rows.js     names on a leaderboard, and reporting one
 │   ├── new-puzzle.js      asks for a new puzzle
-│   ├── account-window.js  the account button at the top of the home and Daily pages, and its windows
+│   ├── account-window.js  the account button at the top of the home, Ranked and Daily pages, and its windows
 │   ├── account-window.css how they look
 │   ├── cloud.js           lets pages ask the background to sync, sign in and so on
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
@@ -82,7 +90,8 @@ sudoku/
 │   ├── google.hpp, google.cpp        asks Google who is signing in
 │   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
 │   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
-│   └── leaderboard.cpp, sync.cpp     rankings, nicknames, reports and cloud saves
+│   ├── ranked.cpp                    ranked games: puzzles, points, ranks and the main leaderboard
+│   └── leaderboard.cpp, sync.cpp     the daily leaderboard, nicknames, reports and cloud saves
 ├── engine/            The Sudoku engine, in C++: makes and rates puzzles, and knows the rules
 │   ├── sudoku.hpp             a summary of everything the engine can do
 │   ├── prng.hpp               the random numbers, so the same seed always makes the same puzzle
@@ -99,7 +108,7 @@ sudoku/
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
-│   ├── server/                server-tests.cpp, http-tests.cpp and restart.py check the server offline;
+│   ├── server/                server-tests.cpp, ranked-tests.cpp, http-tests.cpp and restart.py check the server offline;
 │   │                          deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
@@ -111,6 +120,7 @@ sudoku/
 │   ├── server-address.js  where the server is
 │   ├── cloud.js           decides when to talk to the server (only after signing in)
 │   ├── account.js         signing in and out, and sending requests
+│   ├── ranked.js          starting ranked games and sending their results
 │   ├── cloud-sync.js      keeps games and scores the same on every computer
 │   ├── daily-results.js   finished dailies waiting to go on the leaderboard
 │   └── saved-games.js     reads the parts of a saved game that syncing needs

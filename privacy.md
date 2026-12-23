@@ -10,23 +10,24 @@ You can play Sudoku for Fun without an account. Unless you choose to sign in, ev
 
 ## What is saved on your device
 
-Your games in progress, high scores, play statistics (such as games started and won), completed lessons and choice of theme are saved in the browser's extension storage.
+Your games in progress, high scores, play statistics (such as games started and won), daily streak, completed lessons and choice of theme are saved in the browser's extension storage.
 
 ## If you sign in
 
-Signing in is optional. It adds a leaderboard for daily puzzles and keeps your progress the same on each computer you sign in on. When you sign in, our server stores:
+Signing in is optional. It adds ranked games and leaderboards, and keeps your progress the same on each computer you sign in on. When you sign in, our server stores:
 
 - **An account number from Google**, so we recognize you next time. We do not ask Google for your name, email address or profile picture, and we do not receive them. Your browser sends us a short-lived code from Google, which we check with Google once and do not keep.
 - **The leaderboard name you choose.** Other people can see it.
 - **Your daily puzzle results:** when you started and finished, your time, hints, mistakes and each move you made. Moves are used to check that a result is real. Your name, time and number of hints can appear on the public leaderboard.
-- **Your saved games, high scores, play statistics and completed lessons**, so they can follow you to another computer.
+- **Your ranked games:** each game's level, when you started and finished, your time, mistakes and result, and your points, wins, losses and winning streak. Your moves are sent to check the result, then not kept. Your name, points, rank and number of wins can appear on the public leaderboard.
+- **Your saved games, high scores, play statistics, daily streak and completed lessons**, so they can follow you to another computer.
 - **Names you report**, and that you reported them.
 
 Our server also uses your internet address (IP address) for a short time to limit how many requests one connection can make. It is held in memory and not saved in our database. We do not keep a log of visits. If something goes wrong, an address can appear in a small technical error log on the server, which is overwritten as it fills up.
 
 ## How it is used and shared
 
-This information is used only to run the leaderboard and keep your progress in step. It is not sold, used for advertising or used to track you. There are no analytics or ads. The extension does not read or change the websites you visit.
+This information is used only to run ranked games and the leaderboards, and to keep your progress in step. It is not sold, used for advertising or used to track you. There are no analytics or ads. The extension does not read or change the websites you visit.
 
 - **Google** handles the sign-in, under its own privacy policy.
 - **Oracle Cloud** provides the computer our server runs on, in the United States. The information is stored there.

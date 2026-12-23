@@ -9,16 +9,21 @@ Add a line under **Unreleased** with every change. When a version is released, r
 Planned as 1.2.0. The public server is running, and syncing works with a real Google account.
 
 ### For players
-- Optional sign-in with Google, from a button at the top of the home page and the Daily puzzles page. Everyone starts as a guest. Playing without it works as before, and nothing is sent anywhere until you sign in.
-- A leaderboard for each daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
+- Ranked games. Press "Play ranked", and the game picks a puzzle to match your rank. Win points to climb from Bronze to Legend, with three divisions in each rank. Speed, no mistakes and winning in a row earn more. There are no hints, and three mistakes is a loss. Your first five games count double and can't lose you points. Needs signing in.
+- A main leaderboard, ordered by rank points.
+- One daily puzzle instead of six. It is the same for everyone and gets harder from Monday to Sunday. It has its own leaderboard, right on the page, and counts how many days in a row you've solved it.
+- Optional sign-in with Google, from a button at the top of the home, Ranked and Daily puzzle pages. Everyone starts as a guest. Playing without it works as before, and nothing is sent anywhere until you sign in.
+- A leaderboard for the daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
 - Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
 - You can sign out, or delete your account and everything stored with it.
-- The Daily puzzles page works better with a keyboard, a screen reader and narrow windows. The Report links are easier to read.
+- The Daily puzzle page works better with a keyboard, a screen reader and narrow windows. The Report links are easier to read.
 - Leaderboard names that disguise blocked words with digits or spaces are refused. Innocent names such as "BadmintonFan" are allowed.
 - New privacy policy, covering what is stored if you sign in.
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
+- The server hands out each ranked puzzle, times it, replays the moves and works out the points itself, so a changed extension can't claim a score.
+- A test upgrades a database from before ranked games and checks that nothing in it changes.
 - The server container now uses the same compiler family as the engine tests to avoid a build failure.
 - The server can now check a real Google sign-in. It only accepts sign-ins made for this game, and never receives a name or email address. Signing in, the leaderboard and deleting the account worked with a real Google account on 2026-12-23.
 - Publishing now stops if the server has no public address, or if the privacy policy still says nothing is sent.

@@ -18,12 +18,13 @@ Play Sudoku in a full browser tab, and learn the solving techniques behind harde
 
 Features:
 Six difficulty levels, from Easy to Insane
-Daily puzzles: a new one every day for each level, the same for everyone
-Optional sign-in with Google for daily leaderboards, and to keep your games, scores and lessons the same on each computer
+Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank (needs signing in)
+A daily puzzle, the same for everyone, that gets harder through the week, with its own leaderboard
+Optional sign-in with Google for ranked games and leaderboards, and to keep your games, scores and lessons the same on each computer
 Notes (pencil marks) for tracking candidates
-Up to three hints per puzzle, which can name the technique behind the next step
+Up to three hints per puzzle (none in ranked games), which can name the technique behind the next step
 Unlimited undo
-Pause, with the clock stopping automatically when you switch tabs (daily puzzles keep the clock running)
+Pause, with the clock stopping automatically when you switch tabs (ranked games and the daily puzzle keep the clock running)
 Scoring with a difficulty multiplier and a high-score list
 Full keyboard play: arrow keys, digits, and single-key shortcuts for every tool
 12 interactive lessons that teach solving techniques with worked examples, "try it yourself" exercises and matching practice puzzles
@@ -41,7 +42,7 @@ How to use:
 3. Open "Learn techniques" to work through the lessons.
 
 Privacy:
-You can play without an account, and offline. Unless you choose to sign in, your games, scores, statistics and lesson progress stay on your device. If you sign in, our server stores an account number from Google, the leaderboard name you choose, your daily results and your saved progress. It never receives your Google name or email address. You can delete your account at any time.
+You can play without an account, and offline. Unless you choose to sign in, your games, scores, statistics and lesson progress stay on your device. If you sign in, our server stores an account number from Google, the leaderboard name you choose, your ranked and daily results, and your saved progress. It never receives your Google name or email address. You can delete your account at any time.
 
 Support:
 Report issues at https://github.com/tylersheehy/sudoku/issues
@@ -77,8 +78,8 @@ Made by `npm run screenshots`, which plays the extension with sample scores and 
 | Permission | Type | Justification |
 |------------|------|---------------|
 | storage | permissions | Saves the player's games, scores, statistics, completed lessons and theme, so a puzzle can be resumed later. |
-| identity | permissions | Lets a player choose to sign in with Google, for the daily leaderboard and to keep progress the same on several computers. Used only after clicking "Sign in with Google". Asks for the `openid` scope only, not a name or email address. |
-| alarms | permissions | Sends saved progress and finished daily puzzles again later if the first try fails, for example while offline. Used only when signed in. |
+| identity | permissions | Lets a player choose to sign in with Google, for ranked games and leaderboards, and to keep progress the same on several computers. Used only after clicking "Sign in with Google". Asks for the `openid` scope only, not a name or email address. |
+| alarms | permissions | Sends saved progress and finished ranked and daily puzzles again later if the first try fails, for example while offline. Used only when signed in. |
 
 No host permissions are requested. The extension has no content scripts and does not read or change any website.
 
@@ -99,7 +100,7 @@ Without signing in, everything is stored with `chrome.storage.local` on the devi
 | Personal communications | No | No | | No |
 | Location | Yes | Yes | IP address only, held in memory for a short time to limit requests. The form counts it as location | No |
 | Web history | No | No | | No |
-| User activity | Yes | Yes | Moves and times in daily puzzles, saved games, scores, statistics and lessons, for the leaderboard and sync | Not sold or shared. Daily times and hints are public |
+| User activity | Yes | Yes | Moves and times in ranked games and daily puzzles, saved games, scores, statistics and lessons, for the leaderboard and sync | Not sold or shared. Rank points, wins, and daily times and hints are public |
 | Website content | No | No | | No |
 
 ### Data Use Certification
@@ -136,7 +137,7 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.0 | not yet | Optional Google sign-in, daily leaderboards, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Waiting for a sync test with a real account on the public server |
+| 1.2.0 | not yet | Optional Google sign-in, ranked games with a leaderboard, one daily puzzle with its own leaderboard and streak, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Waiting for the ranked games (docs/projects/ranked.md) |
 | 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Skipped: included in 1.2.0 |
 | 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Skipped: included in 1.1.0 |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |

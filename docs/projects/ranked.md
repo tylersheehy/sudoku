@@ -44,7 +44,7 @@ Server code for ranked games.
 
 ## Next
 
-Extension pages, tests, then the privacy policy wording (needs the owner's approval, because merging publishes it), then update the server before releasing the extension.
+Extension pages and tests, then merge, then update the server before releasing the extension. The owner approved the new privacy policy wording on 2026-12-23; it is in `privacy.md` and goes live when merged.
 
 ## Privacy: new information
 
