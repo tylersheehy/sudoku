@@ -17,6 +17,13 @@ export function pages() {
     }));
 }
 
+// The scripts of the background worker, which loads the others with importScripts().
+export function backgroundScripts() {
+  const main = 'background/background.js';
+  const list = /importScripts\(([^)]*)\)/.exec(fs.readFileSync(path.join(root, main), 'utf8'))?.[1] || '';
+  return [...[...list.matchAll(/'([^']+)'/g)].map((m) => path.posix.join('background', m[1])), main];
+}
+
 const names = (p) => {
   if (!p) return [];
   if (p.type === 'Identifier') return [p.name];

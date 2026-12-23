@@ -6,7 +6,17 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Nothing yet.
+Planned as 1.2.0. It can't be released until there is a public server and an updated privacy policy.
+
+### For players
+- Optional sign-in with Google on the Daily puzzles page. Playing without it works as before, and nothing is sent anywhere until you sign in.
+- A leaderboard for each daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
+- Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.
+- You can sign out, or delete your account and everything stored with it.
+
+### Behind the scenes
+- All contact with the server is in `background/`. Pages save as they always have.
+- Browser tests with two computers sharing one account and a stand-in server.
 
 ## 1.1.0 (ready, not released yet)
 

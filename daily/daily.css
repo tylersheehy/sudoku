@@ -22,3 +22,31 @@
 .daily .btn { grid-column: 2; grid-row: 1 / span 2; min-width: 104px; text-align: center; text-decoration: none; }
 .daily .unfinished { grid-column: 1 / -1; }
 .daily .unfinished a { color: var(--accent); font-weight: 600; }
+.daily .note { grid-column: 1 / -1; }
+.daily .board-btn { grid-column: 1; justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; }
+
+/* Signing in */
+.account { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.account h2 { font: 700 20px/1.2 var(--font-print); }
+.account p { margin: 0; max-width: 62ch; color: var(--muted); }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account .account-status { min-height: 1.4em; color: var(--ink); }
+
+/* The windows for the name, deleting the account and the leaderboard. The rest of their look is .menu in theme.css. */
+.menu.wide { width: min(100% - 32px, 440px); }
+.menu h1 { margin: 0; font: 700 22px/1.2 var(--font-print); text-align: center; }
+.menu.wide p { margin: 0; color: var(--muted); }
+.menu label { margin-bottom: -6px; font-weight: 600; }
+.menu input { padding: 12px; border: 1px solid var(--muted); border-radius: 10px; background: var(--cell); color: var(--ink); font: inherit; font-size: 1rem; }
+.menu input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.menu input[aria-invalid="true"] { border-color: var(--bad); }
+.menu.wide .problem { min-height: 1.4em; color: var(--bad); }
+.board-scroll { overflow: auto; max-height: min(440px, 60vh); }
+.board-scroll:focus-visible { outline: 2px solid var(--accent); }
+.board-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.board-scroll th, .board-scroll td { padding: 8px 6px; text-align: start; }
+.board-scroll thead th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
+.board-scroll tbody th { font-weight: 600; overflow-wrap: anywhere; }
+.board-scroll tbody tr { border-top: 1px solid var(--line); }
+.board-scroll .mine { background: var(--accent-soft); }
+.board-scroll button { padding: 4px; border: 0; background: none; font-size: 12px; color: var(--muted); text-decoration: underline; }

@@ -24,6 +24,8 @@ sudoku/
 ├── daily/             The Daily puzzles page (opened from the home page)
 │   ├── daily.html         the page itself
 │   ├── daily.css          how it looks
+│   ├── account.js         signing in, the leaderboard name, and deleting the account
+│   ├── leaderboard.js     the leaderboard window
 │   └── daily.js           today's puzzle for each level, and how far you've got
 │
 ├── stats/             The Statistics page (opened from the home page)
@@ -63,6 +65,7 @@ sudoku/
 │   ├── grid.js            which row, column and box each cell is in
 │   ├── daily-dates.js     which day's puzzles are on
 │   ├── new-puzzle.js      asks for a new puzzle
+│   ├── cloud.js           lets pages ask the background to sync, sign in and so on
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
 │   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
 │
@@ -86,7 +89,13 @@ sudoku/
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video
 │
 ├── background/        Runs behind the scenes
-│   └── background.js      opens the home page when you click the toolbar icon
+│   ├── background.js      opens the home page when you click the toolbar icon, and loads the files below
+│   ├── server-address.js  where the server is
+│   ├── cloud.js           decides when to talk to the server (only after signing in)
+│   ├── account.js         signing in and out, and sending requests
+│   ├── cloud-sync.js      keeps games and scores the same on every computer
+│   ├── daily-results.js   finished dailies waiting to go on the leaderboard
+│   └── saved-games.js     reads the parts of a saved game that syncing needs
 │
 ├── icons/             The extension's icon in 4 sizes
 ├── package.json       The code-checking tools CI uses (nothing here ships)

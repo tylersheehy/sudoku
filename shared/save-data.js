@@ -9,6 +9,12 @@ const SAVE_KEYS = {
   scores: 'pencilmark.scores.v1', // top 50 scores
   stats: 'pencilmark.stats.v1',   // puzzles solved, best score and fastest time per level
   lessons: 'sudoku.learn.v1',     // which lessons are done
+  // Only used after signing in (see background/):
+  account: 'sudoku.account.v1',   // who is signed in
+  sync: 'sudoku.sync.v1',         // what has been synced
+  results: 'sudoku.results.v1',   // finished dailies for the leaderboard (kept before signing in too, but not sent)
+  retry: 'sudoku.retry.v1',       // minutes until the next try after the server couldn't be reached
+  beforeSignIn: 'sudoku.before-sign-in.v1', // this computer's scores from before an account's replaced them
 };
 
 async function storeGet(key) {
