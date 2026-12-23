@@ -1,0 +1,77 @@
+# Runs every check on each push and pull request, and before publishing (publish.yml calls this file).
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Engine (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: release, type: Release, sanitize: 'OFF' }
+          - { name: memory and undefined-behaviour checks, type: RelWithDebInfo, sanitize: 'ON' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - run: cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build/native --parallel
+      - run: ctest --test-dir build/native --output-on-failure --parallel 4 --timeout 900
+
+  fixtures:
+    name: Fixtures match the original JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node tools/export-fixtures.mjs --check
+
+  wasm:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Install Emscripten
+        run: |
+          version=$(tr -d '[:space:]' < tools/emsdk-version.txt)
+          git clone --depth 1 --branch "$version" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$version"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$version"
+          sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Build
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/wasm --parallel
+      # Download this and put it in shared/wasm/ if the comparison below fails after an engine change.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: |
+            build/wasm/sudoku.js
+            build/wasm/sudoku.wasm
+      - name: Test the committed files
+        run: node --test "tests/extension/*.test.mjs"
+      - name: Committed files match the source
+        run: |
+          for f in sudoku.js sudoku.wasm; do
+            cmp "build/wasm/$f" "shared/wasm/$f" || { echo "::error::shared/wasm/$f is out of date. Copy it from this run's wasm artifact."; exit 1; }
+          done

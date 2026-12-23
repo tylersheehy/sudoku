@@ -1,4 +1,5 @@
 dist/
+build/
 
 # Credentials: never commit these. Store them as GitHub Actions secrets instead.
 *service-account*.json

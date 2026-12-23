@@ -11,9 +11,14 @@ Read and follow these every time you edit code in this project.
 - `manifest.json` stays in the project root (Chrome requires it). Everything else lives in a folder named for what it is:
   - `home/`: the home page (what the toolbar icon opens). `game/`: the game page. `learn/`: the lessons page. `stats/`: the statistics page.
   - `shared/`: code and styles used by more than one page. Saved-data names live in `SAVE_KEYS` in `shared/save-data.js`.
+  - `engine/`: the C++ Sudoku engine. `tests/`: automatic checks. Neither ships in the extension; `shared/wasm/` holds the compiled engine.
   - `background/`: the service worker. `icons/`: icon images. `tools/`: scripts such as packaging.
 - Use plain, descriptive file names (`save-data.js`, not `utils.js`).
 - Pages load plain `<script>` files in order and share top-level names, with no build step. When splitting a file, keep the load order in the HTML correct and avoid duplicate top-level names across files.
+
+## Engine rules
+- The order in which `engine/` looks for patterns and draws random numbers decides every daily puzzle. Never change it without raising `kGeneratorVersion` and keeping the old behaviour for earlier days.
+- After any engine change, rebuild `shared/wasm/` and run the tests (commands in `RUNNING_LOCALLY.md`). `tests/fixtures/` is generated, so it may exceed 400 lines; don't edit it by hand.
 
 ## Chrome extension rules (Manifest V3)
 - No inline scripts or inline event handlers in HTML: Chrome's extension security policy blocks them. Use separate `.js` files.

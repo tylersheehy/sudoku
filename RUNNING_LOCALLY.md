@@ -1,6 +1,6 @@
 # Running Sudoku locally
 
-This project is a Chrome extension (Manifest V3). There is no build step and nothing to install: you load the folder straight into Chrome.
+This project is a Chrome extension (Manifest V3). There is nothing to install or build to run it: you load the folder straight into Chrome. Only changes to the C++ engine need extra tools (see "Changing the engine").
 
 ## Load the extension
 
@@ -36,6 +36,22 @@ After changing any file, go to `chrome://extensions` and click the **reload** (c
 ## Quick preview without Chrome's extension loader (optional)
 
 The pages are plain HTML, so you can also open `game/game.html` directly in a browser. The toolbar button, the keyboard shortcut and anything using `chrome.*` APIs will not work this way, but the game itself should.
+
+## Changing the engine
+
+The Sudoku engine in `engine/` is C++. You need CMake, Ninja, a C++20 compiler, Node 24, and the Emscripten version in `tools/emsdk-version.txt`.
+
+```
+cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+cmake --build build/native --parallel
+ctest --test-dir build/native --output-on-failure --parallel 8
+
+powershell -ExecutionPolicy Bypass -File tools/build-wasm.ps1 -Emsdk C:\path\to\emsdk
+node --test "tests/extension/*.test.mjs"
+node tools/export-fixtures.mjs --check
+```
+
+GitHub runs the same checks on every push. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
 
 ## Packaging for the Chrome Web Store
 
