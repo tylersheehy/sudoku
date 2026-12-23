@@ -52,9 +52,7 @@ Session authorize(Database& db, const Config& c, const std::string& bearer, Numb
   authenticated(row.next() && row.num() == s.epoch);
   return s;
 }
-Login login(Database& db, const Config& c, const std::string& input, Number now) {
-  require(c.verifier != nullptr, 503, "Google sign-in unavailable");
-  auto identity = c.verifier->verify(input);
+Login login(Database& db, const Config& c, const std::optional<Identity>& identity, Number now) {
   if (!identity) throw Error{401, "invalid token"};
   const auto& id = identity.value();
   authenticated(!id.subject.empty() && !c.audience.empty() && id.audience == c.audience && id.expires > now);

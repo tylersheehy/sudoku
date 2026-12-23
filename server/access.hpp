@@ -29,7 +29,7 @@ struct Login {
   Session session;
   std::string nickname;
 };
-Login login(Database& db, const Config& config, const std::string& input, Number now);
+Login login(Database& db, const Config& config, const std::optional<Identity>& identity, Number now);
 class Limits {
   std::map<std::string, std::deque<Number>> requests;
   Number cleanup = 0;

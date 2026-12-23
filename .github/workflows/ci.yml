@@ -201,6 +201,16 @@ jobs:
         run: |
           docker build -f server/Dockerfile -t sudoku-server:ci .
           python3 tests/server/restart.py --image sudoku-server:ci
+      # Google refuses the made-up token (401). A 503 would mean the container can't reach Google securely.
+      - name: Check that the container can ask Google about a sign-in
+        run: |
+          SUDOKU_KEY=$(openssl rand -hex 32) docker run -d --name google -p 127.0.0.1:8099:8080 \
+            -e SUDOKU_KEY -e SUDOKU_KEY_ID=ci -e SUDOKU_GOOGLE_CLIENT=ci sudoku-server:ci
+          status=$(curl -s --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -w '%{http_code}' \
+            -d '{"token":"made-up-token"}' http://127.0.0.1:8099/v1/auth/google)
+          docker rm -f google
+          echo "The server answered $status"
+          test "$status" = 401
 
   passed:
     name: CI passed

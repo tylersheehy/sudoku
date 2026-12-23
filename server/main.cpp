@@ -2,6 +2,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <optional>
+#include "google.hpp"
 #include "http.hpp"
 namespace {
 std::string env(const char* name) {
@@ -74,6 +76,10 @@ int main(int argc, char** argv) {
       using namespace std::chrono;
       return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
     };
+    // Without a client ID, players can't sign in, but everything else works.
+    std::optional<Google> google;
+    config.audience = env("SUDOKU_GOOGLE_CLIENT");
+    if (!config.audience.empty()) config.verifier = &google.emplace(config.audience, config.clock);
     auto port_text = env("SUDOKU_PORT");
     auto port = port_text.empty() ? 8080 : decimal(port_text);
     require(port >= 1 && port <= 65535);

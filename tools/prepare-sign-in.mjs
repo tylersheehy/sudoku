@@ -1,14 +1,17 @@
-// Build outside the shipped extension. Only inspect the requested item's public manifest.
+// Makes a copy of the game that can use real Google sign-in with a server on this computer (tools/local-server.py).
+// Google only accepts the store item's ID, so the copy gets the public key of the installed store version.
+// Usage: node tools/prepare-sign-in.mjs           the game, in build/real-sign-in
+//        node tools/prepare-sign-in.mjs --check   the small page that only tests Google, in build/sign-in-check
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const id = process.env.SUDOKU_EXTENSION_ID ?? '';
-const client = process.env.SUDOKU_CLIENT_ID ?? '';
-if (!/^[a-p]{32}$/.test(id) || !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(client)) {
-  throw new Error('Set SUDOKU_EXTENSION_ID and SUDOKU_CLIENT_ID to the public Chrome and OAuth client IDs.');
-}
+const root = fileURLToPath(new URL('..', import.meta.url));
+const game = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+const id = 'gclkflfijgbgdkmilpoljdhbndkanebm'; // public, from the store listing's address
+const client = game.oauth2.client_id;
+const experiment = process.argv.includes('--check');
 
 function publicKey() {
   const profiles = join(process.env.LOCALAPPDATA, 'Google/Chrome/User Data');
@@ -27,7 +30,7 @@ function publicKey() {
   throw new Error('No installed copy with a matching Chrome public key.');
 }
 
-const manifest = {
+const manifest = !experiment ? { ...game, name: game.name + ' | Local server', key: publicKey() } : {
   manifest_version: 3,
   name: 'Sudoku for Fun | Sign-in check',
   description: 'Local developer experiment. Checks two Google responses without saving player data.',
@@ -39,10 +42,15 @@ const manifest = {
   oauth2: { client_id: client, scopes: ['openid'] },
   options_page: 'check.html',
 };
-const out = fileURLToPath(new URL('../build/sign-in-check/', import.meta.url));
+const out = join(root, 'build', experiment ? 'sign-in-check' : 'real-sign-in');
 mkdirSync(out, { recursive: true });
-for (const file of ['check.html', 'check.mjs']) {
-  copyFileSync(new URL('../tests/server/' + file, import.meta.url), join(out, file));
+if (experiment) {
+  for (const file of ['check.html', 'check.mjs']) copyFileSync(join(root, 'tests/server', file), join(out, file));
+} else {
+  for (const part of ['background', 'home', 'game', 'daily', 'learn', 'stats', 'shared', 'icons']) {
+    cpSync(join(root, part), join(out, part), { recursive: true });
+  }
+  writeFileSync(join(out, 'background/server-address.js'), "const SERVER = 'http://127.0.0.1:8080';\n");
 }
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
 console.log('Verified the installed public key. Load in a separate Chrome profile only:', out);

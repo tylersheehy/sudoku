@@ -108,8 +108,14 @@ struct Service {
     }
     if (path == "/v1/auth/google") {
       require(config.verifier != nullptr, 503, "Google sign-in unavailable");
+      auto google_token = parse(input).at("token").get<std::string>();
+      // Google can take seconds to answer. Don't keep other players waiting meanwhile.
+      guard.unlock();
+      auto identity = config.verifier->verify(google_token);
+      guard.lock();
+      now = config.clock();
       Transaction tx(db);
-      auto account = login(db, config, parse(input).at("token").get<std::string>(), now);
+      auto account = login(db, config, identity, now);
       auto s = account.session;
       limits.take("user:" + std::to_string(s.user), path, now);
       auto token = issue(config, s, now);

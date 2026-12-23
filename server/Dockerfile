@@ -11,7 +11,7 @@ RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && \
     cmake --build build --target server --parallel 2
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libssl3 curl && \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 curl && \
     mkdir /data && chown 10001:10001 /data
 COPY --from=build /src/build/server/server /usr/local/bin/server
 USER 10001:10001

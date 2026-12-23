@@ -12,7 +12,10 @@ base.skip(!program, 'SUDOKU_TEST_SERVER is not set');
 const test = base.extend({
   server: async ({}, use, testInfo) => {
     const child = spawn(path.resolve(program), [testInfo.outputPath('online.db'), extensionOrigin], { stdio: ['ignore', 'pipe', 'inherit'] });
-    const [port] = await once(child.stdout, 'data');
+    const [port] = await Promise.race([
+      once(child.stdout, 'data'),
+      once(child, 'exit').then(([code]) => { throw new Error(`The test server stopped (${code}). Can it find its libraries?`); }),
+    ]);
     await use({ address: `http://127.0.0.1:${String(port).trim()}` });
     child.kill();
     if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');

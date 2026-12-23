@@ -10,8 +10,13 @@
 using namespace online;
 namespace {
 struct Fake final : GoogleVerifier {
+  std::promise<void> asked, answer;  // for the token "slow"
   std::optional<Identity> verify(const std::string& token) override {
     if (token == "invalid") return {};
+    if (token == "slow") {
+      asked.set_value();
+      answer.get_future().wait();
+    }
     return Identity{"subject", token == "wrong" ? "other" : "app", token == "expired" ? 0 : INT64_MAX};
   }
 };
@@ -119,6 +124,18 @@ TEST_CASE("Only the configured socket peer may supply a client IP") {
   }
   CHECK_THROWS_AS(Site(false, "*"), Error);
 }
+TEST_CASE("Waiting for Google doesn't hold up other players") {
+  Site site;
+  auto slow = std::async(std::launch::async, [&] { return site.sign("slow")->status; });
+  site.fake.asked.get_future().wait();
+  auto other = site.client();
+  other.set_read_timeout(3);
+  auto health = other.Get("/health");
+  site.fake.answer.set_value();
+  REQUIRE(health);
+  CHECK(health->status == 200);
+  CHECK(slow.get() == 200);
+}
 TEST_CASE("Without verifier sign-in fails closed") {
   Site site(false);
   CHECK(site.sign("valid")->status == 503);
@@ -215,7 +232,7 @@ TEST_CASE_FIXTURE(Site, "Two independent servers race to write revision zero") {
 }
 TEST_CASE("Sliding windows per caller and route") {
   Limits limits;
-  for (auto [path, cap] : std::map<std::string, int>{
+  for (const auto& [path, cap] : std::map<std::string, int>{
            {"/v1/daily/submit", 10}, {"/v1/auth/google", 10}, {"/v1/daily", 120}, {"/v1/sync/game", 60}}) {
     for (int i = 0; i < cap; ++i) limits.take("user:1", path, 0);
     CHECK_THROWS_AS(limits.take("user:1", path, minute - 1), Error);

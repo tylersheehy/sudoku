@@ -1,5 +1,6 @@
 """Build, check and optionally run a private Windows development server."""
 import argparse
+import json
 import os
 from pathlib import Path
 import secrets
@@ -34,8 +35,10 @@ def main():
 
     # Local only. Never inherit a deployment database, signing key or public bind setting.
     env.update(SUDOKU_DB=str(root / "build/local-server.db"), SUDOKU_PORT=str(args.port),
-               SUDOKU_KEY_ID="local", SUDOKU_KEY=secrets.token_hex(32))
-    print(f"Starting http://127.0.0.1:{args.port}/health (Ctrl+C to stop). Google sign-in is disabled.", flush=True)
+               SUDOKU_KEY_ID="local", SUDOKU_KEY=secrets.token_hex(32),
+               SUDOKU_GOOGLE_CLIENT=json.loads((root / "manifest.json").read_text("utf-8"))["oauth2"]["client_id"],
+               SUDOKU_ORIGIN="chrome-extension://gclkflfijgbgdkmilpoljdhbndkanebm")
+    print(f"Starting http://127.0.0.1:{args.port}/health (Ctrl+C to stop).", flush=True)
     run(build / "server/server.exe")
 
 
