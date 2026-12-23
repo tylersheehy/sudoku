@@ -196,7 +196,7 @@ struct Game {
 
 /* ---------- Saved games (state-format.cpp) ---------- */
 inline constexpr size_t kHeaderSize = 52, kMinState = 385, kMaxState = 32768;
-enum class ImportError { kNone, kCorrupt, kVersion };
+enum class ImportError { kOk, kCorrupt, kVersion };
 uint32_t crc32(std::span<const uint8_t> bytes);
 std::vector<uint8_t> write_header(const Game& g, size_t undo_count, uint32_t body_size);
 std::vector<uint8_t> export_game(const Game& g);

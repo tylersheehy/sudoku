@@ -135,7 +135,7 @@ API int32_t export_state(uint8_t* out, uint32_t cap) {
 API int32_t import_state(const uint8_t* in, uint32_t len) {
   if (!in) return kBadArgument;
   switch (import_game({in, len}, current)) {
-    case ImportError::kNone: has_game = true; return 0;
+    case ImportError::kOk: has_game = true; return 0;
     case ImportError::kVersion: return kUnsupported;
     default: return kCorrupt;
   }

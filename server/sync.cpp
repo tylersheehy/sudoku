@@ -28,7 +28,7 @@ Json save(Request& r, const std::string& slot) {
     require(slot == "game" || daily_slot);
     blob = decode(input, sudoku::kMaxState);
     sudoku::Game game;
-    require(sudoku::import_game(blob, game) == sudoku::ImportError::kNone);
+    require(sudoku::import_game(blob, game) == sudoku::ImportError::kOk);
     require(bool(game.flags & sudoku::kDaily) == daily_slot && (!daily_slot || game.difficulty == slot.back() - '0'));
   }
   // The request owns a BEGIN IMMEDIATE transaction through the read and write.

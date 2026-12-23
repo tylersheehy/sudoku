@@ -19,11 +19,15 @@ async function play(page) {
   return (await currentGame(page)).values;
 }
 const values = async (page) => (await currentGame(page)).values;
+// A saved game opens paused, unless its clock hasn't reached one second.
+async function resume(page) {
+  await gameLoaded(page);
+  if ((await currentGame(page)).paused) await page.keyboard.press('p');
+  await gameReady(page);
+}
 async function openGame(c) {
   const page = await c.open('game/game.html');
-  await gameLoaded(page);
-  if (await page.locator('#veil').isVisible()) await page.keyboard.press('p');
-  await gameReady(page);
+  await resume(page);
   return page;
 }
 
@@ -43,8 +47,7 @@ test('a game carries over, and the newest save wins both ways', async ({ compute
   await two.sync();
   await expect.poll(() => values(b)).toEqual(second); // the open page shows it without a reload
 
-  await b.keyboard.press('p'); // it arrives paused
-  await gameReady(b);
+  await resume(b);
   const third = await play(b);
   await two.sync();
   await one.sync();

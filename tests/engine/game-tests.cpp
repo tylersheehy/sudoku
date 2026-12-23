@@ -83,7 +83,7 @@ TEST_CASE("undo is limited to 300 steps, and saves keep the last 100") {
   for (int i = 0; i < 350; i++) REQUIRE(g.apply(Action::kNote, cell, i % 9 + 1, 0));
   CHECK(g.undo.size() == 300);
   Game back;
-  REQUIRE(import_game(export_game(g), back) == ImportError::kNone);
+  REQUIRE(import_game(export_game(g), back) == ImportError::kOk);
   CHECK(back.undo.size() == 100);
   CHECK(back.undo.back().notes == g.undo.back().notes);
   CHECK(back.notes == g.notes);
@@ -143,7 +143,7 @@ static Game played() {
 TEST_CASE("saved games round-trip exactly") {
   const auto bytes = export_game(played());
   Game back;
-  REQUIRE(import_game(bytes, back) == ImportError::kNone);
+  REQUIRE(import_game(bytes, back) == ImportError::kOk);
   CHECK(export_game(back) == bytes);
 }
 
@@ -153,9 +153,9 @@ TEST_CASE("damaged saves are refused and leave the current game alone") {
   Game target = original;
   const auto refused = [&](std::vector<uint8_t> b, bool fix) {
     if (fix) fix_checksum(b);
-    return import_game(b, target) != ImportError::kNone;
+    return import_game(b, target) != ImportError::kOk;
   };
-  for (size_t n = 0; n < good.size(); n++) REQUIRE(import_game(std::span(good).first(n), target) != ImportError::kNone);
+  for (size_t n = 0; n < good.size(); n++) REQUIRE(import_game(std::span(good).first(n), target) != ImportError::kOk);
   for (size_t i = 0; i < good.size(); i++) {
     auto b = good;
     b[i] ^= 1;
@@ -204,7 +204,7 @@ TEST_CASE("random damage never crashes, and whatever is accepted can be saved ag
     if (rng.below(8) == 0) b.resize(rng.below(static_cast<uint32_t>(b.size())) + 4);
     fix_checksum(b);
     Game g;
-    if (import_game(b, g) != ImportError::kNone) continue;
+    if (import_game(b, g) != ImportError::kOk) continue;
     accepted++;
     REQUIRE(export_game(g) == b);
     for (int a = 1; a <= 8; a++) g.apply(static_cast<Action>(a), static_cast<int>(rng.below(81)), 5, rng.next() >> 12);
