@@ -8,10 +8,12 @@ param(
   [string]$Folder = (Join-Path $HOME 'sudoku-backups')
 )
 $ErrorActionPreference = 'Stop'
-$newest = ssh -i $Key "$User@$Address" 'ls -1 /var/backups/sudoku/sudoku-*.db | tail -1'
+# Trusts the server the first time, and refuses if its identity ever changes. Never waits for typed answers.
+$options = '-i', $Key, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=15'
+$newest = ssh @options "$User@$Address" 'ls -1 /var/backups/sudoku/sudoku-*.db | tail -1'
 if ($LASTEXITCODE -ne 0 -or $newest -notmatch '^/var/backups/sudoku/sudoku-[\d-]+\.db$') { throw 'No backup was found on the server.' }
 New-Item -ItemType Directory -Force $Folder | Out-Null
-scp -i $Key "${User}@${Address}:$newest" $Folder
+scp -q @options "${User}@${Address}:$newest" $Folder
 if ($LASTEXITCODE -ne 0) { throw 'The backup could not be downloaded.' }
 $copy = Join-Path $Folder (Split-Path $newest -Leaf)
 # Every SQLite file starts with this text.
