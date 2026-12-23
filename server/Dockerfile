@@ -1,13 +1,14 @@
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates cmake ninja-build clang-16 libstdc++-12-dev libssl-dev
+    ca-certificates cmake ninja-build clang-16 libssl-dev
 WORKDIR /src
 COPY CMakeLists.txt .
 COPY engine/ engine/
 COPY tests/engine/ tests/engine/
 COPY tests/server/ tests/server/
 COPY server/ server/
-RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++-16 && \
+RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_COMPILER=clang-16 -DCMAKE_CXX_COMPILER=clang++-16 && \
     cmake --build build --target server --parallel 2
 
 FROM debian:bookworm-slim
