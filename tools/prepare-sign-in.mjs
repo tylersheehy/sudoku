@@ -50,6 +50,26 @@ if (experiment) {
   for (const part of ['background', 'home', 'game', 'daily', 'learn', 'stats', 'shared', 'icons']) {
     cpSync(join(root, part), join(out, part), { recursive: true });
   }
+  // Only in this copy: a button that solves all but the last cell, slowly enough for the server to accept the result.
+  writeFileSync(join(out, 'game/test-button.js'), `const fill = document.createElement('button');
+fill.textContent = 'Test: fill all but one';
+fill.className = 'btn';
+fill.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9';
+fill.addEventListener('click', async () => {
+  fill.disabled = true;
+  for (;;) {
+    const open = S.solution.flatMap((digit, i) => (S.values[i] === digit ? [] : [i]));
+    if (!active() || open.length < 2) break;
+    fill.textContent = 'Filling, ' + (open.length - 1) + ' to go';
+    act('enter', open[0], S.solution[open[0]]);
+    await new Promise((done) => setTimeout(done, 600));
+  }
+  fill.textContent = 'Now fill in the last one';
+});
+document.body.append(fill);
+`);
+  const page = join(out, 'game/game.html');
+  writeFileSync(page, readFileSync(page, 'utf8').replace('</body>', '<script src="test-button.js"></script>\n</body>'));
   writeFileSync(join(out, 'background/server-address.js'), "const SERVER = 'http://127.0.0.1:8080';\n");
 }
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
