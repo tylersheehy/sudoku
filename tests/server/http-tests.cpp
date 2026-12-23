@@ -22,7 +22,8 @@ struct Site {
   httplib::Server server;
   std::thread worker;
   int port;
-  explicit Site(bool testing = true, const std::string& proxy = {}) {
+  explicit Site(bool testing = true, const std::string& proxy = {}, bool prewarm = false) {
+    config.prepare_tomorrow = prewarm;
     config.trusted_proxy = proxy;
     config.path = "http.db";
     std::filesystem::remove(config.path);
@@ -55,6 +56,44 @@ struct Site {
   }
 };
 }  // namespace
+TEST_CASE("All six prepared dailies stay private until UTC midnight") {
+  Site site(true, {}, true);
+  Database db(site.config.path.c_str());
+  auto complete = [&] {
+    auto q = db.query("SELECT count(*) FROM daily_puzzles WHERE day=20261223 AND difficulty BETWEEN 0 AND 5");
+    return q.next() && q.num() == 6;
+  };
+  auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+  while (!complete() && std::chrono::steady_clock::now() < deadline)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  REQUIRE(complete());
+  CHECK_FALSE(db.query("SELECT 1 FROM daily_sessions").next());
+  auto c = site.client();
+  auto path = "/v1/daily?day=20261223&difficulty=0";
+  auto early = c.Get(path);
+  REQUIRE(early);
+  CHECK(early->status == 400);
+  site.now += day_ms / 2;
+  auto published = c.Get(path);
+  REQUIRE(published);
+  CHECK(published->status == 200);
+  CHECK(Json::parse(published->body).at("clues") == Json(sudoku::generate_daily_puzzle(20261223, 0).clues));
+}
+TEST_CASE_FIXTURE(Site, "Concurrent first requests share a cached puzzle") {
+  auto load = [this] {
+    auto result = client().Get("/v1/daily?day=20261203&difficulty=3");
+    if (!result || result->status != 200) return Json(nullptr);
+    return Json::parse(result->body);
+  };
+  auto one = std::async(std::launch::async, load);
+  auto two = load();
+  REQUIRE(two.contains("clues"));
+  CHECK(one.get() == two);
+  Database db(config.path.c_str());
+  auto count = db.query("SELECT count(*) FROM daily_puzzles WHERE day=20261203 AND difficulty=3");
+  REQUIRE(count.next());
+  CHECK(count.num() == 1);
+}
 TEST_CASE("Only the configured socket peer may supply a client IP") {
   for (const auto& proxy : {"", "192.0.2.1", "127.0.0.1"}) {
     Site site(false, proxy);

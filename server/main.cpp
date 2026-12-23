@@ -54,6 +54,7 @@ int main(int argc, char** argv) {
       Database db(config.path.c_str());
       return moderate(db, argc, argv);
     }
+    config.prepare_tomorrow = true;
     config.trusted_proxy = env("SUDOKU_TRUSTED_PROXY");
     config.origin = env("SUDOKU_ORIGIN");
     require(config.origin.empty() || config.origin.starts_with("chrome-extension://"));

@@ -27,7 +27,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 1. With Tyler's Google account, test whether the openid-only flow returns a stable subject and an audience we can verify against our client ID. If necessary test the ID token and nonce fallback. Only then implement verification.
 2. Evaluate free hosting with durable storage and HTTPS that can be managed from Windows. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
 3. Check the Linux build, OpenSSL path, Docker image and GitHub workflow in CI. Docker is unavailable on this PC. Keep PR #4 in draft until Tyler asks otherwise.
-4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. The current single process serializes requests, including puzzle generation. Measure latency under load.
+4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
 
 ## Google account experiment
 
@@ -49,6 +49,23 @@ From the shared `sudoku` folder in PowerShell, run the following to build and te
 ```
 
 Omit `--check` to start the server after testing. Use `--port 18793` if 8080 is busy. Check `http://127.0.0.1:8080/health` with the chosen port and press Ctrl+C to stop. This local launcher uses `build/local-server.db`, generates a fresh session key on each run and ignores inherited server settings, including any public bind option. It needs the Windows tools described below and Python 3.9 or later. No Linux installation, hosting account or website is required.
+
+## Daily request timings
+
+Measured 2026-12-23 on this Windows PC, Release build in `build/codex`. Each run used a fresh SQLite database, a two-second startup wait and Python HTTP clients on loopback. For each level in order, request December 1 through 5, 2026 once each. Start a separate health check after a two-millisecond delay while each request is pending, then repeat the puzzle request and check identical clues. Values below are medians in milliseconds for the five dates. The baseline was commit `4bbc853`.
+
+| Level | First request before | First request after | Cached after |
+| --- | ---: | ---: | ---: |
+| Easy | 10.79 | 8.89 | 15.16 |
+| Medium | 29.16 | 8.84 | 1.62 |
+| Hard | 27.31 | 8.55 | 1.02 |
+| Expert | 132.90 | 68.41 | 1.46 |
+| Evil | 19.22 | 40.29 | 1.99 |
+| Insane | 8.26 | 11.20 | 2.40 |
+
+Across 30 concurrent health checks the median fell from 6.59 to 1.80 ms and the maximum fell from 237.82 to 36.73 ms. These short samples include connection and scheduling delays. Some levels were slower in the second run. The engine is unchanged. The main benefit is less waiting for unrelated requests.
+
+The executable prepares all six puzzles for tomorrow at startup and checks for UTC rollover once a minute. It retries failed preparation on the next check. Future puzzles still return 400. A cache miss on a daily or submission releases the database lock before generating. Cache misses at the same difficulty queue together, and the server rechecks the cache before doing the work.
 
 ## Local checks
 

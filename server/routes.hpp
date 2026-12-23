@@ -1,8 +1,10 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <json.hpp>
 #include <map>
+#include <mutex>
 #include <span>
 #include "database.hpp"
 namespace online {
@@ -61,6 +63,14 @@ struct Daily {
   Number day, level, start;
   explicit Daily(const Request& r);
 };
+// The caller owns the database lock on entry and on successful return.
+class DailyCache {
+  std::array<std::mutex, 6> makers;
+
+ public:
+  void prepare(Database& db, Number day, Number level, std::unique_lock<std::mutex>& guard);
+};
+Number tomorrow_utc(Number now);
 Json daily(Request& r);
 Json submit(Request& r);
 Json leaderboard(Request& r);

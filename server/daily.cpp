@@ -9,6 +9,32 @@ Daily::Daily(const Request& r) : day(number(r.data, "day")), level(number(r.data
   start = duration_cast<milliseconds>(date.time_since_epoch()).count();
   require(start <= r.now);
 }
+Number tomorrow_utc(Number now) {
+  using namespace std::chrono;
+  const year_month_day date(floor<days>(sys_time<milliseconds>(milliseconds(now))) + days(1));
+  return int(date.year()) * 10000 + unsigned(date.month()) * 100 + unsigned(date.day());
+}
+
+void DailyCache::prepare(Database& db, Number day, Number level, std::unique_lock<std::mutex>& guard) {
+  require(level >= 0 && level < 6 && day >= 0 && day <= 99991231 && sudoku::is_date(day));
+  const auto cached = [&] {
+    return db.query("SELECT 1 FROM daily_puzzles WHERE day=? AND difficulty=?", day, level).next();
+  };
+  if (cached()) return;
+  // Never wait for another maker or run the engine while owning the database lock.
+  guard.unlock();
+  std::lock_guard maker(makers[level]);
+  guard.lock();
+  if (cached()) return;
+  guard.unlock();
+  auto p = sudoku::generate_daily_puzzle(day, level);
+  guard.lock();
+  // A second process using this database may have finished first.
+  db.exec("INSERT INTO daily_puzzles VALUES(?,?,?,?,?) ON CONFLICT(day,difficulty) DO NOTHING", day, level,
+          sudoku::kGeneratorVersion, Bytes(p.clues.begin(), p.clues.end()),
+          Bytes(p.solution.begin(), p.solution.end()));
+}
+
 static sudoku::Game puzzle(Database& db, const Daily& d) {
   sudoku::Game game;
   game.flags = sudoku::kDaily;
@@ -16,19 +42,12 @@ static sudoku::Game puzzle(Database& db, const Daily& d) {
   game.difficulty = d.level;
   auto cached = db.query("SELECT generator_version,clues,solution FROM daily_puzzles WHERE day=? AND difficulty=?",
                          d.day, d.level);
-  if (cached.next()) {
-    game.generator_version = cached.num();
-    auto clues = cached.bytes(1), solution = cached.bytes(2);
-    require(clues.size() == 81 && solution.size() == 81, 500, "invalid puzzle");
-    std::copy(clues.begin(), clues.end(), game.clues.begin());
-    std::copy(solution.begin(), solution.end(), game.solution.begin());
-  } else {
-    auto p = sudoku::generate_daily_puzzle(d.day, d.level);
-    game.clues = p.clues;
-    game.solution = p.solution;
-    db.exec("INSERT INTO daily_puzzles VALUES(?,?,?,?,?)", d.day, d.level, game.generator_version,
-            Bytes(p.clues.begin(), p.clues.end()), Bytes(p.solution.begin(), p.solution.end()));
-  }
+  require(cached.next(), 500, "missing puzzle");
+  game.generator_version = cached.num();
+  auto clues = cached.bytes(1), solution = cached.bytes(2);
+  require(clues.size() == 81 && solution.size() == 81, 500, "invalid puzzle");
+  std::copy(clues.begin(), clues.end(), game.clues.begin());
+  std::copy(solution.begin(), solution.end(), game.solution.begin());
   game.values = game.clues;
   return game;
 }

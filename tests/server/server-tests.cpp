@@ -1,5 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest.h>
+#include <chrono>
 #include <filesystem>
 #include <random>
 #include "database.hpp"
@@ -19,6 +20,15 @@ int main(int argc, char** argv) {
   return result;
 }
 
+TEST_CASE("Preparing tomorrow follows UTC leap days and year boundaries") {
+  using namespace std::chrono;
+  auto next = [](sys_days date) {
+    return tomorrow_utc(duration_cast<milliseconds>(date.time_since_epoch()).count() + day_ms - 1);
+  };
+  CHECK(next(year(2028) / February / 28) == 20280229);
+  CHECK(next(year(2028) / February / 29) == 20280301);
+  CHECK(next(year(2026) / December / 31) == 20270101);
+}
 TEST_CASE("Native dependencies") { CHECK(sqlite3_libversion_number() == 3053002); }
 TEST_CASE("WAL and foreign keys") {
   std::filesystem::remove("schema.db");
@@ -43,6 +53,10 @@ struct Fixture {
   Request r{db, noon, 1, key};
   sudoku::Puzzle p = sudoku::generate_daily_puzzle(20261222, 0);
   Fixture() {
+    std::mutex mutex;
+    std::unique_lock guard(mutex);
+    DailyCache cache;
+    cache.prepare(db, 20261222, 0, guard);
     for (int i = 1; i <= 5; ++i) db.exec("INSERT INTO users(google_sub,created_at) VALUES(?,0)", std::to_string(i));
   }
   Bytes solve(int step = 500, int mistakes = 1, bool hint = true) {
