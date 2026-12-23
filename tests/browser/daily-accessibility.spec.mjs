@@ -45,7 +45,8 @@ for (const theme of ['light', 'dark']) {
     await press('Escape');
     await expect(button('Your account, CloudPanda')).toBeFocused(); // the link that opened the window has gone
     const today = page.locator('#today');
-    const day = (await today.locator('.btn').getAttribute('href')).match(/daily=(\d+)/)[1];
+    await expect(today.locator('.btn')).toHaveAttribute('href', /daily=/); // filled in once the page has read storage
+  const day = (await today.locator('.btn').getAttribute('href')).match(/daily=(\d+)/)[1];
     const puzzle = `${day}-${['easy', 'medium', 'hard', 'expert', 'evil'].indexOf(await today.getAttribute('data-level'))}`;
     const setResult = (result) => page.evaluate(([k, r]) => chrome.storage.local.set({ 'sudoku.results.v1': { [k]: r } }), [puzzle, result]);
     await expect(page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');

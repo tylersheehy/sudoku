@@ -1,6 +1,6 @@
 # Ranked games and one daily puzzle
 
-**Status:** In progress on `daily-ranks`, based on `e3dc75b`.
+**Status:** Built. The public server still has to be updated, and nothing is released.
 **Updated:** 2026-12-23
 
 ## The design
@@ -40,11 +40,23 @@ Shared code: `shared/ranks.js` (badges and points), `shared/ranks.svg`, `shared/
 
 ## Done
 
-Server code for ranked games. The Settings page (`settings/`, `shared/preferences.js`), added at the owner's request with the rank and leaderboard on the home page.
+- Server: puzzles, points, ranks, the main leaderboard and the database upgrade, with tests.
+- Extension: ranked games and their result, the Ranked page, rank and top 5 on the home page, one daily puzzle with a streak, and the Settings page (account, keyboard, preferences), which games follow.
+- Privacy policy wording, approved by the owner on 2026-12-23. It goes live when merged.
 
 ## Next
 
-Extension pages and tests, then merge, then update the server before releasing the extension. The owner approved the new privacy policy wording on 2026-12-23; it is in `privacy.md` and goes live when merged.
+1. Back up the public database, then update the public server. Until then, ranked games say they are not ready yet.
+2. Play a ranked game with a real Google account.
+3. Release to the Chrome Web Store only when the owner asks, and only after the server is updated.
+
+## Not checked
+
+- Upgrading a copy of the real public database (the test uses an invented one).
+- Browser tests for the doubled first five games, a win streak bonus, dropping a rank, and one ranked game open in two tabs. The server tests cover the points.
+- A real screen reader.
+
+Known limits: the extension receives the solution with the puzzle, so a script could still win with believable timing.
 
 ## Privacy: new information
 
