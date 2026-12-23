@@ -10,14 +10,23 @@ namespace {
 struct PretendGoogle final : GoogleVerifier {
   std::optional<Identity> verify(const std::string& token) override { return Identity{token, "app", INT64_MAX}; }
 };
+// For trying the iPhone app's Sign in with Apple against this server: any token and nonce sign in.
+struct PretendApple final : AppleVerifier {
+  std::optional<Identity> verify(const std::string& token, const std::string&) override {
+    return Identity{token, "app", INT64_MAX, true};
+  }
+};
 int run(char** argv) {
   PretendGoogle google;
+  PretendApple apple;
   Config config;
   config.path = argv[1];
   config.origin = argv[2];
-  config.audience = "app";
+  config.audiences = {"app"};
+  config.apple_audience = "app";
   config.key_id = "test";
   config.verifier = &google;
+  config.apple = &apple;
   std::random_device random;
   for (int i = 0; i < 32; ++i) config.keys["test"] += static_cast<char>(random() & 255);
   config.clock = [] {

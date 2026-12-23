@@ -17,11 +17,20 @@ struct Fake final : GoogleVerifier {
       asked.set_value();
       answer.get_future().wait();
     }
-    return Identity{"subject", token == "wrong" ? "other" : "app", token == "expired" ? 0 : INT64_MAX};
+    const auto* audience = token == "wrong" ? "other" : token == "iphone" ? "iphone-app" : "app";
+    return Identity{"subject", audience, token == "expired" ? 0 : INT64_MAX};
+  }
+};
+// Sign in with Apple, for the iPhone app. The same account number as Google's, to show the two stay apart.
+struct FakeApple final : AppleVerifier {
+  std::optional<Identity> verify(const std::string& token, const std::string& nonce) override {
+    if (token == "invalid" || nonce != "nonce") return {};
+    return Identity{"subject", token == "wrong" ? "other" : "com.example.sudoku", INT64_MAX, true};
   }
 };
 struct Site {
   Fake fake;
+  FakeApple apple;
   std::atomic<Number> now{1797940800000};
   Config config;
   httplib::Server server;
@@ -33,11 +42,15 @@ struct Site {
     config.path = "http.db";
     std::filesystem::remove(config.path);
     config.origin = "chrome-extension://test";
-    config.audience = "app";
+    config.audiences = {"app", "iphone-app"};
+    config.apple_audience = "com.example.sudoku";
     config.key_id = "a";
     std::random_device random;
     for (int i = 0; i < 32; ++i) config.keys["a"] += char(random() & 255);
-    if (testing) config.verifier = &fake;
+    if (testing) {
+      config.verifier = &fake;
+      config.apple = &apple;
+    }
     config.clock = [this] { return now.load(); };
     routes(server, config);
     port = server.bind_to_any_port("127.0.0.1");
@@ -52,6 +65,9 @@ struct Site {
   httplib::Client client() const { return httplib::Client("127.0.0.1", port); }
   httplib::Result sign(const std::string& input) const {
     return client().Post("/v1/auth/google", Json{{"token", input}}.dump(), "application/json");
+  }
+  httplib::Result sign_apple(const std::string& input, const std::string& nonce = "nonce") const {
+    return client().Post("/v1/auth/apple", Json{{"token", input}, {"nonce", nonce}}.dump(), "application/json");
   }
   httplib::Headers headers() const {
     auto reply = sign("valid");
@@ -139,6 +155,34 @@ TEST_CASE("Waiting for Google doesn't hold up other players") {
 TEST_CASE("Without verifier sign-in fails closed") {
   Site site(false);
   CHECK(site.sign("valid")->status == 503);
+  CHECK(site.sign_apple("valid")->status == 503);
+}
+TEST_CASE_FIXTURE(Site, "The same Google account is the same player in Chrome and on iPhone") {
+  auto chrome = sign("valid"), phone = sign("iphone");
+  REQUIRE(chrome);
+  REQUIRE(phone);
+  REQUIRE(chrome->status == 200);
+  REQUIRE(phone->status == 200);
+  CHECK(Json::parse(chrome->body).at("user_id") == Json::parse(phone->body).at("user_id"));
+}
+TEST_CASE_FIXTURE(Site, "Sign in with Apple makes its own account and returns to it") {
+  auto google = sign("valid"), first = sign_apple("valid"), again = sign_apple("valid");
+  REQUIRE(google);
+  REQUIRE(first);
+  REQUIRE(again);
+  REQUIRE(first->status == 200);
+  REQUIRE(again->status == 200);
+  auto account = Json::parse(first->body);
+  CHECK(account.size() == 3);
+  CHECK(account.at("user_id") == Json::parse(again->body).at("user_id"));
+  // Apple and Google each said "subject", but they are different people.
+  CHECK(account.at("user_id") != Json::parse(google->body).at("user_id"));
+  CHECK(client().Get("/v1/sync", {{"Authorization", "Bearer " + account.at("token").get<std::string>()}})->status ==
+        200);
+  CHECK(sign_apple("invalid")->status == 401);
+  CHECK(sign_apple("valid", "other nonce")->status == 401);
+  CHECK(sign_apple("wrong")->status == 401);
+  CHECK(client().Post("/v1/auth/apple", R"({"token":"valid"})", "application/json")->status == 400);
 }
 TEST_CASE_FIXTURE(Site, "HTTP health, daily, CORS and limits") {
   auto c = client();

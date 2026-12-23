@@ -24,6 +24,7 @@ Planned as 1.2.0. The public server is running, and syncing works with a real Go
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
+- The server is ready for the iPhone app: it accepts the iPhone app’s Google sign-in as the same account as Chrome’s, and adds Sign in with Apple, which the App Store requires.
 - Started an iPhone app. It uses the same engine files as the extension, and a test checks that it makes exactly the same daily puzzles. It has a first game screen but isn't ready to play yet.
 - The server hands out each ranked puzzle, times it, replays the moves and works out the points itself, so a changed extension can't claim a score.
 - A test upgrades a database from before ranked games and checks that nothing in it changes.

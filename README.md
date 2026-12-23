@@ -95,6 +95,7 @@ sudoku/
 │   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
 │   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
 │   ├── google.hpp, google.cpp        asks Google who is signing in
+│   ├── apple.hpp, apple.cpp          checks Sign in with Apple, for the iPhone app
 │   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
 │   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
 │   ├── ranked.cpp                    ranked games: puzzles, points, ranks and the main leaderboard

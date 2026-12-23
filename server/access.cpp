@@ -55,9 +55,14 @@ Session authorize(Database& db, const Config& c, const std::string& bearer, Numb
 Login login(Database& db, const Config& c, const std::optional<Identity>& identity, Number now) {
   if (!identity) throw Error{401, "invalid token"};
   const auto& id = identity.value();
-  authenticated(!id.subject.empty() && !c.audience.empty() && id.audience == c.audience && id.expires > now);
-  db.exec("INSERT INTO users(google_sub,created_at) VALUES(?,?) ON CONFLICT(google_sub) DO NOTHING", id.subject, now);
-  auto row = db.query("SELECT id,token_epoch,nickname FROM users WHERE google_sub=?", id.subject);
+  const bool known = id.apple ? !c.apple_audience.empty() && id.audience == c.apple_audience
+                              : std::ranges::find(c.audiences, id.audience) != c.audiences.end();
+  authenticated(!id.subject.empty() && !id.audience.empty() && known && id.expires > now);
+  // The same Google account is the same player in Chrome and on iPhone. Apple accounts are kept apart by a prefix;
+  // Google's account numbers are digits only, so the two can't collide.
+  const auto subject = id.apple ? "apple:" + id.subject : id.subject;
+  db.exec("INSERT INTO users(google_sub,created_at) VALUES(?,?) ON CONFLICT(google_sub) DO NOTHING", subject, now);
+  auto row = db.query("SELECT id,token_epoch,nickname FROM users WHERE google_sub=?", subject);
   authenticated(row.next());
   return {{row.num(), row.num(1), now}, row.str(2)};
 }
@@ -68,7 +73,7 @@ void Limits::take(const std::string& caller, const std::string& path, Number now
   }
   std::string group = "read";
   size_t cap = 120;
-  if (path == "/v1/auth/google") {
+  if (path == "/v1/auth/google" || path == "/v1/auth/apple") {
     group = "auth";
     cap = 10;
   } else if (path == "/v1/daily/submit") {
