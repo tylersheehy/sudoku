@@ -14,7 +14,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 - Recorded answers from the JavaScript solver (`tests/fixtures/`), used to prove the two match.
 - Automatic checks on every push: code style, bug patterns, engine tests, memory checks, test coverage, and the real extension played in Chrome with screenshots and video.
 - Security checks for code, dependencies and leaked passwords or keys.
-- Publishing to the Chrome Web Store now requires the checks to pass first.
+- Publishing to the Chrome Web Store now requires the checks to pass first, and only works from `main`.
 - Project rules moved from `CLAUDE.md` to `AGENTS.md`, so Codex, Antigravity and Claude Code all follow the same ones.
 - This change log, and a status file for each unfinished project.
 

@@ -91,7 +91,8 @@ Requires Chrome 116 or later.
    - `CWS_SERVICE_ACCOUNT_JSON`: paste the entire JSON key file contents
    - `CWS_PUBLISHER_ID`
    - `CWS_EXTENSION_ID`
-4. Delete the downloaded JSON key file from your computer.
+4. In the same environment, set **Deployment branches and tags** to **Selected branches and tags**, and add the branch `main` and the tag `v*`. This keeps the secrets away from other branches.
+5. Delete the downloaded JSON key file from your computer.
 
 ### Releasing a new version
 
@@ -103,7 +104,7 @@ Requires Chrome 116 or later.
    ```
 3. On GitHub, open **Actions → Publish to Chrome Web Store**, review and click **Approve**.
 
-The job fails without uploading if the tag doesn't match the manifest version. Don't release while a previous version is still in review.
+Only commits on `main` can be published: a tag on an unmerged branch, or a run started from another branch, stops before anything is uploaded. The job also fails without uploading if the tag doesn't match the manifest version. Don't release while a previous version is still in review.
 
 **If a key is ever exposed:** delete it in Google Cloud (service account → Keys) immediately, create a new one and update the secret. Removing it from git history is not enough.
 
