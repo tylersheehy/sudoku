@@ -1,6 +1,6 @@
 # Server
 
-**Status:** In progress. Isolated Google experiment ready for Tyler. Real verification and hosting are pending.
+**Status:** In progress. Local moderation, proxy handling and daily preparation are complete. The Google experiment and hosting decision are pending.
 
 **Updated:** 2026-12-23
 
@@ -8,9 +8,11 @@
 
 ## Hosting requirements
 
-Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. No provider has been selected.
+Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome with no separate website or domain purchase planned. Online features will need an HTTPS address and persistent SQLite storage. See the [dated hosting comparison](hosting.md). Railway Free is the pilot recommendation. No provider has been selected.
 
 ## Done
+
+- Added local moderation commands and optional trust for one proxy. Moved puzzle generation outside the shared database lock and added preparation for tomorrow. See the measurements below.
 
 - Prepared the isolated sign-in experiment using the public Chrome and OAuth identifiers. Verified the installed public key matches the supplied store ID. The game manifest and real server are unchanged.
 
@@ -25,7 +27,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 ## Next
 
 1. With Tyler's Google account, test whether the openid-only flow returns a stable subject and an audience we can verify against our client ID. If necessary test the ID token and nonce fallback. Only then implement verification.
-2. Evaluate free hosting with durable storage and HTTPS that can be managed from Windows. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
+2. Confirm whether sleeping services and the monthly credit cap are acceptable. Verify disk permissions and the proxy address before choosing a host. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
 3. Check the Linux build, OpenSSL path, Docker image and GitHub workflow in CI. Docker is unavailable on this PC. Keep PR #4 in draft until Tyler asks otherwise.
 4. Before going online, configure HTTPS, trusted proxy handling, persistent storage, scheduled off-machine backups and a restore drill. Update privacy disclosures before collecting player data. Measure latency under real player load. Database operations still share a lock.
 
@@ -67,7 +69,25 @@ Across 30 concurrent health checks the median fell from 6.59 to 1.80 ms and the 
 
 The executable prepares all six puzzles for tomorrow at startup and checks for UTC rollover once a minute. It retries failed preparation on the next check. Future puzzles still return 400. A cache miss on a daily or submission releases the database lock before generating. Cache misses at the same difficulty queue together, and the server rechecks the cache before doing the work.
 
+## Moderating nicknames
+
+Run the server executable on the host with `SUDOKU_DB` pointing to the existing database. Keep database access limited to authorized operators. These commands run locally without session keys. There is no public moderation endpoint.
+
+- `server reports` lists local player numbers, distinct report counts, visibility and nicknames. It includes manually hidden names with zero reports.
+- `server hide PLAYER` removes the named player from the leaderboard and keeps the reports for review.
+- `server restore PLAYER` restores visibility and clears reports against that player in one transaction. This works after automatic hiding at three reports. New reports start from zero.
+
+## HTTPS proxy
+
+Leave `SUDOKU_TRUSTED_PROXY` unset for direct connections. For one reverse proxy set it to the exact numeric IPv4 or IPv6 address seen on its backend connection. Reject direct public access to the backend. The proxy must overwrite `X-Forwarded-For` with the actual client IP or append it on the right. Prefer overwriting. See [MDN on selecting a trusted address](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For).
+
+The server uses only the rightmost address in a single header from that peer. Missing, repeated or invalid final addresses fall back to the socket address. The server ignores `X-Real-IP`. Do not enable this for a changing proxy pool, an unverified forwarding policy or a multi-hop chain. The local development launcher clears inherited server settings.
+
 ## Local checks
+
+On 2026-12-23 the server CTest label passed in `build/codex`, including the command-line and restart checks. The offline sign-in tests, clang-format, clang-tidy on server sources and npm lint passed. The moderation test recreates the three-report hidden state and checks restoration. The HTTP proxy tests use loopback. Actual HTTPS ingress, live Google sign-in, a 24-hour soak, Linux containers, hosting and production load were not checked in this pass. No API response fields changed.
+
+### Earlier checks and standard build
 
 Run the native commands in [the plan](../engine-and-online-plan.md) with Ninja and clang++. On Windows put llvm-mingw and the CMake tools on PATH. Linux needs OpenSSL development headers. Pass `-DSUDOKU_SERVER=OFF` for engine-only builds.
 
@@ -83,7 +103,7 @@ Windows checks passed for the server label, all 22 native CTest entries, clang-f
 ## Running locally
 
 - Set `SUDOKU_DB` to a private database path, `SUDOKU_KEY_ID` to a short identifier and `SUDOKU_KEY` to a fresh secret generated from at least 32 random bytes and encoded as text. Supply these through the environment. For rotation, set `SUDOKU_PREVIOUS_ID` and `SUDOKU_PREVIOUS_KEY` while old sessions expire.
-- Run `build/native/server/server` (with `.exe` on Windows). It listens on loopback port 8080 by default. Set `SUDOKU_PORT` to change the port. Check `GET /health`. Set `SUDOKU_ORIGIN` to the exact Chrome extension origin to allow it. Other origins are rejected. Forwarded IP headers are ignored. Per-IP and per-user counters are held in memory.
+- Run `build/native/server/server` (with `.exe` on Windows). It listens on loopback port 8080 by default. Set `SUDOKU_PORT` to change the port. Check `GET /health`. Set `SUDOKU_ORIGIN` to the exact Chrome extension origin to allow it. Other origins are rejected. Forwarded IP headers are ignored by default. Per-IP and per-user counters are held in memory.
 - Build from the repository root with `docker build -f server/Dockerfile .`. The container sets `SUDOKU_BIND_ALL=1` and needs a persistent `/data` directory writable by UID 10001. Keep it on a private network.
 - Run the executable with `backup <new-file>` and the same `SUDOKU_DB` to take a consistent SQLite copy and check integrity. To restore, stop the service, preserve the old database and sidecars, copy the backup to a fresh path and point `SUDOKU_DB` there. Check health and saved data before reopening access.
 

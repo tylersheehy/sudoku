@@ -15,6 +15,10 @@ Planned as 1.2.0. It can't be released until there is a public server and an upd
 - You can sign out, or delete your account and everything stored with it.
 
 ### Behind the scenes
+- Moderators can review nickname reports, hide a name or restore it and clear its reports.
+- The server can now apply request limits separately for players behind a trusted HTTPS proxy.
+- The server prepares tomorrow's puzzles in advance. Other requests can continue while it makes a puzzle.
+- Compared free hosting options for the server. No player data has been moved online.
 - The server now returns the player's account number and chosen nickname at sign-in so another computer can recognize them.
 - Prepared a separate test to check whether Google can identify the same player twice without requesting their name or email. Sign-in remains unavailable in the game.
 - Added a Windows launcher and a check that saved puzzles survive replacing the server.
