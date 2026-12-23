@@ -203,8 +203,13 @@ TEST_CASE_FIXTURE(Site, "Rotation, renewal, expiry, epoch and deletion") {
   CHECK(c.Get("/v1/sync", h)->status == 401);
   h = headers();
   CHECK(c.Get("/v1/daily?day=20261222&difficulty=0", h)->status == 200);
+  db.exec("INSERT INTO daily_scores VALUES(20261222,0,1,0,300000,0,0,X'00',1)");
+  const auto* board = "/v1/leaderboard?day=20261222&difficulty=0&ranks=1";
+  CHECK(Json::parse(c.Get(board, h)->body)["my_skill"]["division"] == 7);
   CHECK(c.Delete("/v1/me", h)->status == 200);
   auto fresh = headers();
+  CHECK_FALSE(db.query("SELECT 1 FROM daily_scores").next());
+  CHECK(Json::parse(c.Get(board, fresh)->body)["my_skill"].is_null());
   CHECK(c.Get("/v1/sync", fresh)->status == 200);
   CHECK(c.Get("/v1/sync", h)->status == 401);
   CHECK_FALSE(db.query("SELECT 1 FROM daily_sessions").next());

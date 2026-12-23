@@ -59,7 +59,7 @@ const COMMANDS = {
   signOut: () => inTurn(signOut),
   deleteAccount: () => inTurn(deleteAccount),
   nickname: async ({ nickname }) => setNickname((await request('PUT', '/v1/me/nickname', { body: { nickname } })).nickname),
-  leaderboard: ({ day, difficulty }) => request('GET', `/v1/leaderboard?day=${day}&difficulty=${difficulty}`),
+  leaderboard: ({ day, difficulty }) => request('GET', `/v1/leaderboard?day=${day}&difficulty=${difficulty}&ranks=1`),
   report: ({ user }) => request('POST', '/v1/leaderboard/report', { body: { user_id: user } }),
 };
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

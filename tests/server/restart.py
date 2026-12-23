@@ -133,11 +133,60 @@ def moderation(exe, folder, env):
             raise RuntimeError("Manual restore failed")
 
 
+def upgrade(exe, previous, folder, env):
+    folder.mkdir()
+    path = folder / "local.db"
+    if previous:
+        with native(previous, folder, env) as (port, _):
+            request(port, "/v1/daily?day=20260101&difficulty=0")
+    else:
+        with closing(sqlite3.connect(path)) as db:
+            db.executescript(Path(__file__).with_name("before-ranks.sql").read_text(encoding="utf8"))
+
+    def records(db):
+        tables = ("users", "daily_scores", "daily_sessions", "nickname_reports", "cloud_saves")
+        return {table: db.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall() for table in tables}
+
+    with closing(sqlite3.connect(path)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='recent_ranked'").fetchone():
+            raise RuntimeError("Expected the previous database format")
+        db.executescript("""
+            INSERT INTO users(google_sub,nickname,created_at) VALUES('sample-a','Owl',0),('sample-b','Fox',0);
+            UPDATE users SET hidden=1 WHERE id=2;
+            INSERT INTO nickname_reports VALUES(1,2,0);
+            INSERT INTO daily_sessions VALUES(20260101,0,1,1);
+            INSERT INTO daily_scores VALUES(20260101,0,1,0,300000,0,300001,X'01',1),
+                                           (20260101,0,2,0,100000,0,100001,X'02',1);
+            INSERT INTO cloud_saves VALUES(1,'progress',7,10,9,X'0102');
+        """)
+        before = records(db)
+        puzzles = db.execute("SELECT * FROM daily_puzzles").fetchall()
+
+    for _ in range(2):  # Starting the upgraded server again must also be safe.
+        with native(exe, folder, env) as (port, _):
+            board = "/v1/leaderboard?day=20260101&difficulty=0"
+            old = request(port, board)
+            new = request(port, board + "&ranks=1")
+            if len(new["entries"]) != 1 or new["entries"][0].pop("division") != 7:
+                raise RuntimeError("Existing result or hidden flag lost")
+            if new.pop("my_skill") is not None or new != old:
+                raise RuntimeError("Old leaderboard contract changed")
+    with closing(sqlite3.connect(path)) as db:
+        if records(db) != before or not set(puzzles).issubset(db.execute("SELECT * FROM daily_puzzles")):
+            raise RuntimeError("Upgrade changed existing data")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='recent_ranked'").fetchone():
+            raise RuntimeError("Missing recent scores index")
+        if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+            raise RuntimeError("Upgrade integrity check failed")
+    print("Rank upgrade preserved player data and old leaderboard replies.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--server")
     target.add_argument("--image")
+    parser.add_argument("--previous-server", help="Use the previous executable instead of its frozen schema")
     args = parser.parse_args()
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("SUDOKU_")}
     env.update(SUDOKU_KEY=secrets.token_hex(32), SUDOKU_KEY_ID="test")
@@ -146,6 +195,7 @@ def main():
         if args.server:
             check(lambda: native(args.server, folder, env), folder)
             moderation(args.server, folder, env)
+            upgrade(args.server, args.previous_server, folder / "upgrade", env)
         else:
             volume = docker("volume", "create")
             try:

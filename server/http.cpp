@@ -38,6 +38,7 @@ static Json parse(const Incoming& input) {
     Json data = Json::object();
     for (auto name : {"day", "difficulty", "limit"})
       if (input.has_param(name)) data[name] = decimal(input.get_param_value(name));
+    if (input.path == "/v1/leaderboard" && input.get_param_value("ranks") == "1") data["ranks"] = true;
     return data;
   }
   if (input.body.empty()) return Json::object();

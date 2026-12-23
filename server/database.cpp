@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS daily_scores(
  hints_used INTEGER NOT NULL,elapsed_ms INTEGER NOT NULL,mistakes INTEGER NOT NULL,finished_at INTEGER NOT NULL,
  move_log BLOB NOT NULL,ranked INTEGER NOT NULL,PRIMARY KEY(day,difficulty,user_id));
 CREATE INDEX IF NOT EXISTS daily_rank ON daily_scores(day,difficulty,hints_used,elapsed_ms,finished_at);
+CREATE INDEX IF NOT EXISTS recent_ranked ON daily_scores(user_id,finished_at DESC,day DESC,difficulty DESC)
+ WHERE ranked;
 CREATE TABLE IF NOT EXISTS cloud_saves(
  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,slot_key TEXT NOT NULL,revision INTEGER NOT NULL,
  updated_at INTEGER NOT NULL,edited_at INTEGER NOT NULL,state_blob BLOB NOT NULL,PRIMARY KEY(user_id,slot_key));

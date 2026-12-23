@@ -34,6 +34,15 @@
 <dialog class="menu wide" id="boardDialog" closedby="any" aria-labelledby="boardTitle">
   <form method="dialog">
     <h1 id="boardTitle"></h1>
+    <section id="skill" aria-label="Your skill rank" hidden>
+      <div id="mySkill"></div>
+      <details id="rankGuide">
+        <summary>How ranks work</summary>
+        <p>Your rating averages up to 10 recent ranked dailies across all levels. Harder puzzles and faster times earn more. Each hint costs 400 points and each mistake costs 150 for that puzzle.</p>
+        <p>Each rank has three divisions, I to III. Advance every 100 points. Other players see your division beside your name. Only you see your rating.</p>
+        <ul id="rankKey"></ul>
+      </details>
+    </section>
     <p id="boardText" role="status"></p>
     <div class="board-scroll" id="boardScroll" tabindex="0" role="region" aria-labelledby="boardTitle">
       <table aria-labelledby="boardTitle">
@@ -51,6 +60,7 @@
 <script src="../shared/daily-dates.js"></script>
 <script src="../shared/dialogs.js"></script>
 <script src="../shared/account-window.js"></script>
+<script src="ranks.js"></script>
 <script src="leaderboard.js"></script>
 <script src="daily.js"></script>
 </body>
