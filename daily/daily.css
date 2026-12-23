@@ -67,3 +67,5 @@ html { scroll-padding-block-start: 44px; } /* so the sticky headings don't cover
   .board th, .board td { padding: 8px 3px; }
   .board table { font-size: 14px; }
 }
+/* Until daily.js knows today's puzzle, a click would open the wrong game. */
+#play:not([href]) { visibility: hidden; }

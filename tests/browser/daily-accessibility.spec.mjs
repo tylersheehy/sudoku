@@ -11,6 +11,7 @@ for (const theme of ['light', 'dark']) {
       expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('dialog[open], #board')]
         .filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.id || el.tagName))).toEqual([]);
     };
+    await expect(page.locator('#play')).toBeVisible(); // it can't be reached before it knows today's puzzle
     await press('Tab');
     await expect(page.getByRole('link', { name: 'Home' })).toBeFocused();
     await press('Tab');
@@ -46,7 +47,7 @@ for (const theme of ['light', 'dark']) {
     await expect(button('Your account, CloudPanda')).toBeFocused(); // the link that opened the window has gone
     const today = page.locator('#today');
     await expect(today.locator('.btn')).toHaveAttribute('href', /daily=/); // filled in once the page has read storage
-  const day = (await today.locator('.btn').getAttribute('href')).match(/daily=(\d+)/)[1];
+    const day = (await today.locator('.btn').getAttribute('href')).match(/daily=(\d+)/)[1];
     const puzzle = `${day}-${['easy', 'medium', 'hard', 'expert', 'evil'].indexOf(await today.getAttribute('data-level'))}`;
     const setResult = (result) => page.evaluate(([k, r]) => chrome.storage.local.set({ 'sudoku.results.v1': { [k]: r } }), [puzzle, result]);
     await expect(page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');
@@ -101,6 +102,7 @@ test("the player's own row shows below the top 50, and a name is asked for", asy
   const c = await computer();
   const page = await c.open('daily/daily.html');
   const today = page.locator('#today');
+  await expect(today.locator('.btn')).toHaveAttribute('href', /daily=/);
   const day = (await today.locator('.btn').getAttribute('href')).match(/daily=(\d+)/)[1];
   const puzzle = `${day}-${['easy', 'medium', 'hard', 'expert', 'evil'].indexOf(await today.getAttribute('data-level'))}`;
   await expect(page.locator('#boardHint')).toBeVisible();
