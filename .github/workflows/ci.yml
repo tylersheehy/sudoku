@@ -183,14 +183,20 @@ jobs:
         with: { persist-credentials: false }
       - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
+        with: { node-version: 24, cache: npm }
       - name: Check sample sign-in responses offline
         run: node --test tests/server/sign-in.test.mjs
       - name: Build and test the native server
         run: |
           cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
-          cmake --build build/native --target server server-tests --parallel 3
+          cmake --build build/native --target server server-tests test-server --parallel 3
           ctest --test-dir build/native -L server --no-tests=error --output-on-failure
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Play the extension against the server
+        run: npx playwright test online.spec
+        env:
+          SUDOKU_TEST_SERVER: build/native/server/test-server
       - name: Replace the server container and check the saved data
         run: |
           docker build -f server/Dockerfile -t sudoku-server:ci .

@@ -32,6 +32,9 @@ add_executable(server-tests ../tests/server/server-tests.cpp ../tests/server/htt
 target_include_directories(server-tests SYSTEM PRIVATE ${DOCTEST_DIR})
 target_link_libraries(server-tests PRIVATE server-core)
 add_test(NAME server-tests COMMAND server-tests)
+# The server with a pretend Google, for the browser tests.
+add_executable(test-server ../tests/server/test-server.cpp)
+target_link_libraries(test-server PRIVATE server-core)
 set_tests_properties(server-tests PROPERTIES LABELS server TIMEOUT 120)
 
 # Run the packaged executable twice, without the test verifier.

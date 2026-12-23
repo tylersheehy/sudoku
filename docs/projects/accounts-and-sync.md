@@ -1,6 +1,6 @@
 # Accounts, leaderboard and sync (1.2.0)
 
-**Status:** In progress. The extension's part works against a stand-in server. It has never talked to the real server or to Google.
+**Status:** In progress. The extension works with the real server on one computer. Signing in with Google is still faked everywhere.
 **Updated:** 2026-12-23
 **Branch:** `accounts-and-sync`. Don't merge it into `main` yet: `main` must stay releasable, and the published privacy policy says nothing is sent anywhere.
 **Needs first:** [Server](server.md) running at a public https address
@@ -18,15 +18,15 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 ## Done
 - Sign-in, names, leaderboard, reporting a name, signing out and deleting the account: `daily/account.js`, `daily/leaderboard.js`, `background/account.js`.
 - Sync and results, with retries after 1 minute, doubling up to 60: `background/cloud-sync.js`, `background/daily-results.js`, `background/cloud.js`.
-- Tests: `tests/browser/accounts.spec.mjs` and `tests/browser/sync.spec.mjs`.
+- Tests against a stand-in server: `tests/browser/accounts.spec.mjs` and `tests/browser/sync.spec.mjs`.
+- Tests against the real server with a pretend Google: `tests/browser/online.spec.mjs`, also run by CI's "Server" job.
 - The server's successful sign-in response includes the local `user_id` and `nickname` along with the token. The HTTP tests use a test-only verifier.
 
 ## Next
 1. Run the [isolated Google experiment](server.md#google-account-experiment) with Tyler's account. The client ID is ready. Real sign-in remains disabled.
 2. Once the experiment succeeds, implement server verification and configure the extension's OAuth client.
-3. Test the extension against the real server in this branch with `tools/local-server.py`. The stand-in in `tests/browser/fake-server.mjs` doesn't check move logs or saved games.
-4. Put the real address in `background/server-address.js`.
-5. **Before release:** update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
+3. Put the real address in `background/server-address.js`.
+4. **Before release:** update `privacy.md`, and the privacy answers and permission reasons in `CHROMEWEBSTORE.md`. What is sent after signing in: Google's account number, the chosen name, daily times with every move, saved games, scores, statistics and finished lessons.
 
 ## Not checked
 - What happens when Chrome stops the background script in the middle of sending.
@@ -34,6 +34,7 @@ Optional Google sign-in, a daily leaderboard, and saved games that follow the pl
 
 ## How to check it
 - Automatic: `npx playwright test accounts sync`
+- With the real server: build the `test-server` target, set `SUDOKU_TEST_SERVER` to the program's path, and run `npx playwright test online`. Without that setting these tests are skipped.
 - By hand, once there is a server: finish a daily offline, close Chrome, reconnect, and look for exactly one leaderboard entry. Change the same game in two Chrome profiles.
 
 ## Good to know
