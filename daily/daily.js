@@ -1,6 +1,6 @@
-/* Daily puzzles page: today's puzzle for each level and how far you've got. The puzzles are played on the game page.
-   Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Signing in is in shared/account-window.js and the
-   leaderboard window in leaderboard.js. Load this file last. */
+/* Daily puzzle page: today's puzzle and how far you've got, your streak and the week's levels. The puzzle is played
+   on the game page. Needs save-data.js, levels.js, scores.js (times) and daily-dates.js. Signing in is in
+   shared/account-window.js and today's leaderboard in leaderboard.js. Load this file last. */
 (() => {
 'use strict';
 
@@ -32,73 +32,98 @@ function leaderboardNote(result) {
     : 'The server could not accept this time for the leaderboard.';
 }
 
-function row(diff, day, saved, signedIn, result) {
-  const { label } = DIFFS[diff];
-  const now = describeGame(saved?.day === day ? saved : null);
-  const li = element('li', 'daily');
-  li.dataset.level = diff;
-  const link = element('a', now.button === 'View' ? 'btn' : 'btn primary', now.button);
-  link.href = dailyLink(diff, day);
-  link.setAttribute('aria-label', `${now.button} ${label}`);
-  li.append(element('h2', '', label), element('p', now.won ? 'won' : '', now.text), link);
-  if (signedIn) {
-    const board = element('button', 'board-btn', 'Leaderboard');
-    board.type = 'button';
-    board.dataset.board = diff;
-    board.setAttribute('aria-haspopup', 'dialog');
-    board.setAttribute('aria-label', `${label} leaderboard`);
-    li.append(board);
-    const note = leaderboardNote(result);
-    if (note) li.append(element('p', 'note', note));
-  }
-  // Only one puzzle per level is kept, so say so before an unfinished one is replaced.
-  if (saved && saved.day < day && unfinished(saved)) {
-    const p = element('p', 'unfinished', `Your puzzle from ${dayName(saved.day)} isn't finished. Starting today's replaces it. `);
-    const back = element('a', '', 'Finish it');
-    back.href = dailyLink(diff, saved.day);
-    back.setAttribute('aria-label', `Finish it: ${label}, ${dayName(saved.day)}`);
-    p.append(back);
-    li.append(p);
-  }
-  return li;
+function showToday(day, level, saved, note) {
+  const now = describeGame(saved?.day === day ? saved : null), play = $('#play');
+  $('#today').dataset.level = level;
+  $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('#level').textContent = DIFFS[level].label;
+  $('#state').textContent = now.text;
+  $('#state').classList.toggle('won', !!now.won);
+  play.textContent = now.button;
+  play.href = dailyLink(level, day);
+  play.classList.toggle('primary', now.button !== 'View');
+  play.setAttribute('aria-label', `${now.button} today's puzzle`);
+  $('#note').textContent = note;
+  $('#note').hidden = !note;
 }
 
-let shownDay = 0;
+function showStreak(day, streak) {
+  const days = streakNow(streak, day);
+  $('#streakCount').textContent = days;
+  $('#streakWord').textContent = days === 1 ? 'day in a row' : 'days in a row';
+  $('#streakNext').textContent = streak?.day === day ? `Come back tomorrow to make it ${days + 1}.`
+    : days ? `Solve today's puzzle to make it ${days + 1}.` : "Solve today's puzzle to start a streak.";
+  $('#streakBest').textContent = `Best: ${count(streak?.best || 0, 'day')}`;
+  $('#streakBest').hidden = !streak?.best;
+}
+
+// Puzzles started earlier: from another day, or another level of today's made by an older version.
+// One puzzle per level is kept, so today's only replaces one of the same level.
+function showUnfinished(day, level, saves) {
+  const list = $('#unfinished');
+  const items = LEVEL_IDS.map((diff, i) => ({ diff, g: saves[i] })).filter(({ diff, g }) =>
+    g && unfinished(g) && (g.day < day || (g.day === day && diff !== level))).map(({ diff, g }) => {
+    const { label } = DIFFS[diff], when = g.day === day ? 'today' : dayName(g.day);
+    const li = element('li', 'unfinished', `Your ${label} puzzle from ${when} isn't finished. ${diff === level ? "Starting today's replaces it. " : ''}`);
+    const back = element('a', '', 'Finish it');
+    back.href = dailyLink(diff, g.day);
+    back.setAttribute('aria-label', `Finish it: ${label}, ${when}`);
+    li.append(back);
+    return li;
+  });
+  // Left alone when nothing changed, so a focused link keeps the focus.
+  if (list.childElementCount === items.length && items.every((li, i) => li.isEqualNode(list.children[i]))) return;
+  list.replaceChildren(...items);
+  list.hidden = !items.length;
+}
+
+function showWeek(day) {
+  $('#week').replaceChildren(...weekOf(day).map((d) => {
+    const { label, level } = DIFFS[dailyLevel(d)];
+    const li = element('li');
+    const bar = element('span', 'bar');
+    bar.style.setProperty('--level', level);
+    const name = element('span', 'weekday', dayName(d, { weekday: 'short' }));
+    li.append(bar, name, ' ', element('span', 'week-level', label));
+    if (d === day) li.setAttribute('aria-current', 'date');
+    return li;
+  }));
+}
+
+let shownDay = 0, asked = 0;
 async function refresh() {
-  const day = today();
-  const [account, results, ...saves] = await Promise.all(
-    [SAVE_KEYS.account, SAVE_KEYS.results, ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
+  const mine = ++asked, day = today(), level = dailyLevel(day);
+  const [account, results, streak, ...saves] = await Promise.all(
+    [SAVE_KEYS.account, SAVE_KEYS.results, SAVE_KEYS.streak, ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
+  if (mine !== asked) return; // something changed meanwhile, and a newer refresh shows it
+  const number = LEVEL_IDS.indexOf(level), result = results?.[`${day}-${number}`], signedIn = !!account?.token;
+  if (day !== shownDay) showWeek(day);
   shownDay = day;
-  $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
-  const focused = document.activeElement;
-  const level = focused.closest('.daily')?.dataset.level;
-  const list = $('#dailies');
-  const rows = LEVEL_IDS.map((k, i) => row(k, day, saves[i], !!account?.token, results?.[`${day}-${i}`]));
-  // A result or session refresh can arrive while the leaderboard is open.
-  for (const item of rows) {
-    const board = item.querySelector('.board-btn');
-    const existing = list.querySelector(`[data-board="${item.dataset.level}"]`);
-    if (board && existing) board.replaceWith(existing);
-  }
-  list.replaceChildren(...rows);
-  if (level) {
-    const item = list.querySelector(`[data-level="${level}"]`);
-    const selector = focused.matches('button') ? 'button' : focused.matches('.btn') ? '.btn' : '.unfinished a';
-    (item.querySelector(selector) || item.querySelector('.btn')).focus();
-  }
+  showToday(day, level, saves[number], signedIn ? leaderboardNote(result) : '');
+  showStreak(day, streak);
+  showUnfinished(day, level, saves);
   showCountdown();
+  showLeaderboard({ day, number, signedIn, nickname: account?.nickname || '', sent: result?.state === 'sent' });
 }
 function showCountdown() {
   const minutes = Math.ceil(msToNextDay() / 60000), h = Math.floor(minutes / 60), m = minutes % 60;
-  $('#nextIn').textContent = `New puzzles in ${h ? h + ' h ' : ''}${m} min.`;
+  $('#nextIn').textContent = `Next puzzle in ${h ? h + ' h ' : ''}${m} min`;
 }
+
+// The button that opened the account window may be gone by the time it closes.
+$('#accountDialog').addEventListener('close', () => {
+  const now = document.activeElement;
+  if (now === document.body || !now.checkVisibility()) $('.account-btn').focus();
+});
 
 refresh();
 setInterval(() => { if (today() === shownDay) showCountdown(); else refresh(); }, 10000);
-// Coming back to this tab after playing: show the latest results.
+// Coming back to this tab after playing, or back online: show the latest results.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-// Signing in or out, a result reaching the server, or a game arriving from another computer.
+window.addEventListener('online', refresh);
+// Signing in or out, a result reaching the server, or a game or streak arriving from another computer.
+const shown = [SAVE_KEYS.account, SAVE_KEYS.results, SAVE_KEYS.streak];
 chrome.storage?.onChanged.addListener((changes) => {
-  if (Object.keys(changes).some((k) => k === SAVE_KEYS.account || k === SAVE_KEYS.results || k.startsWith(SAVE_KEYS.daily))) refresh();
+  if (Object.keys(changes).some((k) => shown.includes(k) || k.startsWith(SAVE_KEYS.daily))) refresh();
 });
 })();

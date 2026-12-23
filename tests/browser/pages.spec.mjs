@@ -76,3 +76,18 @@ test('the dark theme is remembered', async ({ open, photo }) => {
   await page.reload();
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
 });
+
+test('the Ranked page opens from the home page, in the same theme, and leads back', async ({ open, photo }) => {
+  const page = await open('home/home.html');
+  await page.locator('.theme-btn').click();
+  await page.locator('#playRanked').click();
+  await expect(page).toHaveURL(/ranked\/ranked\.html$/);
+  await expect(page.locator('main h1')).toHaveText('Ranked');
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
+  await expect(page.locator('#ladder li')).toHaveCount(8);
+  await photo(page, 'the Ranked page for a guest');
+  await page.locator('#how summary').press('Enter');
+  await expect(page.locator('#ladder')).toBeHidden();
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/home\/home\.html$/);
+});

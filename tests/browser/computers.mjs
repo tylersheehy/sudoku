@@ -8,7 +8,7 @@ import { test as base, chromium, expect } from '@playwright/test';
 import { startFakeServer } from './fake-server.mjs';
 
 const root = process.env.EXTENSION_DIR || fileURLToPath(new URL('../..', import.meta.url));
-const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'ranked', 'learn', 'stats', 'shared', 'icons'];
+const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'ranked', 'settings', 'learn', 'stats', 'settings', 'shared', 'icons'];
 
 // Every computer gets the same extension ID, as with the real extension. Chrome works it out from a public key.
 const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'der' });
@@ -56,7 +56,8 @@ chrome.identity.getAuthToken = async () => {
       };
     });
     for (const c of contexts) await c.close();
-    expect(errors, 'errors reported by the pages').toEqual([]);
+    // Closing Chrome can interrupt a page that is still reading storage.
+    expect(errors.filter((e) => !e.includes('The browser is shutting down.')), 'errors reported by the pages').toEqual([]);
   },
   photo: async ({}, use, testInfo) => {
     await use(async (page, name) => testInfo.attach(name, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' }));

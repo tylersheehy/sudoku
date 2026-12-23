@@ -168,3 +168,82 @@ test.describe('when the engine cannot load', () => {
     expect(await stored(broken, 'sudoku.game.v2')).toEqual(before);
   });
 });
+
+test('solving the daily puzzle on consecutive days shows a streak', async ({ open, context, photo }) => {
+  await context.clock.setSystemTime(new Date('2026-12-22T12:00:00Z')); // a Tuesday, so Easy
+  const home = await open('home/home.html');
+  await home.evaluate(() => chrome.storage.local.set({ 'sudoku.daily-streak.v1': { day: 20261221, count: 2, best: 4 } }));
+  const solve = async (level) => {
+    const page = await open(`game/game.html#daily=20261222-${level}`);
+    await gameReady(page);
+    await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i])), openCells(await currentGame(page)));
+    await expect(page.locator('#banner')).toContainText('Daily puzzle solved in');
+    return page;
+  };
+  const other = await solve('medium'); // offered by older versions; it doesn't count
+  await expect(other.locator('#banner')).not.toContainText('in a row');
+  const page = await solve('easy');
+  await expect(page.locator('#banner')).toContainText('3 days in a row');
+  await photo(page, 'a streak');
+  await expect.poll(() => stored(page, 'sudoku.daily-streak.v1')).toEqual({ day: 20261222, count: 3, best: 4 });
+  await page.reload();
+  await expect(page.locator('#banner')).toContainText('3 days in a row');
+  await expect(page.locator('#practiceTag a')).toHaveText('Daily puzzle');
+});
+
+const prefer = (page, preferences) => page.evaluate((p) => chrome.storage.local.set({ 'sudoku.preferences.v1': p }), preferences);
+const KEYS = { undo: 'z', erase: 'e', notes: 'n', hint: 'h', pause: 'p' };
+
+test('the player can choose other keys, and the page names them', async ({ open, photo }) => {
+  const page = await open('home/home.html');
+  const g = await newGame(page, 'easy'), [a] = openCells(g);
+  await expect(page.locator('#notesBtn')).toHaveAttribute('title', 'Notes (N)');
+  await prefer(page, { keys: { ...KEYS, notes: 'u', pause: 'q', undo: 'b' } }); // as if changed in another tab
+  await expect(page.locator('#notesBtn')).toHaveAttribute('title', 'Notes (U)');
+  await expect(page.locator('[data-tool="undo"]')).toHaveAttribute('title', 'Undo (B)');
+  await expect(page.getByRole('button', { name: 'Pause (Q)' })).toBeVisible();
+  await expect(page.locator('kbd[data-key="pause"]')).toHaveText('Q');
+  await expect(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '../settings/settings.html');
+  await photo(page, 'other keys');
+  await page.reload();
+  await gameReady(page).catch(() => {}); // it may reopen paused
+  if ((await currentGame(page)).paused) {
+    await page.keyboard.press('p'); // no longer means anything
+    await expect(page.locator('#veilTitle')).toHaveText('Paused');
+    await page.keyboard.press('q');
+  }
+  await cell(page, a).click();
+  await page.keyboard.press('n');
+  expect((await currentGame(page)).notesMode).toBe(false);
+  await page.keyboard.press('u');
+  expect((await currentGame(page)).notesMode).toBe(true);
+  await page.keyboard.press('Digit4');
+  await page.keyboard.press('z');
+  expect((await currentGame(page)).notes[a]).toBe(8);
+  await page.keyboard.press('b');
+  expect((await currentGame(page)).notes[a]).toBe(0);
+  await page.keyboard.press('Digit4');
+  await page.keyboard.press('Control+z');
+  expect((await currentGame(page)).notes[a]).toBe(0);
+});
+
+test('shading, the clock and pausing in other tabs can be turned off', async ({ open, photo }) => {
+  const page = await open('home/home.html');
+  const g = await newGame(page, 'easy');
+  await cell(page, g.puzzle.findIndex((v) => v)).click();
+  await expect(page.locator('.c.peer')).not.toHaveCount(0);
+  await prefer(page, { highlightLines: false, highlightSame: false, showClock: false, pauseAway: false });
+  await expect(page.locator('.c.peer, .c.same')).toHaveCount(0);
+  await expect(page.locator('#time')).toBeHidden();
+  await photo(page, 'no shading and no clock');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const { paused, seconds } = await currentGame(page);
+  expect(paused).toBe(false);
+  await expect.poll(async () => (await currentGame(page)).seconds).toBeGreaterThan(seconds);
+  await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i])), openCells(g));
+  await expect(page.locator('#banner')).toContainText('Solved in');
+  await expect(page.locator('#time')).toBeVisible();
+});

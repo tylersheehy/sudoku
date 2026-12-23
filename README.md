@@ -51,6 +51,7 @@ sudoku/
 │   ├── game-scores.js     scoring and the high-scores window
 │   ├── game-screen.js     drawing the board and buttons
 │   ├── ranked-game.js     ranked games: starting one, and the result
+│   ├── ranked-game.css    how the ranked result looks
 │   ├── game-menu.js       the "New game" menu for picking a difficulty
 │   └── game-controls.js   mouse, keyboard, clock, start-up (loads last)
 │

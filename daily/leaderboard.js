@@ -1,78 +1,75 @@
-/* Daily puzzles page: the leaderboard window for one of today's puzzles. Needs cloud.js, levels.js, scores.js,
-   daily-dates.js and dialogs.js. */
-(() => {
+/* Daily puzzle page: today's leaderboard. daily.js says when something it depends on has changed. Nothing is asked of
+   the server unless the player is signed in. Needs cloud.js, scores.js (times) and player-rows.js. */
 'use strict';
 
+const showLeaderboard = (() => {
 const $ = (s) => document.querySelector(s);
-const dialog = $('#boardDialog'), text = $('#boardText'), rows = $('#boardRows'), scroll = $('#boardScroll');
+const text = $('#boardText'), rows = $('#boardRows'), table = $('#boardTable'), loading = $('#boardLoading');
+const FRESH_MS = 60000, RETRY_MS = 10000; // coming back to the tab after this long loads it again
 
-function cellOf(tag, content) {
-  const el = document.createElement(tag);
-  el.append(content);
-  return el;
-}
-// Names come from other players, so they are only ever added as text.
 function entryRow(entry, me) {
   const mine = entry.user_id === me?.user_id;
   const tr = document.createElement('tr');
   if (mine) tr.className = 'mine';
-  const name = cellOf('th', mine ? `${entry.nickname} (you)` : entry.nickname);
-  name.scope = 'row';
-  let report = '';
-  if (!mine) {
-    report = cellOf('button', 'Report');
-    report.type = 'button';
-    report.dataset.user = entry.user_id;
-    report.setAttribute('aria-label', `Report the name ${entry.nickname}`);
-  }
-  tr.append(cellOf('td', String(entry.rank)), name, cellOf('td', String(entry.hints_used)), cellOf('td', fmt(Math.floor(entry.elapsed_ms / 1000))), cellOf('td', report));
+  // A button that was already used says "Reported", so keep it when the list is loaded again.
+  const report = !mine && rows.querySelector(`[data-user="${entry.user_id}"]`)?.closest('td');
+  tr.append(tableCell('td', String(entry.rank)), nameCell(entry, mine), tableCell('td', String(entry.hints_used)),
+    tableCell('td', fmt(Math.floor(entry.elapsed_ms / 1000))), report || reportCell(entry, mine));
   return tr;
 }
 
-let asked = 0;
-async function open(diff) {
-  const day = today(), mine = ++asked;
-  $('#boardTitle').textContent = `${DIFFS[diff].label}, ${dayName(day)}`;
-  text.textContent = 'Loading…';
-  rows.replaceChildren();
-  scroll.hidden = true;
-  dialog.showModal();
-  let board;
-  try {
-    board = await askCloud('leaderboard', { day, difficulty: LEVEL_IDS.indexOf(diff) });
-  } catch (err) {
-    if (mine === asked) text.textContent = err.status === 401 ? 'You have been signed out. Sign in again to see the leaderboard.' : 'The leaderboard could not be loaded. Try again later.';
-    return;
-  }
-  if (mine !== asked) return; // another level was opened meanwhile
-  const { entries, me } = board;
+function show({ entries, me }) {
+  const focused = rows.contains(document.activeElement) ? document.activeElement : null;
   const list = entries.map((e) => entryRow(e, me));
   if (me && !entries.some((e) => e.user_id === me.user_id)) list.push(entryRow(me, me)); // below the top 50
   rows.replaceChildren(...list);
-  scroll.hidden = !list.length;
-  text.textContent = list.length ? 'Fewest hints first, then the fastest time.' : 'Nobody is on this leaderboard yet.';
+  focused?.focus();
+  table.hidden = !list.length;
 }
 
-$('#dailies').addEventListener('click', (e) => {
-  const diff = e.target.closest('[data-board]')?.dataset.board;
-  if (diff) open(diff);
-});
-rows.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-user]');
-  if (!b || b.getAttribute('aria-disabled') === 'true') return;
-  const board = asked;
-  b.setAttribute('aria-disabled', 'true');
+// Replaces this file's own message, but not one about a report.
+let said = '';
+function say(message) {
+  if (message || text.textContent === said) text.textContent = message;
+  said = message;
+}
+
+let asked = 0, shownFor = '', loadedAt = 0;
+async function load(day, difficulty) {
+  const mine = ++asked;
+  loadedAt = Date.now();
+  loading.hidden = !table.hidden;
   try {
-    await askCloud('report', { user: +b.dataset.user });
-    if (board !== asked) return;
-    b.textContent = 'Reported';
-    b.setAttribute('aria-label', 'Reported the name ' + b.closest('tr').querySelector('th').textContent);
-    text.textContent = 'Thank you. The name will be hidden if other players report it too.';
+    const board = await askCloud('leaderboard', { day, difficulty });
+    if (mine !== asked) return; // signed out, or a newer list is on its way
+    show(board);
+    say(table.hidden ? 'Nobody is on the leaderboard yet.' : '');
   } catch (err) {
-    if (board !== asked) return;
-    b.removeAttribute('aria-disabled');
-    text.textContent = 'The report could not be sent. Try again later.';
+    if (mine !== asked) return;
+    loadedAt -= FRESH_MS - RETRY_MS; // try again sooner, when something changes or the player comes back
+    say(err.status === 401 ? 'You have been signed out. Sign in again to see the leaderboard.' : 'The leaderboard could not be loaded. Try again later.');
   }
-});
-enableLightDismiss(dialog);
+  loading.hidden = true;
+}
+function clear() {
+  asked++;
+  rows.replaceChildren();
+  table.hidden = loading.hidden = true;
+  text.textContent = said = '';
+}
+
+handleReports(rows, text);
+
+// day and number (the level's) choose the puzzle. sent: the player's own time has reached the server.
+let shownPuzzle = '';
+return ({ day, number, signedIn, nickname, sent }) => {
+  $('#nameHint').hidden = !signedIn || !!nickname;
+  const puzzle = signedIn ? `${day}-${number}` : '', wanted = signedIn ? `${puzzle} ${sent} ${nickname}` : '';
+  if (puzzle !== shownPuzzle) clear();
+  shownPuzzle = puzzle;
+  if (signedIn && (wanted !== shownFor || Date.now() - loadedAt > FRESH_MS)) {
+    shownFor = wanted;
+    load(day, number);
+  } else if (!signedIn) shownFor = '';
+};
 })();

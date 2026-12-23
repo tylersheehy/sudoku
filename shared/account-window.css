@@ -1,5 +1,5 @@
 /* The account button, and the windows for signing in, the leaderboard name and deleting the account.
-   Used by the home page and the Daily puzzles page. The rest of the windows' look is .menu in theme.css. */
+   Used by the home, Ranked and Daily puzzle pages. The rest of the windows' look is .menu in theme.css. */
 
 .account-btn { min-width: 0; max-width: 200px; padding: 8px 14px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

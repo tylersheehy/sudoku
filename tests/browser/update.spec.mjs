@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, chromium } from '@playwright/test';
 
 const root = path.resolve(process.env.EXTENSION_DIR || fileURLToPath(new URL('../..', import.meta.url)));
-const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'learn', 'stats', 'shared', 'icons'];
+const PARTS = ['manifest.json', 'background', 'home', 'game', 'daily', 'ranked', 'settings', 'learn', 'stats', 'shared', 'icons'];
 
 test('an update that Chrome has not applied is explained', async ({}, testInfo) => {
   const folder = testInfo.outputPath('extension');

@@ -10,6 +10,7 @@ const SAVE_KEYS = {
   stats: 'pencilmark.stats.v1',   // puzzles solved, best score and fastest time per level
   lessons: 'sudoku.learn.v1',     // which lessons are done
   streak: 'sudoku.daily-streak.v1', // days in a row the daily puzzle was solved: { day, count, best }
+  preferences: 'sudoku.preferences.v1', // keyboard shortcuts and board options (see preferences.js)
   // Only used after signing in (see background/):
   account: 'sudoku.account.v1',   // who is signed in
   sync: 'sudoku.sync.v1',         // what has been synced

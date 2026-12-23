@@ -40,7 +40,7 @@ export default [
   {
     files: ['tools/store-screenshots.mjs'], // this too
     languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly',
-      ...Object.fromEntries(['S', 'PEERS', 'ROW', 'COL', '$', 'act', 'engineAct', 'gainTimer', 'sync', 'render', 'save', 'today'].map((n) => [n, 'readonly'])) } },
+      ...Object.fromEntries(['S', 'PEERS', 'ROW', 'COL', '$', 'act', 'engineAct', 'gainTimer', 'sync', 'render', 'save', 'today', 'dailyLevel'].map((n) => [n, 'readonly'])) } },
     rules,
   },
   {

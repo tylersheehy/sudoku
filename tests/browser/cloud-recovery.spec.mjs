@@ -24,7 +24,7 @@ async function play(c, level) {
 }
 
 async function finish(page) {
-  await page.locator('.daily[data-level="easy"] .btn').click();
+  await page.locator('#play').click();
   await gameReady(page);
   await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i])), openCells(await currentGame(page)));
   await expect(page.locator('#banner')).toContainText('Daily puzzle solved');

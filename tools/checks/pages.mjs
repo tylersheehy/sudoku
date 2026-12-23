@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const PAGE_FOLDERS = ['home', 'game', 'learn', 'stats', 'daily'];
+export const PAGE_FOLDERS = ['home', 'game', 'learn', 'stats', 'daily', 'ranked', 'settings'];
 
 export function pages() {
   return PAGE_FOLDERS.filter((d) => fs.existsSync(path.join(root, d))).flatMap((d) =>

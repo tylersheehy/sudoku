@@ -1,4 +1,4 @@
-/* Game part 7 of 7: mouse and keyboard controls, the clock, and starting up. Load this file last. */
+/* Game part 8 of 8: mouse and keyboard controls, the clock, and starting up. Load this file last. */
 'use strict';
 
 /* ---------- Events ---------- */
@@ -18,10 +18,6 @@ padEl.addEventListener('click', (e) => {
   const b = e.target.closest('.num');
   if (b && !b.disabled) input(+b.dataset.d, S.notesMode);
 });
-// Mac keyboards label Backspace as "delete", so match the tooltip to the user's keyboard.
-if (/mac/i.test(navigator.userAgentData?.platform ?? navigator.platform)) {
-  $('[data-tool="erase"]').title = 'Erase (Delete)';
-}
 // Keep keyboard focus on the page when clicking tool buttons with a mouse.
 document.querySelector('.panel').addEventListener('mousedown', (e) => {
   if (e.target.closest('.tool, .num')) e.preventDefault();
@@ -34,7 +30,8 @@ $('#seg').addEventListener('click', (e) => {
 });
 $('#newBtn').addEventListener('click', openNewMenu);
 $('#giveBtn').addEventListener('click', () => {
-  if (S.status === 'playing' && !S.busy) ask('Reveal the solution? This ends the current game.', 'Give up', giveUp);
+  if (S.status !== 'playing' || S.busy) return;
+  ask(S.ranked ? 'Give up? This counts as a loss, and the solution is shown.' : 'Reveal the solution? This ends the current game.', 'Give up', giveUp);
 });
 $('#confirmNo').addEventListener('click', closeAsk);
 $('#confirmYes').addEventListener('click', () => { const fn = pending; closeAsk(); if (fn) fn(); });
@@ -53,6 +50,7 @@ veilActions.addEventListener('click', (e) => {
   else if (b.dataset.act === 'keep') keepPlaying();
   else if (b.dataset.act === 'reload') location.reload();
   else if (b.dataset.act === 'update') chrome.tabs.create({ url: 'chrome://extensions' });
+  else if (b.dataset.act === 'ranked' || (b.dataset.act === 'new' && S.ranked)) startRanked();
   else if (b.dataset.act === 'new') { if (S.day) newGame(S.diff, { day: S.day }); else openNewMenu(); }
 });
 
@@ -84,7 +82,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (S.busy) return;
-  if (S.paused) { if (k === 'p' || k === 'P') pause(false); return; }
+  const letter = k.toLowerCase(), { keys } = preferences;
+  if (S.paused) { if (letter === keys.pause) pause(false); return; }
   if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); move(k); return; }
   if (e.repeat) return; // a held-down key only counts once (otherwise holding H would use every hint)
   const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
@@ -95,34 +94,46 @@ document.addEventListener('keydown', (e) => {
     else input(d, S.notesMode !== e.shiftKey);
     return;
   }
-  switch (k.toLowerCase()) {
-    case 'backspace': case 'delete': case 'e': e.preventDefault(); erase(); break;
-    case 'n': toggleNotes(); break;
-    case 'h': hint(); break;
-    case 'z': case 'u': undo(); break;
-    case 'p': pause(true); break;
-    default: break;
-  }
+  if (k === 'Backspace' || k === 'Delete' || letter === keys.erase) { e.preventDefault(); erase(); }
+  else if (letter === keys.notes) toggleNotes();
+  else if (letter === keys.hint) hint();
+  else if (letter === keys.pause) pause(true);
+  else if (letter === keys.undo || letter === 'u') undo(); // U too, unless it was given to something above
 });
 
-// Stop the clock when the tab is hidden, except in a daily puzzle, where it always runs.
-document.addEventListener('visibilitychange', () => { if (document.hidden && active() && !S.day) pause(true); });
+// Stop the clock when the tab is hidden, unless the player turned that off. In dailies and ranked games it always runs.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && active() && !nonStop() && preferences.pauseAway) pause(true);
+});
+
+// Chrome runs this only once a minute in a tab that has been hidden for a while, so count the time that has really
+// passed. More than that means the computer was asleep, which doesn't count.
+let countedTo = Date.now();
+function secondsPassed() {
+  const now = Date.now(), passed = Math.round((now - countedTo) / 1000);
+  const normal = passed >= 0 && passed <= 90;
+  countedTo = normal ? countedTo + passed * 1000 : now;
+  return normal ? passed : 1;
+}
 
 setInterval(() => {
-  if (clockRuns()) { S.seconds = dailySeconds(); renderTime(); return; }
-  if (S.day || !active() || !engineAct('tick', -1, 1)) return;
-  S.seconds++;
+  if (clockRuns()) { S.seconds = nonStopSeconds(); renderTime(); closeLateRanked(); return; }
+  if (nonStop() || !active()) { countedTo = Date.now(); return; }
+  const passed = secondsPassed(), before = S.seconds;
+  if (!passed || !engineAct('tick', -1, passed)) return;
+  S.seconds += passed;
   renderTime();
-  if (S.seconds % 5 === 0) save();
+  if (Math.floor(S.seconds / 5) > Math.floor(before / 5)) save();
 }, 1000);
 
 /* ---------- Boot ---------- */
 // Opened from a lesson with #practice=<technique>, from the home page with #new=<level>,
-// or from the daily puzzles page with #daily=<day>-<level>.
+// from the daily puzzles page with #daily=<day>-<level>, or with #ranked or #ranked=new for a ranked game.
 (async () => {
-  await loadScores();
+  await Promise.all([loadScores(), loadPreferences()]);
   const [, day, dailyLevel] = /^#daily=(\d{8})-([a-z]+)$/.exec(location.hash) || [];
   if (DIFFS[dailyLevel]) { await openDaily(dailyLevel, +day); return; }
+  if (/^#ranked(=new)?$/.test(location.hash)) { await (location.hash === '#ranked' ? openRanked() : startRanked()); return; }
   const wanted = (/^#practice=([a-z-]+)$/.exec(location.hash) || [])[1];
   const level = (/^#new=([a-z]+)$/.exec(location.hash) || [])[1];
   if (wanted || level) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
@@ -138,7 +149,7 @@ setInterval(() => {
   }
 })().catch((err) => {
   console.warn('The game could not start:', err);
-  showProblem('engine', S.diff, S.day);
+  showProblem('engine', S.diff, S.day, S.ranked);
 });
 
 // The address keeps the day, so reloading the page returns to the same puzzle even after midnight.

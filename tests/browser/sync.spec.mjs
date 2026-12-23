@@ -109,7 +109,7 @@ test('a daily puzzle continues on another computer with the same clock', async (
   const one = await signedIn(computer), two = await signedIn(computer);
   const openDaily = async (c) => {
     const page = await c.open('daily/daily.html');
-    await page.locator('.daily[data-level="easy"] .btn').click();
+    await page.locator('#play').click();
     await gameReady(page);
     return page;
   };

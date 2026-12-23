@@ -1,4 +1,4 @@
-/* Shared by the home page and the Daily puzzles page: the account button at the top, and its windows for signing in,
+/* Shared by the home, Ranked, Daily puzzle and Settings pages: the account button at the top, and its windows for signing in,
    the leaderboard name and deleting the account. Everyone starts as a guest. The requests themselves are made by
    background/account.js. Any button marked data-open-account opens the window. Needs save-data.js, cloud.js and
    dialogs.js. */
@@ -33,7 +33,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <dialog class="menu wide" id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteHelp">
   <form method="dialog">
     <h1 id="deleteTitle">Delete your account?</h1>
-    <p id="deleteHelp">This removes your name, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
+    <p id="deleteHelp">This removes your name, your rank, your leaderboard times and your synced games from the server for good. Games and scores on this computer stay.</p>
     <button value="" class="btn" autofocus>Keep my account</button>
     <button value="delete" class="btn danger">Delete my account</button>
   </form>
@@ -46,7 +46,7 @@ const deleteDialog = $('#deleteDialog');
 const OFFLINE = 'The server could not be reached. Try again later.';
 
 const TEXTS = {
-  out: 'Compare your daily times with other players, and carry your games between computers.',
+  out: 'Play ranked games, compare your times with other players, and carry your games between computers.',
   expired: 'You have been signed out because it has been a while. Sign in again to keep syncing. Your games are still here.',
 };
 
@@ -89,11 +89,13 @@ async function show() {
   $('#accountTitle').textContent = signedIn ? 'Your account' : 'Sign in';
   $('#accountClose').textContent = signedIn ? 'Close' : 'Keep playing as a guest';
   const topButton = $('.account-btn');
-  topButton.textContent = signedIn ? account.nickname || 'Your account' : 'Sign in';
-  topButton.classList.toggle('primary', !signedIn);
-  if (account.nickname && signedIn) topButton.setAttribute('aria-label', `Your account, ${account.nickname}`);
-  else topButton.removeAttribute('aria-label');
-  // Only on the home page, and only on the Daily puzzles page.
+  if (topButton) { // not on the Settings page, which shows the account itself
+    topButton.textContent = signedIn ? account.nickname || 'Your account' : 'Sign in';
+    topButton.classList.toggle('primary', !signedIn);
+    if (account.nickname && signedIn) topButton.setAttribute('aria-label', `Your account, ${account.nickname}`);
+    else topButton.removeAttribute('aria-label');
+  }
+  // Only on the home page, and only on the Daily puzzle page.
   const guest = $('#guest'), boardHint = $('#boardHint');
   if (guest) {
     guest.hidden = signedIn;

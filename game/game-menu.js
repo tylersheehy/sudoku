@@ -1,4 +1,4 @@
-/* Game part 6 of 7: the "New game" menu that asks which difficulty to play. Needs game-rules.js and game-screen.js.
+/* Game part 6 of 8: the "New game" menu that asks which difficulty to play. Needs game-rules.js and game-screen.js.
    The browser's <dialog> handles centring, the dimmed background, Esc, and returning focus. */
 'use strict';
 

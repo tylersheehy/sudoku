@@ -1,11 +1,12 @@
-/* Game part 4 of 7: scoring and the high-scores window. Needs game-rules.js. */
+/* Game part 4 of 8: scoring, the daily streak and the high-scores window. Needs game-rules.js. */
 'use strict';
 
 /* ---------- Score and high scores ---------- */
-let scores = [], stats = null;
+let scores = [], stats = null, streak = null;
 async function loadScores() {
   scores = cleanScores(await storeGet(SCORES));
   stats = cleanStats(await storeGet(SAVE_KEYS.stats), scores);
+  streak = await storeGet(SAVE_KEYS.streak);
 }
 
 const total = () => Math.round(S.score * DIFFS[S.diff].mult);
@@ -24,6 +25,18 @@ function recordScore() {
   storeSet(SAVE_KEYS.stats, stats);
   S.entryId = entry.id;
   return scores.findIndex((x) => x.id === entry.id) + 1;
+}
+
+// Days in a row. Only the day's own puzzle counts, not the other levels that older versions offered.
+const isDailyPuzzle = () => S.day > 0 && S.diff === dailyLevel(S.day);
+function countStreak() {
+  if (!isDailyPuzzle()) return;
+  streak = addToStreak(streak, S.day);
+  storeSet(SAVE_KEYS.streak, streak);
+}
+function streakText() {
+  const days = isDailyPuzzle() ? streakNow(streak) : 0;
+  return days > 1 ? ` <b>${days} days in a row.</b>` : days ? ' Solve tomorrow\u2019s too to start a streak.' : '';
 }
 
 let gainTimer = 0;

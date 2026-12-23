@@ -4,6 +4,7 @@
 
 const RANKS = ['Bronze', 'Silver', 'Gold', 'Emerald', 'Diamond', 'Master', 'Grandmaster', 'Legend'];
 const DIVISIONS = ['I', 'II', 'III'];
+const RANK_LEVELS = ['easy', 'medium', 'hard', 'expert', 'evil', 'insane', 'insane', 'insane']; // the puzzles each rank gets
 const RANK_IMAGES = new URL('ranks.svg', document.currentScript.src).href;
 
 // { rank: 0-7, tier: 0-2, name: 'Gold II', into: 0-100 points into the division, next: the division above, or '' }
@@ -18,6 +19,7 @@ function rankEmblem(rank, tier = -1) {
   const mark = document.createElement('span');
   mark.className = 'emblem';
   mark.setAttribute('aria-hidden', 'true');
+  mark.dataset.rank = RANKS[rank].toLowerCase(); // its colour, in ranks.css
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
   use.setAttribute('href', `${RANK_IMAGES}#${RANKS[rank].toLowerCase()}`);
@@ -33,3 +35,10 @@ function rankBadge(points) {
   el.append(rankEmblem(rank, tier), name);
   return el;
 }
+// "40 points to Gold III"
+function pointsToNext(points) {
+  const { into, next } = rankOf(points), left = 100 - into;
+  return next ? `${left} ${left === 1 ? 'point' : 'points'} to ${next}` : 'The top division. Your points have no limit.';
+}
+// Whether `player` is a standing as the server sends it (SAVE_KEYS.rank).
+const isStanding = (player) => Number.isFinite(player?.points) && player.points >= 0;

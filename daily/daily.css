@@ -1,47 +1,69 @@
-/* Daily puzzles page. Colours, fonts and buttons come from shared/theme.css. */
+/* Daily puzzle page. Colours, fonts and buttons come from shared/theme.css. */
 
-.dpage { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.dpage { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .dhead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 4px double var(--ink); }
 .dhead h1 { flex: 1; font: 700 34px/1.1 var(--font-print); }
-.intro { margin: 0; color: var(--muted); }
-.intro b { font: 700 22px/1.2 var(--font-print); color: var(--ink); margin-inline-end: 8px; }
-.intro.rules { max-width: 62ch; }
+.dpage p { margin: 0; }
+.dpage a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#streakNext { text-wrap: balance; }
+.rules { max-width: 62ch; padding-inline: 4px; color: var(--muted); }
+.card { padding: 20px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.card > h2 { font: 700 20px/1.2 var(--font-print); }
+.hint { color: var(--muted); font-size: 14px; }
 .link { padding: 4px 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; }
 
-/* One row per level: name, how it is going, and a button */
-.dailies { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
-.daily {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.daily h2 { font: 700 20px/1.2 var(--font-print); }
-.daily p { grid-column: 1; margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.daily .won { color: var(--good); font-weight: 600; }
-.daily .btn { grid-column: 2; grid-row: 1 / span 2; min-width: 104px; text-align: center; text-decoration: none; }
-.daily .unfinished { grid-column: 1 / -1; }
-.daily .unfinished a { color: var(--accent); font-weight: 600; }
-.daily .note { grid-column: 1 / -1; }
-.daily .board-btn { grid-column: 1; justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; }
+/* Today's puzzle, with the streak beside it */
+.daily { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 16px 24px; }
+.puzzle { display: grid; justify-items: start; align-content: start; gap: 6px; }
+.kicker { color: var(--muted); font-weight: 600; }
+.puzzle h2 { font: 700 44px/1.1 var(--font-print); }
+.state { color: var(--muted); font-variant-numeric: tabular-nums; }
+.state.won { color: var(--good); font-weight: 600; }
+.puzzle .btn { min-width: 160px; margin-top: 10px; font-size: 17px; text-align: center; text-decoration: none; }
+.note { font-size: 14px; }
+.streak { display: grid; align-content: start; gap: 4px; padding-inline-start: 24px; border-inline-start: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.streak-days { font-weight: 600; color: var(--ink); }
+.streak-days b { display: block; font: 700 44px/1.1 var(--font-clue); } /* its 0 does not look like an o */
+.next { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* The leaderboard window. The rest of its look is .menu in theme.css and account-window.css. */
-.board-scroll { overflow: auto; max-height: min(440px, 60vh); }
-.board-scroll:focus-visible { outline: 2px solid var(--accent); }
-.board-scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.board-scroll th, .board-scroll td { padding: 8px 6px; text-align: start; }
-.board-scroll thead th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
-.board-scroll tbody th { font-weight: 600; overflow-wrap: anywhere; }
-.board-scroll tbody tr { border-top: 1px solid var(--line); }
-.board-scroll .mine { background: var(--accent-soft); }
-.board-scroll button { padding: 6px; border: 0; background: none; font-size: 13px; color: var(--accent); text-decoration: underline; }
-.board-scroll button:focus-visible { outline-offset: -1px; }
-.board-scroll button[aria-disabled="true"] { color: var(--muted); text-decoration: none; cursor: default; }
-.board-scroll { scroll-padding-block-start: 36px; }
-.dpage a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Puzzles started earlier and not finished */
+.unfinished-list { list-style: none; margin: 0; padding: 0 4px; display: grid; gap: 8px; }
+.unfinished a { color: var(--accent); font-weight: 600; }
+
+/* The week: a bar for each day, taller for harder puzzles */
+.week { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.week li { display: grid; align-content: end; justify-items: center; font-size: 13px; color: var(--muted); }
+.week .bar { width: 100%; height: calc(var(--level) * 10px); margin-bottom: 6px; border-radius: 4px; background: var(--same); }
+.week .weekday { font-weight: 600; }
+.week [aria-current] { color: var(--ink); font-weight: 700; }
+.week [aria-current] .bar { background: var(--accent); }
+.week [aria-current] .weekday { padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+
+/* Today's leaderboard */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.board p:empty { margin-top: -6px; } /* no gap, but still there for screen readers to watch */
+.board table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.board th, .board td { padding: 8px 6px; text-align: start; }
+.board thead th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
+.board tbody th { font-weight: 600; overflow-wrap: anywhere; }
+.board tbody tr { border-top: 1px solid var(--line); }
+.board .mine { background: var(--accent-soft); }
+.board td button { min-block-size: 24px; padding: 4px 6px; border: 0; background: none; font-size: 13px; color: var(--accent); text-decoration: underline; }
+.board td:last-child { text-align: end; }
+.board td button[aria-disabled="true"] { color: var(--muted); text-decoration: none; cursor: default; }
+html { scroll-padding-block-start: 44px; } /* so the sticky headings don't cover a focused button */
+
+@media (max-width: 560px) {
+  .daily { grid-template-columns: minmax(0, 1fr); }
+  .streak { padding: 14px 0 0; border-inline-start: 0; border-top: 1px solid var(--line); }
+  .streak-days b { display: inline; font-size: 28px; }
+}
 @media (max-width: 460px) {
-  .board-scroll th, .board-scroll td { padding: 8px 3px; }
-  .board-scroll table { font-size: 14px; }
   .dhead h1 { font-size: 26px; }
+  .card { padding: 16px; }
+  .week { gap: 3px; }
+  .week li { font-size: 11px; }
+  .week [aria-current] .weekday { padding: 0 5px; }
+  .board th, .board td { padding: 8px 3px; }
+  .board table { font-size: 14px; }
 }

@@ -1,10 +1,11 @@
 // Keeps saved games and progress the same on every computer the player signs in on. The newest save wins.
 // Saved: { offset, slots: { <slot>: { revision, editedAt } }, progressText, progressEditedAt }
 //   offset: how far this computer's clock is behind the server's, in milliseconds
-//   progressText: the scores, statistics and lessons as last sent or received
+//   rankedOffset: the same as offset, measured when the ranked game started
+//   progressText: the scores, statistics, lessons and daily streak as last sent or received
 const DAILY_SLOTS = LEVEL_IDS.map((level, i) => ({ slot: 'daily-' + i, key: SAVE_KEYS.daily + level }));
 const GAME_SLOTS = [{ slot: 'game', key: SAVE_KEYS.game }, ...DAILY_SLOTS];
-const PROGRESS = { scores: SAVE_KEYS.scores, stats: SAVE_KEYS.stats, lessons: SAVE_KEYS.lessons };
+const PROGRESS = { scores: SAVE_KEYS.scores, stats: SAVE_KEYS.stats, lessons: SAVE_KEYS.lessons, streak: SAVE_KEYS.streak };
 
 const getSync = async () => ({ offset: 0, slots: {}, progressText: '', progressEditedAt: 0, ...await storeGet(SAVE_KEYS.sync) });
 const saveSync = (sync) => chrome.storage.local.set({ [SAVE_KEYS.sync]: sync });
@@ -17,7 +18,7 @@ async function progressText() {
   const parts = Object.entries(PROGRESS).filter(([, key]) => saved[key] !== undefined).map(([name, key]) => [name, saved[key]]);
   return parts.length ? JSON.stringify(sorted({ v: 1, ...Object.fromEntries(parts) })) : '';
 }
-// Called when scores, statistics or lessons change, to remember when.
+// Called when scores, statistics, lessons or the streak change, to remember when.
 async function noteProgress() {
   const sync = await getSync();
   if (await progressText() === sync.progressText) return false; // our own change, from another computer
@@ -45,6 +46,7 @@ async function takeCloudCopy({ slot, key }, cloud, sync) {
     sync.progressText = JSON.stringify(sorted(progress));
     sync.slots[slot] = { revision: cloud.revision, editedAt: movedAt };
     await saveSync(sync); // first, so noteProgress knows this change isn't the player's
+    // Older versions don't send a streak. This computer's own is kept then.
     const values = Object.entries(PROGRESS).filter(([name]) => progress[name] !== undefined);
     await chrome.storage.local.set(Object.fromEntries(values.map(([name, k]) => [k, progress[name]])));
     return;

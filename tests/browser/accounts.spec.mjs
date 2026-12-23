@@ -2,8 +2,8 @@
 import { test, expect, signIn, openAccount, closeAccount } from './computers.mjs';
 import { currentGame, gameReady, cell, openCells } from './extension.mjs';
 
-async function solveDaily(page, level) {
-  await page.locator(`.daily[data-level="${level}"] .btn`).click();
+async function solveDaily(page) {
+  await page.locator('#play').click();
   await gameReady(page);
   const g = await currentGame(page), open = openCells(g), last = open.pop();
   // Clicking every cell is tested in daily.spec.mjs. Here only the last move is made by hand, to save time.
@@ -13,10 +13,10 @@ async function solveDaily(page, level) {
   await expect(page.locator('#banner')).toContainText('Daily puzzle solved in');
   await page.locator('#practiceTag a').click();
 }
-const row = (page, level) => page.locator(`.daily[data-level="${level}"]`);
+const todays = (page) => page.locator('#today');
 async function chooseName(page, name) {
   await openAccount(page);
-  await page.getByRole('button', { name: /Choose a name|Change name/ }).click();
+  await page.locator('#accountActions').getByRole('button', { name: /Choose a name|Change name/ }).click();
   await page.locator('#nameInput').fill(name);
   await page.getByRole('button', { name: 'Save name' }).click();
 }
@@ -24,7 +24,7 @@ async function chooseName(page, name) {
 test('nothing is sent to the server before signing in', async ({ computer, server }) => {
   const { open, sync } = await computer();
   const page = await open('daily/daily.html');
-  await solveDaily(page, 'easy');
+  await solveDaily(page);
   await open('home/home.html');
   await sync();
   expect(server.requests).toEqual([]);
@@ -65,7 +65,7 @@ test('sign in, choose a name and see the leaderboard', async ({ computer, server
   const anna = await computer({ google: 'anna' });
   const page = await anna.open('daily/daily.html');
   await photo(page, '1 signed out');
-  await solveDaily(page, 'easy'); // before signing in: sent afterwards
+  await solveDaily(page); // before signing in: sent afterwards
   await signIn(page);
   await expect.poll(() => Object.keys(server.user('anna').scores).length).toBe(1);
   await chooseName(page, 'a!');
@@ -84,10 +84,9 @@ test('sign in, choose a name and see the leaderboard', async ({ computer, server
   await his.getByRole('button', { name: 'Save name' }).click();
   await expect(his.locator('#nameDialog')).toBeHidden();
   await closeAccount(his);
-  await solveDaily(his, 'easy');
+  await solveDaily(his);
   await expect.poll(() => Object.keys(server.user('ben').scores).length).toBe(1);
   await photo(his, '3 signed in');
-  await row(his, 'easy').getByRole('button', { name: 'Easy leaderboard' }).click();
   await expect(his.locator('#boardRows tr')).toHaveCount(2);
   await expect(his.locator('#boardRows .mine')).toContainText('Ben (you)');
   await photo(his, '4 leaderboard');
@@ -101,13 +100,13 @@ test('a daily finished offline is sent once, after the connection returns', asyn
   const page = await c.open('daily/daily.html');
   await signIn(page);
   server.online = false;
-  await solveDaily(page, 'easy');
-  await expect(row(page, 'easy')).toContainText('once the server can be reached');
+  await solveDaily(page);
+  await expect(todays(page)).toContainText('once the server can be reached');
   await expect.poll(() => c.worker.evaluate(async () => !!await chrome.alarms.get('cloud'))).toBe(true); // it will try again
   server.online = true;
   await c.sync();
   await c.sync();
-  await expect(row(page, 'easy')).not.toContainText('once the server can be reached');
+  await expect(todays(page)).not.toContainText('once the server can be reached');
   expect(server.requests.filter((r) => r === 'POST /v1/daily/submit')).toHaveLength(1);
 });
 
@@ -116,8 +115,8 @@ test('a result the server refuses is explained and not sent again', async ({ com
   const page = await c.open('daily/daily.html');
   await signIn(page);
   server.submitError = [400, 'too fast'];
-  await solveDaily(page, 'easy');
-  await expect(row(page, 'easy')).toContainText('faster than the server accepts');
+  await solveDaily(page);
+  await expect(todays(page)).toContainText('faster than the server accepts');
   await c.sync();
   expect(server.requests.filter((r) => r === 'POST /v1/daily/submit')).toHaveLength(1);
 });
