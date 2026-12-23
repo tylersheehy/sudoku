@@ -155,8 +155,10 @@ test.describe('when the engine cannot load', () => {
     const page = await open('home/home.html');
     await newGame(page, 'easy');
     await gameSaved(page);
-    const before = await stored(page, 'sudoku.game.v2');
+    await page.waitForTimeout(1200); // closing the page then saves a newer time, so read the save afterwards
     await page.close();
+    const home = await open('home/home.html');
+    const before = await stored(home, 'sudoku.game.v2');
     await context.addInitScript(() => {
       WebAssembly.instantiate = WebAssembly.instantiateStreaming = () => Promise.reject(new Error('WebAssembly is off'));
     });
