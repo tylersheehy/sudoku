@@ -1,5 +1,6 @@
 #!/bin/bash
-# Saves a checked copy of the database in /var/backups/sudoku and keeps the newest 14. setup.sh runs it every night.
+# Saves a checked copy of the database in /var/backups/sudoku and deletes copies before they are 14 days old, as the
+# privacy policy promises. setup.sh runs it every night.
 # These copies are on the same machine: download them too, with tools/download-backup.ps1.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -13,5 +14,5 @@ docker compose cp server:/tmp/backup.db "$copy"
 docker compose exec -T server rm -f /tmp/backup.db
 chown "${owner:-root}" "$copy"
 chmod 600 "$copy"
-find "$folder" -name 'sudoku-*.db' | sort | head -n -14 | xargs -r rm --
+find "$folder" -name 'sudoku-*.db' -mmin +$((13 * 24 * 60)) -delete
 echo "$copy"
