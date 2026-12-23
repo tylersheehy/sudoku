@@ -12,6 +12,8 @@ Planned as 1.2.0. The public server is running, and syncing works with a real Go
 - Ranked games. Press "Play ranked", and the game picks a puzzle to match your rank. Win points to climb from Bronze to Legend, with three divisions in each rank. Speed, no mistakes and winning in a row earn more. There are no hints, and three mistakes is a loss. Your first five games count double and can't lose you points. Needs signing in.
 - A main leaderboard, ordered by rank points.
 - One daily puzzle instead of six. It is the same for everyone and gets harder from Monday to Sunday. It has its own leaderboard, right on the page, and counts how many days in a row you've solved it.
+- A Settings page. Change your leaderboard name, sign out or delete your account. Choose your own keys for undo, erase, notes, hint and pause. Pick the theme, how the board is shaded, whether the clock shows, and whether leaving the tab pauses the game.
+- Your rank and the top of the main leaderboard are on the home page.
 - Optional sign-in with Google, from a button at the top of the home, Ranked and Daily puzzle pages. Everyone starts as a guest. Playing without it works as before, and nothing is sent anywhere until you sign in.
 - A leaderboard for the daily puzzle, under a name you choose. Puzzles finished offline, or up to a week before signing in, are sent later.
 - Saved games, scores, statistics and finished lessons follow you between computers. The newest save wins.

@@ -40,7 +40,7 @@ Shared code: `shared/ranks.js` (badges and points), `shared/ranks.svg`, `shared/
 
 ## Done
 
-Server code for ranked games.
+Server code for ranked games. The Settings page (`settings/`, `shared/preferences.js`), added at the owner's request with the rank and leaderboard on the home page.
 
 ## Next
 

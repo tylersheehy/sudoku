@@ -32,6 +32,11 @@ sudoku/
 │   ├── leaderboard.js     today's leaderboard
 │   └── daily.js           today's puzzle, how far you've got, and your streak
 │
+├── settings/          The Settings page (opened from the gear on the home and game pages)
+│   ├── settings.html      the page itself: account, keyboard and preferences
+│   ├── settings.css       how it looks
+│   └── settings.js        saves your choices
+│
 ├── stats/             The Statistics page (opened from the home page)
 │   ├── stats.html         the page itself: a summary of all levels, and each level's numbers
 │   ├── stats.css          how it looks
@@ -70,6 +75,7 @@ sudoku/
 │   ├── grid.js            which row, column and box each cell is in
 │   ├── daily-dates.js     which day it is, how hard its puzzle is, and streaks
 │   ├── ranks.js, ranks.css, ranks.svg   the rank badges, from Bronze to Legend
+│   ├── preferences.js     your keyboard shortcuts and board options
 │   ├── player-rows.js     names on a leaderboard, and reporting one
 │   ├── new-puzzle.js      asks for a new puzzle
 │   ├── account-window.js  the account button at the top of the home, Ranked and Daily pages, and its windows

@@ -4,11 +4,11 @@
   const KEY = 'sudoku.theme';
   const meta = document.querySelector('meta[name="color-scheme"]');
   const read = () => { try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
-  const apply = (t) => { meta.content = t; };
+  const choices = () => document.querySelectorAll('input[name="theme"]'); // on the Settings page
+  const apply = (t) => { meta.content = t; choices().forEach((c) => { c.checked = c.value === t; }); };
   apply(read());
 
-  function toggle() {
-    const next = meta.content === 'dark' ? 'light' : 'dark';
+  function choose(next) {
     apply(next);
     try {
       if (next === 'dark') localStorage.setItem(KEY, 'dark');
@@ -20,6 +20,8 @@
   window.addEventListener('storage', (e) => { if (e.key === KEY) apply(read()); });
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', toggle));
+    document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', () => choose(meta.content === 'dark' ? 'light' : 'dark')));
+    apply(meta.content);
+    choices().forEach((c) => c.addEventListener('change', () => choose(c.value)));
   });
 })();

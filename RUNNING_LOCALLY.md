@@ -24,7 +24,7 @@ The folder layout is explained in [README.md](README.md).
 
 After changing any file, go to `chrome://extensions` and click the **reload** (circular arrow) button on the Sudoku card, then refresh the game tab.
 
-- Changes inside `home/`, `game/`, `ranked/`, `daily/`, `learn/`, `stats/` and `shared/` only need a tab refresh once the extension has been reloaded.
+- Changes inside `home/`, `game/`, `ranked/`, `daily/`, `learn/`, `stats/`, `settings/` and `shared/` only need a tab refresh once the extension has been reloaded.
 - If the game says it could not start after you update the files, Chrome is still using the old `manifest.json`. Click **reload** on the extension's card.
 - Changes to `manifest.json` or anything in `background/` always need the reload button.
 
@@ -78,7 +78,7 @@ GitHub runs the same checks on every push, plus clang-tidy, memory checks, test 
 powershell -ExecutionPolicy Bypass -File tools/package.ps1
 ```
 
-This creates `dist/sudoku-<version>.zip` containing only what Chrome needs: `manifest.json` and the `background/`, `home/`, `game/`, `ranked/`, `daily/`, `learn/`, `stats/`, `shared/` and `icons/` folders. A new file in one of those folders is included automatically. Bump `version` in `manifest.json` before each upload. Listing text, permission justifications and the privacy policy live in `CHROMEWEBSTORE.md`.
+This creates `dist/sudoku-<version>.zip` containing only what Chrome needs: `manifest.json` and the `background/`, `home/`, `game/`, `ranked/`, `daily/`, `learn/`, `stats/`, `settings/`, `shared/` and `icons/` folders. A new file in one of those folders is included automatically. Bump `version` in `manifest.json` before each upload. Listing text, permission justifications and the privacy policy live in `CHROMEWEBSTORE.md`.
 
 Requires Chrome 116 or later.
 

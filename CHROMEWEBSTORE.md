@@ -34,6 +34,7 @@ A "basics" lesson that explains Sudoku words like box, unit and candidate, with 
 A home page to start a new game, continue your saved one, and see your top scores
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
+Settings for your own keyboard shortcuts, board shading and clock
 <!-- This text is for 1.2.0. Paste it into the dashboard when 1.2.0 is submitted. -->
 
 How to use:
