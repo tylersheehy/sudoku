@@ -12,3 +12,6 @@ client_secret*.json
 
 # Xcode: per-person settings and build output
 xcuserdata/
+
+# Personal Claude Code settings (can hold local paths and details)
+.claude/settings.local.json
