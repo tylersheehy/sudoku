@@ -1,0 +1,189 @@
+# Checks every push and pull request. publish.yml runs the same checks before a release.
+# "CI passed" at the end is the one result to require before merging.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CLANG_TOOLS: 23.1.8 # clang-format and clang-tidy
+
+jobs:
+  lint:
+    name: Lint and formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: JavaScript and project rules
+        run: npm run lint
+      - name: Install C++ tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build clang
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install -q "clang-format==$CLANG_TOOLS" "clang-tidy==$CLANG_TOOLS"
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+      - name: C++ layout (clang-format)
+        run: clang-format --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp
+      - name: C++ mistakes (clang-tidy)
+        run: |
+          cmake -S . -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          printf '%s\n' engine/*.cpp | xargs -P 4 -n 1 clang-tidy -p build/lint --quiet
+      - name: Workflow files (actionlint)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  engine:
+    name: Engine (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: release, type: Release, sanitize: 'OFF' }
+          - { name: memory checks, type: RelWithDebInfo, sanitize: 'ON' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - name: Build
+        run: |
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SANITIZE=${{ matrix.sanitize }}
+          cmake --build build/native --parallel
+      - name: Test
+        run: ctest --test-dir build/native --output-on-failure --parallel 4
+
+  coverage:
+    name: Test coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang llvm
+      - name: Build
+        run: |
+          cmake -S . -B build/coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_COVERAGE=ON
+          cmake --build build/coverage --parallel
+      - name: Measure
+        run: node tools/checks/coverage.mjs build/coverage
+
+  fixtures:
+    name: Original solver fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: node tools/export-fixtures.mjs --check
+
+  wasm:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: Install Emscripten
+        run: |
+          version=$(tr -d '[:space:]' < tools/emsdk-version.txt)
+          git clone -q --depth 1 --branch "$version" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$version"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$version"
+          sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Build
+        run: |
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/wasm --parallel
+      # If the comparison below fails after an engine change, copy these two files into shared/wasm/.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm
+          path: |
+            build/wasm/sudoku.js
+            build/wasm/sudoku.wasm
+      - name: Committed files match the source
+        run: |
+          for f in sudoku.js sudoku.wasm; do
+            cmp "build/wasm/$f" "shared/wasm/$f" || { echo "::error::shared/wasm/$f is out of date. Copy it from this run's wasm artifact."; exit 1; }
+          done
+      - name: Test the committed files
+        run: node --test "tests/extension/*.test.mjs"
+
+  extension:
+    name: Extension in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - name: Build the store package
+        shell: pwsh
+        run: ./tools/package.ps1
+      - name: Check its contents
+        run: |
+          unzip -q dist/*.zip -d dist/unpacked
+          cd dist/unpacked
+          test -f manifest.json
+          if find . -type f | grep -vE '^\./(manifest\.json|(background|home|game|learn|stats|daily|shared|icons)/.+)$'; then
+            echo "::error::The package contains files that should not ship."; exit 1
+          fi
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Play it in Chrome
+        run: npm run test:browser
+        env:
+          EXTENSION_DIR: dist/unpacked
+      # Download "browser-report" and open index.html to see screenshots and video of every test.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-report
+          path: build/browser-report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension
+          path: dist/*.zip
+
+  passed:
+    name: CI passed
+    if: always()
+    needs: [lint, engine, coverage, fixtures, wasm, extension]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

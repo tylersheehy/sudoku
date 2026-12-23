@@ -1,0 +1,45 @@
+// JavaScript checks. Looks for mistakes, not style.
+import js from '@eslint/js';
+import globals from 'globals';
+import { pages, topLevelNames } from './tools/checks/pages.mjs';
+
+const rules = {
+  ...js.configs.recommended.rules,
+  // Scripts on a page share top-level names, so a name unused in its own file may be used in another.
+  'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
+  'no-empty': ['error', { allowEmptyCatch: true }],
+  'no-eval': 'error',
+  'no-implied-eval': 'error',
+  'no-new-func': 'error',
+  eqeqeq: 'error',
+};
+
+// Each script may use the names defined by the other scripts on its page. A name from a script the page
+// forgot to load is reported as undefined.
+const others = new Map();
+for (const { scripts } of pages()) {
+  for (const s of scripts) {
+    const set = others.get(s) || others.set(s, new Set()).get(s);
+    for (const o of scripts) if (o !== s) topLevelNames(o).forEach((n) => set.add(n));
+  }
+}
+const pageScripts = [...others].map(([file, names]) => ({
+  files: [file],
+  languageOptions: {
+    sourceType: 'script',
+    globals: { ...globals.browser, chrome: 'readonly', ...Object.fromEntries([...names].map((n) => [n, 'writable'])) },
+  },
+  rules: { ...rules, 'no-redeclare': 'off' },
+}));
+
+export default [
+  { ignores: ['build/', 'dist/', 'shared/wasm/', '.agents/', '.claude/'] },
+  ...pageScripts,
+  { files: ['background/*.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker, chrome: 'readonly' } }, rules },
+  { files: ['**/*.mjs'], languageOptions: { globals: globals.node }, rules },
+  {
+    files: ['tests/browser/*.mjs'], // these also contain small pieces that run inside the page
+    languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly', LESSONS: 'readonly' } },
+    rules: { ...rules, 'no-empty-pattern': 'off' }, // Playwright requires the {} argument
+  },
+];

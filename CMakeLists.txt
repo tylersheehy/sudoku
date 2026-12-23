@@ -5,6 +5,7 @@ project(sudoku LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+option(SUDOKU_COVERAGE "Record which lines the tests run" OFF)
 option(SUDOKU_SANITIZE "Stop on memory errors and undefined behaviour" OFF)
 
 add_library(engine STATIC
@@ -17,6 +18,11 @@ if(SUDOKU_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
   target_compile_options(engine PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)
+endif()
+
+if(SUDOKU_COVERAGE)
+  target_compile_options(engine PUBLIC -fprofile-instr-generate -fcoverage-mapping)
+  target_link_options(engine PUBLIC -fprofile-instr-generate)
 endif()
 
 if(EMSCRIPTEN)

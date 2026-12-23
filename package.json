@@ -1,0 +1,22 @@
+{
+  "name": "sudoku-for-fun",
+  "private": true,
+  "description": "Tools for checking the code. Nothing here ships in the extension.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0 && node tools/checks/project.mjs",
+    "test": "node --test \"tests/extension/*.test.mjs\"",
+    "test:browser": "playwright test",
+    "fixtures": "node tools/export-fixtures.mjs --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "espree": "11.2.0",
+    "globals": "17.15.1"
+  }
+}

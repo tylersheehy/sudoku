@@ -1,0 +1,5 @@
+# False alarms: example code in documentation, where the "key" is the name of a browser setting.
+95e787b196bba4dc5300d813778e77e5e49b170d:.agents/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
+95e787b196bba4dc5300d813778e77e5e49b170d:.agents/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201
+95e787b196bba4dc5300d813778e77e5e49b170d:.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:187
+95e787b196bba4dc5300d813778e77e5e49b170d:.claude/skills/modern-web-guidance/guides/security/client-side-encryption.md:generic-api-key:201

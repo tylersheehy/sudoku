@@ -51,7 +51,23 @@ node --test "tests/extension/*.test.mjs"
 node tools/export-fixtures.mjs --check
 ```
 
-GitHub runs the same checks on every push. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
+Check the code before pushing (run `npm ci` once first):
+
+```
+npm run lint
+clang-format -i engine/*.cpp engine/*.hpp tests/engine/*.cpp
+```
+
+Play the extension automatically in a real browser (run `npx playwright install chromium` once first), then open the report with its screenshots and videos:
+
+```
+npm run test:browser
+npx playwright show-report build/browser-report
+```
+
+On GitHub the same report is attached to every CI run as `browser-report`.
+
+GitHub runs the same checks on every push, plus clang-tidy, memory checks, test coverage and a test package. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
 
 ## Packaging for the Chrome Web Store
 
