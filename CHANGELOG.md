@@ -13,6 +13,7 @@ Nothing yet.
 Includes everything listed under 1.1.0, which was never released on its own.
 
 ### For players
+- A new icon in the colours of the game: one Sudoku box on paper, with a blue cell in the middle.
 - Ranked games. Press "Play ranked", and the game picks a puzzle to match your rank. Win points to climb from Bronze to Legend, with three divisions in each rank. Speed, no mistakes and winning in a row earn more. There are no hints, and three mistakes is a loss. Your first five games count double and can't lose you points. Needs signing in.
 - A main leaderboard, ordered by rank points.
 - One daily puzzle instead of six. It is the same for everyone and gets harder from Monday to Sunday. It has its own leaderboard, right on the page, and counts how many days in a row you've solved it.
