@@ -194,7 +194,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps --no-shell chromium
       - name: Play the extension against the server
-        run: npx playwright test online.spec
+        run: npx playwright test online.spec playthrough.spec
         env:
           SUDOKU_TEST_SERVER: build/native/server/test-server
       - name: Replace the server container and check the saved data

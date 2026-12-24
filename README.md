@@ -120,7 +120,8 @@ sudoku/
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes
-│                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs)
+│                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs);
+│                              playthrough.spec.mjs plays a whole session against the real server (real-server.mjs starts it)
 │
 ├── background/        Runs behind the scenes
 │   ├── background.js      opens the home page when you click the toolbar icon, and loads the files below

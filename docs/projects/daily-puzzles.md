@@ -1,7 +1,7 @@
 # Daily puzzles and the new engine in the game (1.1.0)
 
-**Status:** Ready to release. The steps left need Tyler
-**Updated:** 2026-12-23
+**Status:** Ready to release, as part of [1.2.0](release-1.2.0.md). There is now one daily puzzle instead of six (see [ranked.md](ranked.md))
+**Updated:** 2026-12-24
 
 The game and lessons now use the C++ engine, and there is a daily puzzle for each difficulty. Everything still works offline and nothing is sent anywhere.
 

@@ -1,8 +1,8 @@
 # Server
 
-**Status:** Local server tests pass on Windows. The server is online at https://sudoku-for-fun.duckdns.org (Oracle, set up 2026-12-23). Merging code does not update it: run `cd ~/sudoku && git pull && sudo server/deploy/setup.sh` there.
+**Status:** Local server tests pass on Windows. The server is online at https://sudoku-for-fun.duckdns.org (Oracle, set up 2026-12-23, updated for ranked games 2026-12-24). Merging code does not update it: run `cd ~/sudoku && git pull && sudo server/deploy/setup.sh` there.
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 
 **Before launch:** Release daily puzzles and check that players want leaderboards.
 

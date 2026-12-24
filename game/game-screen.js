@@ -133,6 +133,11 @@ function render() {
     b.classList.toggle('done', left <= 0);
   });
 
+  // A finished game needs neither the tools nor the number pad. If one of them was in use, go to the result instead.
+  const finished = !S.ranked && !S.busy && (S.status === 'won' || S.status === 'gaveup');
+  const wasInUse = finished && !!document.activeElement?.closest('#tools, #pad');
+  shell.classList.toggle('finished', finished);
+
   // Result banner
   banner.classList.toggle('tip', S.status === 'playing');
   if (S.ranked) {
@@ -155,6 +160,8 @@ function render() {
   } else {
     banner.hidden = true;
   }
+
+  if (wasInUse) banner.focus({ preventScroll: true });
 
   renderVeil();
 }

@@ -1,6 +1,6 @@
 # Ranked games and one daily puzzle
 
-**Status:** Built. The public server still has to be updated, and nothing is released.
+**Status:** Built, and the public server was updated for it on 2026-12-24. It ships in [1.2.0](release-1.2.0.md).
 **Updated:** 2026-12-24
 
 ## The design
