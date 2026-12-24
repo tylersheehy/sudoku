@@ -1,7 +1,7 @@
 # Ranked games and one daily puzzle
 
 **Status:** Built. The public server still has to be updated, and nothing is released.
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 
 ## The design
 
@@ -53,7 +53,6 @@ Shared code: `shared/ranks.js` (badges and points), `shared/ranks.svg`, `shared/
 ## Not checked
 
 - Upgrading a copy of the real public database (the test uses an invented one).
-- Browser tests for the doubled first five games, a win streak bonus, dropping a rank, and one ranked game open in two tabs. The server tests cover the points.
 - A real screen reader.
 
 Known limits: the extension receives the solution with the puzzle, so a script could still win with believable timing.

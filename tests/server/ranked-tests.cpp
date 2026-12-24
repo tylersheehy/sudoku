@@ -176,7 +176,7 @@ TEST_CASE_FIXTURE(Ladder, "Three mistakes, giving up and running out of time are
   standing(150);
   start();
   r.now += minute;
-  auto failed = send(moves(game, {.mistakes = 3}), r.now);
+  auto failed = send(moves(game, {.step = 50, .mistakes = 3}), r.now);  // too fast for a win, but not for a loss
   CHECK(failed["won"] == false);
   CHECK(failed["reason"] == "mistakes");
   CHECK(failed["mistakes"] == 3);

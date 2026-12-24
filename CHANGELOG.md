@@ -24,6 +24,7 @@ Planned as 1.2.0. The public server is running, and syncing works with a real Go
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
+- A ranked game lost within a second or two now counts as a loss. The server used to refuse it as "too fast", a rule meant only for wins.
 - The server hands out each ranked puzzle, times it, replays the moves and works out the points itself, so a changed extension can't claim a score.
 - A test upgrades a database from before ranked games and checks that nothing in it changes.
 - The server container now uses the same compiler family as the engine tests to avoid a build failure.

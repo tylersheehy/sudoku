@@ -130,3 +130,39 @@ test('a ranked game is checked by the server and shows on the Ranked page', asyn
   // The daily puzzle has its own leaderboard.
   await expect(c.page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');
 });
+
+test('the first five games cost nothing and count double, and a third win in a row earns more', async ({ computer, photo }) => {
+  const c = await signedIn(computer, 'anna');
+  await c.context.addInitScript(() => { const now = Date.now; window.shift = 0; Date.now = () => now() + window.shift; });
+  const page = await c.open('home/home.html');
+  const card = page.locator('#result');
+  // Loading the page again for each game puts its clock right.
+  const start = async () => {
+    await page.goto(new URL('../home/home.html', page.url()).href);
+    await page.goto(new URL('../game/game.html#ranked=new', page.url()).href);
+    await gameReady(page);
+    await expect(page).toHaveURL(/#ranked$/);
+    return currentGame(page);
+  };
+  const earned = async () => (await c.saved('sudoku.ranked-result.v1')).result;
+
+  const lost = await start();
+  await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i] % 9 + 1)), openCells(lost).slice(0, 3));
+  await expect(card.locator('.result-change')).toHaveText('No points lost');
+  await expect(card).toContainText('First 5 games: wins count double and losses cost nothing. 4 to go.');
+
+  let points = 0;
+  for (const win of [1, 2, 3]) {
+    const g = await start();
+    await page.evaluate((cells) => cells.forEach((i) => { window.shift += 600; act('enter', i, S.solution[i]); }), openCells(g));
+    await expect(card.locator('.result-change')).toHaveText(/^\+\d+ points$/);
+    const r = await earned();
+    expect(r).toMatchObject({ won: true, doubled: true, before: points, streak: win === 3 ? 5 : 0, player: { streak: win, placements_left: 4 - win } });
+    expect(r.change).toBe(2 * (r.win + r.speed + r.clean + r.streak));
+    points += r.change;
+    await expect(card.locator('.result-change')).toHaveText(`+${r.change} points`);
+    await expect(card.locator('.result-parts')).toContainText('Doubled, first 5 games×2');
+  }
+  await expect(card.locator('.result-parts')).toContainText('3 wins in a row+5');
+  await photo(page, 'three wins in a row');
+});
