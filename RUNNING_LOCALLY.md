@@ -36,7 +36,30 @@ After changing any file, go to `chrome://extensions` and click the **reload** (c
 
 ## Quick preview without Chrome's extension loader (optional)
 
-The pages are plain HTML, so you can also open `game/game.html` directly in a browser. The layout shows, but games won't start this way: Chrome only loads the engine inside the extension.
+The pages are plain HTML, so you can also open `game/game.html` directly as a file to inspect layout, though WebAssembly and storage require HTTP or the extension loader.
+
+## Run as a standalone web app (desktop or mobile Safari)
+
+To run Sudoku for Fun in any browser (including desktop Safari or iPhone Safari via Add to Home Screen) with full WebAssembly engine support and `localStorage` persistence:
+
+```
+node tools/web-server.mjs
+```
+
+Open the `http://localhost:...` address it prints (or your PC's LAN IP from an iPhone on the same Wi-Fi). To forward `/v1/*` API calls (daily leaderboards, ranked games, and sync) to a local or public backend during web testing, set `SUDOKU_API_URL`:
+
+```
+SUDOKU_API_URL=http://127.0.0.1:8080 node tools/web-server.mjs
+```
+
+## Building the iPhone app
+
+1. On macOS, open `ios/ios.xcodeproj` in Xcode (iOS 26+, Swift 6, C++20) and run the `ios` scheme on a simulator or iPhone. The project compiles `engine/*.cpp` and `rules/*.cpp` directly via `ios/ios/Engine/`.
+2. Whenever you change `learn/lesson-list.js`, `learn/lessons-data.js`, or `shared/ranks.svg`, regenerate the iPhone lesson data and rank badge assets before building:
+   ```
+   node tools/make-ios-files.mjs
+   ```
+3. On Windows or without a local Mac, pushes touching `ios/` on `ios-app` are automatically built, tested, and photographed on GitHub Actions macOS runners by [.github/workflows/ios.yml](.github/workflows/ios.yml) (uploading the `iphone-screens` screenshot artifact).
 
 ## Changing the engine
 

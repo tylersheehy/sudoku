@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/tylersheehy/sudoku/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tylersheehy/sudoku/actions/workflows/ci.yml)
 
-A Chrome extension for playing Sudoku and learning solving techniques.
+A Chrome extension, standalone web app and iPhone app for playing Sudoku and learning solving techniques.
 
 - How to run it on your computer: [RUNNING_LOCALLY.md](RUNNING_LOCALLY.md)
+- Product design and multi-platform architecture: [docs/apple-and-web-architecture.md](docs/apple-and-web-architecture.md)
 - Chrome Web Store listing details: [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md)
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - Unfinished projects and their status: [docs/projects/](docs/projects/README.md)
@@ -15,6 +16,8 @@ A Chrome extension for playing Sudoku and learning solving techniques.
 ```
 sudoku/
 ├── manifest.json      The extension's ID card. Chrome reads this first. Must stay here.
+├── index.html         Standalone web app entry point (opens home/home.html; not shipped in the extension zip).
+├── site.webmanifest   Web app / Safari home-screen manifest (not shipped in the extension zip).
 │
 ├── home/              The home page (opens when you click the extension's icon)
 │   ├── home.html          the page itself: new game, continue, ranked, daily puzzle, lessons, statistics, top 5 scores
@@ -53,6 +56,7 @@ sudoku/
 │   ├── game-screen.js     drawing the board and buttons
 │   ├── ranked-game.js     ranked games: starting one, and the result
 │   ├── ranked-game.css    how the ranked result looks
+│   ├── game-challenge.js  friend challenges, row/column/box completion waves and share buttons
 │   ├── game-menu.js       the "New game" menu for picking a difficulty
 │   └── game-controls.js   mouse, keyboard, clock, start-up (loads last)
 │
@@ -82,9 +86,13 @@ sudoku/
 │   ├── new-puzzle.js      asks for a new puzzle
 │   ├── account-window.js  the account button at the top of the home, Ranked and Daily pages, and its windows
 │   ├── account-window.css how they look
-│   ├── cloud.js           lets pages ask the background to sync, sign in and so on
+│   ├── cloud.js           lets pages ask the background worker (or web-cloud.js in web app mode)
+│   ├── web-cloud.js       direct HTTPS server client when running as a standalone web app
+│   ├── sound.js           optional synthesized pen, note and completion sounds
+│   ├── share.js           spoiler-free share cards, friend challenge codes and clipboard feedback
 │   ├── puzzle-worker.js   makes the puzzle in the background, so the page doesn't freeze
-│   └── wasm/              the C++ engine, compiled for Chrome (made by tools/build-wasm.ps1; don't edit)
+│   ├── rules-wasm.js      loads the shared C++ rules from wasm/ once per page
+│   └── wasm/              the C++ engine and shared rules, compiled for Chrome and web (made by tools/build-wasm.ps1; don't edit)
 │
 ├── server/            Local server for daily scores and saved games, separate from the extension
 │   ├── CMakeLists.txt, Dockerfile    native build and optional container
@@ -96,6 +104,7 @@ sudoku/
 │   ├── main.cpp, http.hpp, http.cpp  settings, web requests and health check
 │   ├── access.hpp, access.cpp        sessions, sign-in interface and request limits
 │   ├── google.hpp, google.cpp        asks Google who is signing in
+│   ├── apple.hpp, apple.cpp          verifies Sign in with Apple for the iPhone app
 │   ├── database.hpp, database.cpp    SQLite tables, transactions and backups
 │   ├── routes.hpp, daily.cpp         request checks, puzzles and move replay
 │   ├── ranked.cpp                    ranked games: puzzles, points, ranks and the main leaderboard
@@ -118,7 +127,11 @@ sudoku/
 │   ├── ranks.cpp              ranks, placements, decay and ranked result wording
 │   ├── text.cpp               game messages and lesson explanations
 │   ├── sync.cpp               saved-game header reading and sync conflict decisions
+│   ├── share.cpp              completion waves, spoiler-free share cards and friend challenge codes
 │   └── api.cpp                the C/WebAssembly exports
+├── ios/               Native iPhone / iPad app (SwiftUI), sharing engine/ and rules/ directly
+│   └── ios/                   Engine/ (C++ wrappers & RulesBridge.swift), Game/ (board, Haptics, GameChallenge),
+│                              Learn/, Online/, Rules/ (thin Swift wrappers), Screens/, Storage/
 ├── CMakeLists.txt     Instructions for compiling the engine and shared rules
 │
 ├── tests/             Automatic checks (not part of the extension)
@@ -152,6 +165,8 @@ sudoku/
 │   ├── prepare-sign-in.mjs    makes a copy of the game for trying real Google sign-in, with a local or the public server
 │   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows
+│   ├── web-server.mjs     zero-dependency local web server for running the standalone web app
+│   ├── make-ios-files.mjs copies lessons and rank badges into ios/
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
 │   ├── draw-icons.mjs         draws the icon in 4 sizes and the store's promo tile
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
@@ -163,6 +178,7 @@ sudoku/
 ├── docs/
 │   ├── projects/          one status file per unfinished project
 │   ├── oracle-setup.md            step-by-step guide for putting the server online
+│   ├── apple-and-web-architecture.md  product benchmarks, C++/CSS/Swift/JS architecture and growth loops
 │   └── engine-and-online-plan.md  the full design for the new engine, daily puzzles and online features
 ├── CHANGELOG.md       What changed in each version
 ├── AGENTS.md          Rules for AI tools and people editing the code

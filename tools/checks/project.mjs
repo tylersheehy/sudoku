@@ -11,9 +11,9 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
   .split('\n').filter((f) => f && exists(f) && !/^\.(agents|claude)\//.test(f));
 
 // Every code file stays under 400 lines. Generated files are exempt.
-const generated = /^(tests\/fixtures|shared\/wasm)\//;
+const generated = /^(tests\/fixtures|shared\/wasm)\/|ios\/ios\/Learn\/lessons\.json$/;
 for (const f of files) {
-  if (generated.test(f) || !/\.(js|mjs|css|html|cpp|hpp|ps1|sql|yml|txt)$/.test(f)) continue;
+  if (generated.test(f) || !/\.(js|mjs|css|html|cpp|hpp|h|swift|ps1|sql|yml|txt)$/.test(f)) continue;
   const lines = read(f).split('\n').length - 1;
   if (lines >= 400) problems.push(`${f} has ${lines} lines; the limit is under 400. Split it by purpose.`);
 }
@@ -65,7 +65,7 @@ function findRepeatedNames(file, scripts) {
 // The folder map in README.md mentions every file in the main folders.
 const readme = read('README.md');
 for (const f of files) {
-  if (!/^(home|game|learn|stats|daily|ranked|settings|shared|background|engine|server)\//.test(f) || generated.test(f)) continue;
+  if (!/^(home|game|learn|stats|daily|ranked|settings|shared|background|engine|rules|server)\//.test(f) || generated.test(f)) continue;
   if (!readme.includes(path.posix.basename(f))) problems.push(`README.md doesn't mention ${f}.`);
 }
 

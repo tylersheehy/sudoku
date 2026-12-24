@@ -7,13 +7,24 @@ Add a line under **Unreleased** with every change. When a version is released, r
 ## Unreleased
 
 ### For players
+- Run Sudoku for Fun as a standalone web app (and installable Safari home-screen app) in addition to the Chrome extension, using the same boards, daily puzzle and interface.
+- Share spoiler-free result cards for daily puzzles (a 3×3 grid of solved boxes, time and streak) and ranked games (rank, points gained and progress bar).
+- Challenge a friend to race your exact puzzle with a compact, tamper-checked challenge code or link, including your time to beat and a winner comparison when they finish. Paste a code from the home page or open a link directly.
+- Completing a row, column or 3×3 box now triggers a celebratory ripple across those cells (skipped when Reduced Motion is enabled).
+- The number pad now shows how many of each digit remain to be placed. Double-click (or double-tap / long-press on iPhone) a digit to lock it for rapid one-tap entry.
+- Optional tactile board sounds on the web and Chrome extension (off by default in Settings) and Taptic Engine haptics on iPhone (on by default in Settings).
+- On iPhone: native share sheets, friend challenge deep links and paste sheet, Home Screen quick actions (Play Ranked, Daily Puzzle, Continue Game), and a two-column layout on wider screens.
 - Choose where to start in ranked. Before your first ranked game you can pick Bronze (Easy puzzles, the usual start), Silver (Medium), Gold (Hard) or Emerald (Expert). Five placement games then decide your rank, up to Emerald III, and wins count double. Your third loss moves you down a rank; you then play two more games, and each loss moves you down again. You join the leaderboard when your placement is finished.
 - One wrong digit now loses a ranked game. It used to take three. A ranked game started before the update keeps its three mistakes.
 - A ranked win now earns 20 points before the speed and streak bonuses. That is the old 15 plus the 5 for no mistakes, which every win now has.
 - In Diamond and above, you now lose 10 points a day after 30 days without a finished ranked game. It stops at Emerald III, or as soon as you finish a game, won or lost. The Ranked page shows how long you have, and the home page warns you in the last week. Your best rank never drops.
 
 ### Behind the scenes
-- Added a shared C++ `rules/` library (dates, streaks, levels, scores, statistics, ranks, game/lesson wording and sync decisions) compiled into `shared/wasm/sudoku.wasm` so Chrome and iPhone can share one implementation.
+- Added a shared C++ `rules/` library (dates, streaks, levels, scores, statistics, ranks, game/lesson wording, sync decisions, completion wave bitmasks, spoiler-free share cards and Base62 + CRC-16 friend challenge codes with unique-solution verification) compiled into `shared/wasm/sudoku.wasm` and included directly by the iPhone app via `ios/ios/Engine/rules-*.cpp` and `RulesBridge.swift`.
+- Added dual-mode JS shell support: `shared/save-data.js` and `shared/cloud.js` + `shared/web-cloud.js` run identically on `chrome.storage.local` + service worker in extension mode and `localStorage` + direct HTTPS `/v1/*` in standalone web app mode. Added root `index.html`, `site.webmanifest` and `tools/web-server.mjs` (outside extension packaging folders).
+- Added multi-origin CORS support to `server/` (comma-separated `SUDOKU_ORIGIN` for extension, HTTPS web app and localhost dev) alongside Sign in with Apple (`server/apple.*`) and multi-client Google verification from the `ios-app` branch.
+- Added `docs/apple-and-web-architecture.md` documenting product benchmarks, C++/CSS/Swift/JS architecture, viral loops and multi-model delegation.
+- Updated `tools/checks/project.mjs` to enforce the 400-line limit on `.h` and `.swift` files and track `rules/` in `README.md`.
 - The server works out points lost by not playing whenever it needs them, so nothing has to run every day.
 - The server runs placements and applies the one-mistake rule itself, so a changed extension can't claim a rank. It must be updated before this version is released.
 - A new test upgrades a 1.2.0 database with a ranked game under way and checks that nothing in it changes.

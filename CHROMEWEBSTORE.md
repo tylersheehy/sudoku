@@ -20,6 +20,12 @@ Features:
 Six difficulty levels, from Easy to Insane
 Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank. Experienced? Choose a higher start and play five placement games (needs signing in)
 A daily puzzle, the same for everyone, that gets harder through the week, with its own leaderboard
+Spoiler-free result sharing for daily and ranked games: copy a clean summary grid to share your time and streak without giving away any numbers
+Playable friend challenges: share a challenge link or code so friends can race the exact same puzzle and target time
+Subtle row, column, and box completion animations when you finish a unit
+Remaining digit counts on the number pad so you can see at a glance which numbers still need placing
+Double-click a number on the pad to lock it for fast filling across multiple cells
+Optional board sounds for entering digits, pencil marks, and finishing a unit or puzzle
 Optional sign-in with Google for ranked games and leaderboards, and to keep your games, scores and lessons the same on each computer
 Notes (pencil marks) for tracking candidates
 Up to three hints per puzzle (none in ranked games), which can name the technique behind the next step
@@ -34,7 +40,7 @@ A "basics" lesson that explains Sudoku words like box, unit and candidate, with 
 A home page to start a new game, continue your saved one, and see your top scores
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
-Settings for your own keyboard shortcuts, board shading and clock
+Settings for your own keyboard shortcuts, board shading, sounds and clock
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
