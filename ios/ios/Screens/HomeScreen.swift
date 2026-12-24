@@ -278,6 +278,9 @@ private struct ChallengeSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Paste a friend’s challenge code or link to race the exact same puzzle.")
                     .foregroundStyle(Theme.muted)
+                if model.hasUnfinishedGame {
+                    Text("Your current game will be replaced.").foregroundStyle(Theme.wrong)
+                }
                 TextField("Challenge code or link", text: $input, axis: .vertical)
                     .lineLimit(2...4)
                     .textInputAutocapitalization(.never)

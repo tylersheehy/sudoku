@@ -54,6 +54,9 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     @State private var path: [Page] = []
     @State private var quickActions = QuickActionRouter.shared
     @State private var challengeError = false
+    @State private var isAskingToReplace = false
+    /// The challenge to start if the player agrees to replace their game.
+    @State private var waitingChallenge = ""
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -81,6 +84,12 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
             } message: {
                 Text("That challenge link isn’t valid or the puzzle has more than one solution.")
             }
+            .alert("Start this challenge?", isPresented: $isAskingToReplace) {
+                Button("Start challenge", role: .destructive) { startChallenge(waitingChallenge) }
+                Button("Keep my game", role: .cancel) {}
+            } message: {
+                Text("Your current game will be replaced.")
+            }
             #if DEBUG
             .task { await PicturePages.open(model: model, path: $path) }
             #endif
@@ -88,9 +97,17 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     private func handleURL(_ url: URL) {
-        guard url.scheme?.lowercased() == GameModel.challengeScheme,
-              url.host()?.lowercased() == "challenge" else { return }
-        let code = url.pathComponents.dropFirst().first ?? ""
+        switch model.readChallenge(url) {
+        case .ready(let code): startChallenge(code)
+        case .replacesGame(let code):
+            waitingChallenge = code
+            isAskingToReplace = true
+        case .invalid: challengeError = true
+        case nil: break
+        }
+    }
+
+    private func startChallenge(_ code: String) {
         if model.startChallenge(code: code) {
             path = [.game]
         } else {

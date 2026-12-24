@@ -16,6 +16,25 @@ extension GameModel {
         return trimmed
     }
 
+    /// What opening a link should do.
+    enum ChallengeLink: Equatable {
+        case invalid
+        case ready(code: String)
+        /// The unfinished game would be lost, so the player is asked first.
+        case replacesGame(code: String)
+    }
+
+    /// Whether starting another game would replace one the player can still carry on with.
+    var hasUnfinishedGame: Bool { savedGame?.isUnfinished == true }
+
+    /// Reads a link without starting anything. Nil if it isn't a challenge link.
+    func readChallenge(_ url: URL) -> ChallengeLink? {
+        guard url.scheme?.lowercased() == Self.challengeScheme, url.host()?.lowercased() == "challenge" else { return nil }
+        let code = url.pathComponents.dropFirst().first ?? ""
+        guard RulesBridge.decodeChallenge(code) != nil else { return .invalid }
+        return hasUnfinishedGame ? .replacesGame(code: code) : .ready(code: code)
+    }
+
     /// Starts a friend challenge puzzle if the code is valid and uniquely solvable.
     @discardableResult
     func startChallenge(code: String) -> Bool {

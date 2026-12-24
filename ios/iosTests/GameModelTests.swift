@@ -128,6 +128,24 @@ struct GameModelTests {
         #expect(model.view?.placedCount(of: digit) == 9)
     }
 
+    @Test func aChallengeLinkAsksBeforeReplacingAGame() async throws {
+        let model = newModel()
+        let puzzle = try await Engine.makePuzzle(level: .easy)
+        let code = try #require(RulesBridge.encodeChallenge(level: 0, clues: puzzle.clues, targetSeconds: 90))
+        let link = try #require(URL(string: "sudokuforfun://challenge/\(code)"))
+        #expect(model.readChallenge(link) == .ready(code: code))
+
+        await model.startNew(.easy)
+        let game = model.savedGame
+        #expect(model.readChallenge(link) == .replacesGame(code: code))
+        #expect(model.savedGame == game && model.challengeTargetSeconds == nil, "reading a link changes nothing")
+        model.solve()
+        #expect(model.readChallenge(link) == .ready(code: code), "a finished game isn't lost")
+
+        #expect(model.readChallenge(try #require(URL(string: "sudokuforfun://challenge/nonsense"))) == .invalid)
+        #expect(model.readChallenge(try #require(URL(string: "https://example.com/challenge/\(code)"))) == nil)
+    }
+
     @Test func houseCompletionWaveAndChallengeStart() async throws {
         let model = newModel()
         await model.startNew(.easy)

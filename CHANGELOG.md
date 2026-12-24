@@ -10,6 +10,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 - Run Sudoku for Fun as a standalone web app (and installable Safari home-screen app) in addition to the Chrome extension, using the same boards, daily puzzle and interface.
 - Share spoiler-free result cards for daily puzzles (a 3×3 grid of solved boxes, time and streak) and ranked games (rank, points gained and progress bar).
 - Challenge a friend to race your exact puzzle with a compact, tamper-checked challenge code or link, including your time to beat and a winner comparison when they finish. Paste a code from the home page or open a link directly.
+- On iPhone, starting a friend challenge now warns you if it would replace a game you haven't finished. A link opened from another app asks first.
 - Completing a row, column or 3×3 box now triggers a celebratory ripple across those cells (skipped when Reduced Motion is enabled).
 - The number pad now shows how many of each digit remain to be placed. Double-click (or double-tap / long-press on iPhone) a digit to lock it for rapid one-tap entry.
 - Optional tactile board sounds on the web and Chrome extension (off by default in Settings) and Taptic Engine haptics on iPhone (on by default in Settings).
