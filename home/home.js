@@ -52,7 +52,7 @@ function showRanked(account, player, game, result) {
   $('#rankedTitle').textContent = known ? name : 'Climb from Bronze to Legend';
   $('#rankedBar').hidden = !known;
   $('#rankedBar').value = known ? rankOf(player.points).into : 0;
-  $('#rankedInfo').textContent = known && player.placement ? `Placement: ${placementProgress(player.placement)}` : known ? pointsToNext(player.points) : 'Win ranked games to earn points. The puzzles get harder as you rise.';
+  $('#rankedInfo').textContent = known && player.placement ? `Placement: ${placementProgress(player.placement)}` : known ? decayText(player, true) || pointsToNext(player.points) : 'Win ranked games to earn points. The puzzles get harder as you rise.';
   const playing = signedIn && game?.status === 'playing' && !!game.game && result?.id !== game.game.id;
   $('#playRanked').textContent = playing ? 'Continue ranked' : 'Play ranked';
   // Guests go to the Ranked page, which explains it and has the sign-in button. New players choose where to start there.

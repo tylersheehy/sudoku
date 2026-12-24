@@ -51,6 +51,7 @@
       <a class="btn primary big" id="play" href="../game/game.html#ranked=new">Play ranked</a>
       <p id="nextPuzzle"></p>
       <p class="placing" id="placing" hidden></p>
+      <p class="placing" id="decay" hidden></p>
     </div>
     <dl class="record" id="record">
       <div><dt>Wins</dt><dd id="wins"></dd></div>
@@ -100,6 +101,7 @@
         <li>One wrong digit ends the game. You also lose if you give up or don't finish within a day.</li>
         <li>A loss costs 5 points in Bronze, rising to 25 in Legend.</li>
         <li>A loss stops at the bottom of your rank. If you lose again from there, you drop a rank.</li>
+        <li>In Diamond and above, you lose 10 points a day after 30 days without a finished ranked game. This stops at Emerald III, or when you finish a game.</li>
       </ul>
       <h3>Your first games</h3>
       <ul>

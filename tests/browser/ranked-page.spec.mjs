@@ -213,3 +213,29 @@ test('both pages fit a 400 pixel window in both themes', async ({ computer, serv
   const board = page.locator('#board');
   expect(await board.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test('losing points by not playing is explained, and the home page warns in the last week', async ({ computer, server, photo }) => {
+  const day = 86400000, diamond = { ...gold, points: 1250, best: 1250, difficulty: 4, loss: 18 };
+  const inDays = (n, lost = 0) => ({ starts_at: Date.now() + n * day + 60000, lost });
+  const { c, page } = await signedIn(computer, server, { player: { ...diamond, decay: inDays(20) } });
+  const home = await c.open('home/home.html'), decay = page.locator('#decay'), info = home.locator('#rankedInfo');
+  const show = async (player) => { server.user('anna').player = { ...diamond, ...player }; await page.reload(); await home.reload(); };
+  await expect(decay).toHaveText('Finish a ranked game within 20 days to keep your points.');
+  await expect(info).toHaveText('50 points to Diamond II');
+  await show({ decay: inDays(3) });
+  await expect(decay).toHaveText('Finish a ranked game within 3 days to keep your points.');
+  await expect(info).toHaveText('Finish a ranked game within 3 days to keep your points.');
+  await photo(page, 'decay soon, ranked page');
+  await photo(home, 'decay soon, home page');
+  await show({ decay: inDays(0) });
+  await expect(decay).toHaveText('Finish a ranked game today to keep your points.');
+  await show({ points: 1220, decay: inDays(-3, 30) });
+  await expect(decay).toHaveText('You lost 30 points by not playing. Finish a ranked game to stop losing 10 a day.');
+  await photo(page, 'losing points, ranked page');
+  await show({ points: 1199, difficulty: 3, decay: inDays(-9, 51) });
+  await expect(decay).toHaveText('You lost 51 points by not playing. You won’t lose any more in Emerald.');
+  await expect(info).toContainText('You lost 51 points');
+  await show(gold);
+  await expect(page.locator('#rankName')).toHaveText('Gold II');
+  await expect(decay).toBeHidden();
+});

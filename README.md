@@ -117,7 +117,7 @@ sudoku/
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
 │   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp,
-│   │                          placement-tests.cpp (with ladder.hpp and ranked-play.hpp) and restart.py (with the
+│   │                          placement-tests.cpp, decay-tests.cpp (with ladder.hpp and ranked-play.hpp) and restart.py (with the
 │   │                          before-*.sql databases of earlier versions) check the server offline; deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine

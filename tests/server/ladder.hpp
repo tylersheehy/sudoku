@@ -1,4 +1,4 @@
-// One player on the ranked ladder, for ranked-tests.cpp and placement-tests.cpp.
+// One player on the ranked ladder, for ranked-tests.cpp, placement-tests.cpp and decay-tests.cpp.
 #pragma once
 #include <filesystem>
 #include <functional>

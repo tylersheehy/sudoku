@@ -1,6 +1,6 @@
 # Ranked placements, and one mistake in ranked
 
-**Status:** In progress. Built and tested on the branch `ranked-placements`, with a pull request open; not merged or released
+**Status:** In progress. Merged to `main` on 2026-12-24 (pull request 13); not on the public server or released
 **Updated:** 2026-12-24
 
 For the version after 1.2.0. The server replies are in [ranked.md](ranked.md).
@@ -23,10 +23,9 @@ For the version after 1.2.0. The server replies are in [ranked.md](ranked.md).
 
 ## Next
 
-1. Merge the pull request when CI passes. Merging publishes the new words in `privacy.md` ("placement progress"), which Tyler approved on 2026-12-24.
-2. Wait until the store approves 1.2.0.
-3. Back up the public database, then update the public server, **before** releasing the extension. On the old server, the new extension would allow three mistakes and ignore the choice.
-4. Take new store screenshots, then release when Tyler asks.
+1. Wait until the store approves 1.2.0.
+2. Back up the public database, then update the public server, **before** releasing the extension. On the old server, the new extension would allow three mistakes and ignore the choice.
+3. Take new store screenshots, then release when Tyler asks.
 
 ## Not checked
 
