@@ -62,15 +62,28 @@ enum Engine {
 
     static var nowMs: Double { (Date().timeIntervalSince1970 * 1000).rounded(.down) }
 
-    /// Starts a new (non-daily) game with the given puzzle.
-    static func newGame(_ puzzle: Puzzle, level: Level) -> Bool {
-        game_new(puzzle.clues, puzzle.solution, Int32(level.rawValue), 0, -1, 0, nowMs) >= 0
+    /// The game flags, as in engine/sudoku.hpp.
+    private static let dailyFlag: UInt32 = 1, oneMistakeFlag: UInt32 = 32
+
+    /// Starts a game with the given puzzle. `day` makes it that day's daily puzzle, and `startedAt` is when its clock
+    /// started. With `oneMistake`, the first wrong digit ends it; the engine allows that only together with a day.
+    static func newGame(_ puzzle: Puzzle, level: Level, day: Int = 0, oneMistake: Bool = false,
+                        startedAt: Double = nowMs) -> Bool {
+        let flags = (day > 0 ? dailyFlag : 0) | (oneMistake ? oneMistakeFlag : 0)
+        return game_new(puzzle.clues, puzzle.solution, Int32(level.rawValue), UInt32(day), -1, flags, startedAt) >= 0
     }
 
     /// Applies a move. Returns false if it wasn't allowed (the game is then unchanged).
     @discardableResult
     static func apply(_ action: Action, cell: Int = -1, value: Int = 0) -> Bool {
         game_action(action.rawValue, Int32(cell), Int32(value), nowMs) >= 0
+    }
+
+    /// What a hint would fill in: the selected cell, or the easiest next one when `cell` is -1.
+    static func hint(cell: Int = -1) -> Hint? {
+        var bytes = [UInt8](repeating: 0, count: 4)
+        guard get_hint(Int32(cell), &bytes) == 0 else { return nil }
+        return Hint(cell: Int(bytes[0]), digit: Int(bytes[1]), technique: Int(bytes[2]), unit: Int(bytes[3]))
     }
 
     /// Everything the screen needs about the current game, or nil if there is no game.
@@ -92,67 +105,5 @@ enum Engine {
     static func importState(_ data: Data) -> Bool {
         let bytes = [UInt8](data)
         return import_state(bytes, UInt32(bytes.count)) >= 0
-    }
-}
-
-/// The game as returned by `game_view`: a 52-byte header, seven 81-byte grids, then 81 two-byte note masks.
-struct GameView {
-    static let size = 52 + 81 * 7 + 81 * 2
-
-    enum Status: UInt8 {
-        case playing, won, failed, gaveUp
-    }
-
-    let level: Engine.Level
-    let status: Status
-    let unlimited: Bool
-    let elapsedSeconds: Int
-    let score: Int
-    let mistakes: Int
-    let hints: Int
-    let undoCount: Int
-    let clues: [UInt8]
-    let solution: [UInt8]
-    let values: [UInt8]
-    let hinted: [UInt8]
-    let revealed: [UInt8]
-    /// Bit d-1 set means the note d is shown.
-    let notes: [UInt16]
-
-    init(_ b: [UInt8]) {
-        func int(_ at: Int, _ width: Int) -> Int {
-            (0..<width).reduce(0) { $0 | Int(b[at + $1]) << (8 * $1) }
-        }
-        func grid(_ index: Int) -> [UInt8] { Array(b[(52 + 81 * index)..<(52 + 81 * (index + 1))]) }
-
-        unlimited = b[5] & 2 != 0
-        level = Engine.Level(rawValue: Int(b[6])) ?? .easy
-        status = Status(rawValue: b[7]) ?? .playing
-        elapsedSeconds = int(16, 4)
-        score = int(36, 2)
-        mistakes = int(38, 2)
-        hints = Int(b[40])
-        undoCount = int(42, 2)
-        clues = grid(0)
-        solution = grid(1)
-        values = grid(2)
-        hinted = grid(3)
-        revealed = grid(4)
-        let notesAt = 52 + 81 * 7
-        notes = (0..<81).map { UInt16(int(notesAt + 2 * $0, 2)) }
-    }
-
-    /// Clues and correct digits can't be changed.
-    func isLocked(_ cell: Int) -> Bool {
-        clues[cell] != 0 || (values[cell] != 0 && values[cell] == solution[cell])
-    }
-
-    func isWrong(_ cell: Int) -> Bool {
-        values[cell] != 0 && values[cell] != solution[cell]
-    }
-
-    /// How many of a digit are correctly placed, so the number pad can hide finished digits.
-    func placedCount(of digit: Int) -> Int {
-        (0..<81).filter { Int(values[$0]) == digit && values[$0] == solution[$0] }.count
     }
 }

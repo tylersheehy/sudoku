@@ -14,7 +14,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ### Behind the scenes
 - The server is ready for the iPhone app: it accepts the iPhone app’s Google sign-in as the same account as Chrome’s, and adds Sign in with Apple, which the App Store requires.
-- Started an iPhone app. It uses the same engine files as the extension, and a test checks that it makes exactly the same daily puzzles. It has a first game screen but isn't ready to play yet.
+- Started an iPhone app. It uses the same engine files as the extension, and a test checks that it makes exactly the same daily puzzles. It has a home page, the game in the paper and dark colours, the daily puzzle with its streak, high scores, statistics and settings. It isn't ready to publish yet: signing in, ranked games and lessons are still missing.
 - The server works out points lost by not playing whenever it needs them, so nothing has to run every day.
 - The server runs placements and applies the one-mistake rule itself, so a changed extension can't claim a rank. It must be updated before this version is released.
 - A new test upgrades a 1.2.0 database with a ranked game under way and checks that nothing in it changes.

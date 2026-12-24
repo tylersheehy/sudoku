@@ -1,8 +1,8 @@
 # iPhone app
 
-**Status:** In progress. Step 1 (engine) is done, and an early version of step 2 (game screen) builds. Nothing has been watched running in the simulator yet.
+**Status:** In progress on the branch `ios-app`, which stays separate from `main`. The game screen, home page, daily puzzle, high scores, statistics and settings are written, but **not yet compiled**: they were written on Windows. The next push builds them on a Mac.
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 
 **Plan:** a native SwiftUI app with every extension feature, sharing the same Google account through the server. The full plan is in the Claude plan file `system-reminder-the-user-entered-plan-partitioned-adleman.md`; its build order is: 1 engine, 2 storage and game screen, 3 home, new game, high scores, stats, settings, learn, 4 server, sign-in, sync, daily and ranked, 5 App Store readiness. The server part (several Google client IDs, Sign in with Apple) is done; see Sign-in settings below.
 
@@ -10,12 +10,18 @@
 
 - `ios/ios.xcodeproj`, target `ios`: iPhone only, portrait, iOS 26+, Swift 6, C++20 with `-Wall -Wextra`.
 - The app compiles the repo's `engine/*.cpp` directly (each `ios/ios/Engine/engine-*.cpp` just includes one), so there is one copy of the engine. `EngineAPI.h` is the bridging header.
-- `Engine.swift` wraps the engine and reads `game_view`. `GameModel.swift`, `BoardView.swift` and `ContentView.swift` are a first playable game screen: pick a level, enter digits and notes, undo, erase, hint, give up, three mistakes, keep playing, clock, and the game is kept between launches.
-- Tests (`ios/iosTests`, Swift Testing): the daily puzzles in `tests/fixtures/dailies.txt` match exactly; new puzzles are valid; moves, scoring, save and reload; three mistakes then keep playing. All 4 passed on 2026-12-23 on the iPhone 17 simulator.
+- `Engine/` also has the Swift wrapper (`Engine.swift`) and what the screen reads (`GameView.swift`), including daily games, hints and the one-mistake rule that ranked needs.
+- `Game/`: `GameModel.swift` (opening, moves, clock, pause, saving, counting wins), the board, the controls and the screen, in the extension's wording.
+- `Rules/`: ported from the extension: level multipliers, scores (top 50), statistics, daily dates and streak, ranks, messages.
+- `Storage/`: saved data under the extension's names and in its JSON shapes. It is only on the phone until sync exists. `Preferences` leaves out the extension's keyboard shortcuts and adds the theme.
+- `Screens/`: home, level picker, high scores, statistics, settings. The paper and dark colours are colour sets in `Assets.xcassets`.
+- The bundle IDs are the real ones, the shared `ios` scheme builds the app and runs its tests, and `tools/draw-icons.mjs` draws the app icon.
+- `.github/workflows/ios.yml` builds, tests and photographs the app on a GitHub Mac for every push to `ios-app` that touches it. The pictures are attached to the run as `iphone-screens`. In debug builds, `-showPage game` (or another page) opens a page straight away.
+- Tests (`ios/iosTests`, Swift Testing): the daily puzzles in `tests/fixtures/dailies.txt` match exactly; new puzzles are valid; moves, scoring, save and reload; three mistakes then keep playing. Those 4 passed on 2026-12-23 on the iPhone 17 simulator. `RulesTests` and `GameModelTests` are newer and have not run yet.
 
 ## Sign-in settings
 
-- **Bundle ID:** `com.tylersheehy.sudokuforfun`, registered with Google. The Xcode project still has the placeholder: set `PRODUCT_BUNDLE_IDENTIFIER` to exactly this (and `com.tylersheehy.sudokuforfun.tests` for the tests).
+- **Bundle ID:** `com.tylersheehy.sudokuforfun`, registered with Google. The Xcode project uses it.
 - **Google:** iOS OAuth client `621723618058-faosa03qgpklshi9eukkgjupmecuon2t.apps.googleusercontent.com`, in the same Google Cloud project as the Chrome extension's, so the same Google account is the same player.
   - Sign in with `ASWebAuthenticationSession`, OAuth with PKCE, scope `openid`.
   - The redirect is `com.googleusercontent.apps.621723618058-faosa03qgpklshi9eukkgjupmecuon2t:/oauth2redirect`.
@@ -29,14 +35,14 @@
 
 ## Broken or not checked
 
-- The game screen has only been built, not played: the simulator didn't attach and Xcode's previews refuse this project.
-- Run the tests with the **iosTests** scheme. It doesn't build the app first, so build the `ios` scheme before it. Fix: in Xcode, add `ios` under iosTests' Target Dependencies, or add iosTests to the `ios` scheme's Test action. `ENABLE_DEBUG_DYLIB` is off in the app so the tests can link to it.
-- The game screen doesn't yet use the extension's wording, saved-data names (`SAVE_KEYS`), scores, stats, theme or keyboard shortcuts.
+- Everything written on 2026-12-24 is uncompiled and untested, and so is the Mac workflow itself.
+- Nobody has played the app by hand, on a simulator or an iPhone, or tried it with VoiceOver or large text.
+- `ENABLE_DEBUG_DYLIB` is off in the app so the tests can link to it. Xcode's previews refuse the project.
 - The project is called `ios`; the plan's name was `SudokuForFun`.
 
 ## Next
 
-1. Play a game in the simulator and fix what turns up.
-2. Port `game/game-rules.js`, `game-scores.js`, `game-controls.js` and `game-screen.js`: wording, scores (total = score × level multiplier), top 50, stats v2, paper and dark themes, pause.
-3. Save data in the extension's JSON shapes so cloud sync can share it.
-4. Then the Home, Daily, Ranked, Learn and You tabs.
+1. Push, then fix what the Mac build, tests and pictures show.
+2. Learn: the lessons and practice games.
+3. Server: sign-in, cloud sync, the daily leaderboard, and ranked with placements, one mistake and rank decay (see [ranked.md](ranked.md), [placements.md](placements.md) and [rank-decay.md](rank-decay.md)). `Rules/Rank.swift` and the engine's one-mistake flag are ready for it.
+4. App Store: privacy answers, screenshots, signing. Needs an Apple Developer account.

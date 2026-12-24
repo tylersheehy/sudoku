@@ -1,0 +1,60 @@
+# Builds and tests the iPhone app on a Mac, and takes pictures of it, because the app can't be built on Windows.
+# Runs only for the ios-app branch. The pictures are attached to each run as "iphone-screens".
+name: iPhone app
+
+on:
+  push:
+    branches: [ios-app]
+    paths: ['ios/**', 'engine/**', 'tests/fixtures/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer # the version that made the project file
+
+jobs:
+  app:
+    name: Build, test and photograph
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Start an iPhone simulator
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse | .[].value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild test -project ios/ios.xcodeproj -scheme ios -destination "platform=iOS Simulator,id=$PHONE" \
+            -derivedDataPath build/ios -resultBundlePath build/ios.xcresult CODE_SIGNING_ALLOWED=NO \
+            | grep -E "error:|warning: |✘|✔|Test run|\*\* |Testing failed"
+      - name: Take pictures
+        run: |
+          mkdir -p build/screens
+          app=build/ios/Build/Products/Debug-iphonesimulator/ios.app
+          bundle=$(defaults read "$PWD/$app/Info" CFBundleIdentifier)
+          xcrun simctl install "$PHONE" "$app"
+          for look in light dark; do
+            xcrun simctl ui "$PHONE" appearance $look
+            for page in home game daily paused solved scores stats settings; do
+              xcrun simctl launch --terminate-running-process "$PHONE" "$bundle" -showPage $page
+              sleep 6
+              xcrun simctl io "$PHONE" screenshot "build/screens/$page-$look.png"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: iphone-screens
+          path: build/screens
+          if-no-files-found: ignore

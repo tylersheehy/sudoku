@@ -79,4 +79,18 @@ struct EngineTests {
         let view = try #require(Engine.view())
         #expect(view.status == .playing && view.unlimited)
     }
+
+    /// Ranked games use the daily flag with a day, and end at the first wrong digit.
+    @Test func oneMistakeEndsARankedGame() async throws {
+        let puzzle = try await Engine.makePuzzle(level: .easy)
+        #expect(!Engine.newGame(puzzle, level: .easy, oneMistake: true), "only allowed together with a day")
+        #expect(Engine.newGame(puzzle, level: .easy, day: 20261224, oneMistake: true, startedAt: 1_798_100_000_000))
+        var view = try #require(Engine.view())
+        #expect(view.oneMistake && view.day == 20261224 && view.startedAt == 1_798_100_000_000)
+        let cell = try #require(puzzle.clues.firstIndex(of: 0))
+        #expect(Engine.hint(cell: cell)?.digit == Int(puzzle.solution[cell]))
+        #expect(Engine.apply(.enter, cell: cell, value: Int(puzzle.solution[cell]) % 9 + 1))
+        view = try #require(Engine.view())
+        #expect(view.status == .failed)
+    }
 }

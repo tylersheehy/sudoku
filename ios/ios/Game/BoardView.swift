@@ -3,8 +3,11 @@ import SwiftUI
 /// The 9×9 Sudoku board. Tapping a cell selects it; the row, column and box of the selection are shaded,
 /// and every cell holding the same digit is highlighted.
 struct BoardView: View {
-    let game: GameView
+    /// Nil while a puzzle is being made: the board is then empty.
+    let game: GameView?
+    var hidesDigits = false
     let selected: Int?
+    let preferences: Preferences
     let onTap: (Int) -> Void
 
     var body: some View {
@@ -13,7 +16,8 @@ struct BoardView: View {
                 GridRow {
                     ForEach(0..<9, id: \.self) { col in
                         let cell = row * 9 + col
-                        CellView(game: game, cell: cell, shade: shade(for: cell))
+                        CellView(game: hidesDigits ? nil : game, cell: cell, shade: shade(for: cell),
+                                 selectedDigit: selected.flatMap { game?.values[$0] }.map(Int.init) ?? 0)
                             .contentShape(Rectangle())
                             .onTapGesture { onTap(cell) }
                     }
@@ -25,10 +29,11 @@ struct BoardView: View {
     }
 
     private func shade(for cell: Int) -> CellView.Shade {
-        guard let sel = selected else { return .none }
+        guard let game, !hidesDigits, let sel = selected else { return .none }
         if cell == sel { return .selected }
         let digit = game.values[sel]
-        if digit != 0 && game.values[cell] == digit { return .sameDigit }
+        if preferences.highlightSame && digit != 0 && game.values[cell] == digit { return .sameDigit }
+        guard preferences.highlightLines else { return .none }
         let (r, c, sr, sc) = (cell / 9, cell % 9, sel / 9, sel % 9)
         if r == sr || c == sc || (r / 3 == sr / 3 && c / 3 == sc / 3) { return .peer }
         return .none
@@ -39,50 +44,56 @@ struct BoardView: View {
 private struct CellView: View {
     enum Shade { case none, peer, sameDigit, selected }
 
-    let game: GameView
+    let game: GameView?
     let cell: Int
     let shade: Shade
+    let selectedDigit: Int
 
     var body: some View {
         ZStack {
             background
-            let value = Int(game.values[cell])
-            if value != 0 {
-                Text("\(value)")
-                    .font(.system(.title2, design: .rounded, weight: game.clues[cell] != 0 ? .bold : .medium))
-                    .foregroundStyle(digitColor)
-                    .minimumScaleFactor(0.5)
-            } else if game.notes[cell] != 0 {
-                NotesView(mask: game.notes[cell])
+            if let game {
+                let value = Int(game.values[cell])
+                if value != 0 {
+                    Text("\(value)")
+                        .font(.system(size: 24, weight: isClue ? .bold : .medium, design: isClue ? .serif : .default))
+                        .underline(game.hinted[cell] != 0 && !isClue)
+                        .foregroundStyle(digitColor)
+                        .minimumScaleFactor(0.5)
+                } else if game.notes[cell] != 0 {
+                    NotesView(mask: game.notes[cell], selectedDigit: selectedDigit)
+                }
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .border(Color.secondary.opacity(0.3), width: 0.5)
+        .border(Theme.line, width: 0.5)
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(shade == .selected ? .isSelected : [])
     }
 
+    private var isClue: Bool { game.map { $0.clues[cell] != 0 } ?? false }
+
     private var background: Color {
-        switch shade {
-        case .none: Color.clear
-        case .peer: Color.accentColor.opacity(0.08)
-        case .sameDigit: Color.accentColor.opacity(0.25)
-        case .selected: Color.accentColor.opacity(0.35)
+        if let game, game.isWrong(cell), shade != .selected { return Theme.wrongCell }
+        return switch shade {
+        case .none: Theme.cell
+        case .peer: Theme.peer
+        case .sameDigit: Theme.same
+        case .selected: Theme.selected
         }
     }
 
     private var digitColor: Color {
-        if game.clues[cell] != 0 { return .primary }
-        if game.isWrong(cell) { return .red }
-        if game.revealed[cell] != 0 { return .secondary }
-        if game.hinted[cell] != 0 { return .orange }
-        return .accentColor
+        guard let game, !isClue else { return Theme.ink }
+        if game.isWrong(cell) { return Theme.wrong }
+        return game.revealed[cell] != 0 ? Theme.muted : Theme.pen
     }
 
     private var accessibilityText: String {
         let place = "Row \(cell / 9 + 1), column \(cell % 9 + 1)"
+        guard let game else { return place }
         let value = Int(game.values[cell])
         if value == 0 {
             let notes = (1...9).filter { game.notes[cell] & (1 << ($0 - 1)) != 0 }
@@ -96,6 +107,7 @@ private struct CellView: View {
 /// Pencil marks: digit d sits in position d of a 3×3 grid.
 private struct NotesView: View {
     let mask: UInt16
+    let selectedDigit: Int
 
     var body: some View {
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
@@ -104,8 +116,9 @@ private struct NotesView: View {
                     ForEach(1...3, id: \.self) { col in
                         let digit = row * 3 + col
                         Text(mask & (1 << (digit - 1)) != 0 ? "\(digit)" : " ")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 10))
+                            .fontWeight(digit == selectedDigit ? .heavy : .medium)
+                            .foregroundStyle(digit == selectedDigit ? Theme.pen : Theme.muted)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
@@ -129,8 +142,8 @@ private struct BoxLines: View {
                     path.addLine(to: CGPoint(x: geo.size.width, y: at))
                 }
             }
-            .stroke(Color.primary, lineWidth: 2)
-            Rectangle().stroke(Color.primary, lineWidth: 3)
+            .stroke(Theme.boxLine, lineWidth: 2)
+            Rectangle().stroke(Theme.boxLine, lineWidth: 3)
         }
         .allowsHitTesting(false)
     }
