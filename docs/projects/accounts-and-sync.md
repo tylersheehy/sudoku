@@ -1,8 +1,7 @@
 # Accounts, leaderboard and sync (1.2.0)
 
-**Status:** Merged, not released. The public server and privacy policy are live, but the server must be updated for ranked games first (see [ranked.md](ranked.md)). Tyler confirmed on 2026-12-23 that games sync between two Chrome profiles with a real Google account.
-**Updated:** 2026-12-23
-**Branch:** `sign-in-on-home` moves sign-in to the top of the home page, as Tyler asked. Everything else is merged (PRs #4 and #5).
+**Status:** Merged, and ships in [1.2.0](release-1.2.0.md). The public server and privacy policy are live. Tyler confirmed on 2026-12-23 that games sync between two Chrome profiles with a real Google account.
+**Updated:** 2026-12-24
 **Needs first:** [Server](server.md) running at a public https address
 
 Optional Google sign-in, a daily leaderboard, and saved games that follow the player between computers. Playing without signing in keeps working as it does today.

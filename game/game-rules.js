@@ -126,7 +126,7 @@ function act(action, cell = -1, value = 0, changes = {}) {
   if (total() > before) showGain(total() - before);
   if (S.status === 'won') S.rank = S.practice || nonStop() ? 0 : recordScore();
   if (S.status === 'won' && S.day) countStreak();
-  if (S.ranked && S.status !== 'playing') S.sel = -1; // a clean board beside the result
+  if (S.status !== 'playing' && (S.ranked || S.status !== 'failed')) S.sel = -1; // nothing left to shade on a finished board
   render();
   save();
   if (S.ranked && S.status !== 'playing') finishRanked(true);

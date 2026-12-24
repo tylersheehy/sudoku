@@ -190,6 +190,7 @@ function showPoints(r, animate) {
   const up = r.change > 0 && now.name !== was.name, down = r.change < 0 && now.name !== was.name;
   resultText.textContent = r.won ? `${DIFFS[LEVEL_IDS[r.difficulty]].label}, solved in ${fmt(Math.floor(r.elapsed_ms / 1000))}` : lossText(r.reason);
   $('#resultBadge').replaceChildren(rankEmblem(now.rank, now.tier));
+  resultDetails.dataset.rank = RANKS[now.rank].toLowerCase(); // colours the bar
   const amount = Math.abs(r.change), points = `${amount} ${amount === 1 ? 'point' : 'points'}`;
   const change = r.change > 0 ? '+' + points : r.change < 0 ? '\u2212' + points : r.won ? points : 'No points lost';
   const news = up ? `Promoted to ${now.name}` : down ? `You are now in ${now.name}` : '';

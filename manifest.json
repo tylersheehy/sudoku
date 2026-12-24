@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Sudoku for Fun",
-  "version": "1.1.0",
-  "description": "Sudoku in its own tab: six difficulty levels, notes, hints, undo, pause, scoring, and full keyboard play.",
+  "version": "1.2.0",
+  "description": "Sudoku with ranked games, a daily puzzle and lessons: six levels, notes, hints, undo, scoring, and full keyboard play.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "identity", "alarms"],
   "oauth2": {

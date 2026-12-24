@@ -180,6 +180,9 @@ h1 { margin: 0; font: 700 22px/1.1 var(--font-print); color: var(--ink); letter-
   text-align: center;
 }
 
+/* Nothing left to enter (game-screen.js) */
+.finished :is(.tools, .pad) { display: none; }
+
 /* Number pad: big blue digits */
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .num {
