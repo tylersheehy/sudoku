@@ -62,14 +62,17 @@ English
 
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
-| Store Icon | 128×128 PNG | ✅ Ready | icons/icon128.png |
+| Store Icon | 128×128 PNG | ✅ Ready | dist/store-art/store-icon-128x128.png (same as icons/icon128.png) |
 | Screenshot 1 | 1280×800 | ✅ Ready | dist/screenshots/1-game.png |
 | Screenshot 2 | 1280×800 | ✅ Ready | dist/screenshots/8-ranked.png |
 | Screenshot 3 | 1280×800 | ✅ Ready | dist/screenshots/2-daily-puzzles.png |
 | Screenshot 4 | 1280×800 | ✅ Ready | dist/screenshots/3-lesson.png |
 | Screenshot 5 | 1280×800 | ✅ Ready | dist/screenshots/4-home.png |
-| Small Promo Tile | 440×280 | ✅ Ready | store-promo-small-440x280.png (Downloads) |
+| Small Promo Tile | 440×280 | ✅ Ready | dist/store-art/small-promo-tile-440x280.png |
 | Marquee Promo Tile | 1400×560 | ⬜ Not created | |
+
+### Icon and promo tile
+Both are drawn by `node tools/draw-icons.mjs`: one Sudoku box on paper, with a blue cell in the middle.
 
 ### Screenshot Notes
 Made by `npm run screenshots`, which plays the extension with sample scores and saves the pictures in `dist/screenshots/` (not kept in git). The store takes at most five; the command also makes spare ones (statistics, sign-in, leaderboard). Run it again whenever the pages change.

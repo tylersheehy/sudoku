@@ -141,6 +141,7 @@ sudoku/
 │   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
+│   ├── draw-icons.mjs         draws the icon in 4 sizes and the store's promo tile
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
 │   ├── build-wasm.ps1     compiles the engine for Chrome
 │   ├── emsdk-version.txt  which version of the compiler to use
