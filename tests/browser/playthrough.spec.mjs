@@ -66,7 +66,7 @@ test('a new player: guest game, signing in, ranked games, the daily puzzle and s
     await expect(page.locator('#accountText')).toContainText('MockPlayer');
     await photo(page, '04 signed in');
     await page.locator('#accountClose').click();
-    await expect(page.locator('#rankName')).toHaveText('Bronze I');
+    await expect(page.getByRole('radio', { name: 'Bronze Easy puzzles' })).toBeChecked(); // the usual start
     await photo(page, '05 ranked page before playing');
   });
 
@@ -94,7 +94,9 @@ test('a new player: guest game, signing in, ranked games, the daily puzzle and s
     await page.getByRole('button', { name: 'Play again' }).click();
     await gameReady(page);
     const g = await currentGame(page);
-    for (const i of openCells(g).slice(0, 3)) { await cell(page, i).click(); await page.keyboard.press('Digit' + wrongDigit(g, i)); }
+    const [first] = openCells(g);
+    await cell(page, first).click();
+    await page.keyboard.press('Digit' + wrongDigit(g, first));
     await expect(page.locator('#resultTitle')).toHaveText('Not this time');
     await expect(page.locator('.result-change')).toHaveText('No points lost');
     await photo(page, '08 ranked loss');

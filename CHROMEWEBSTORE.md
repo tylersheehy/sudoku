@@ -18,7 +18,7 @@ Play Sudoku in a full browser tab, and learn the solving techniques behind harde
 
 Features:
 Six difficulty levels, from Easy to Insane
-Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank (needs signing in)
+Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank. Experienced? Choose a higher start and play five placement games (needs signing in)
 A daily puzzle, the same for everyone, that gets harder through the week, with its own leaderboard
 Optional sign-in with Google for ranked games and leaderboards, and to keep your games, scores and lessons the same on each computer
 Notes (pencil marks) for tracking candidates

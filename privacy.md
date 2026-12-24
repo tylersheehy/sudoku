@@ -4,7 +4,7 @@ title: Privacy Policy for Sudoku for Fun
 
 # Privacy Policy for Sudoku for Fun
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 You can play Sudoku for Fun without an account. Unless you choose to sign in, everything stays on your device and nothing is sent to us.
 
@@ -19,7 +19,7 @@ Signing in is optional. It adds ranked games and leaderboards, and keeps your pr
 - **An account number from Google**, so we recognize you next time. We do not ask Google for your name, email address or profile picture, and we do not receive them. Your browser sends us a short-lived code from Google, which we check with Google once and do not keep.
 - **The leaderboard name you choose.** Other people can see it.
 - **Your daily puzzle results:** when you started and finished, your time, hints, mistakes and each move you made. Moves are used to check that a result is real. Your name, time and number of hints can appear on the public leaderboard.
-- **Your ranked games:** each game's level, when you started and finished, your time, mistakes and result, and your points, wins, losses and winning streak. Your moves are sent to check the result, then not kept. Your name, points, rank and number of wins can appear on the public leaderboard.
+- **Your ranked games:** each game's level, when you started and finished, your time, mistakes and result, and your points, wins, losses, winning streak and placement progress. Your moves are sent to check the result, then not kept. Your name, points, rank and number of wins can appear on the public leaderboard.
 - **Your saved games, high scores, play statistics, daily streak and completed lessons**, so they can follow you to another computer.
 - **Names you report**, and that you reported them.
 

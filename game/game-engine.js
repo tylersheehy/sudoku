@@ -4,7 +4,7 @@
 
 const ACTIONS = { enter: 1, note: 2, erase: 3, undo: 4, hint: 5, keep: 6, giveUp: 7, tick: 8 };
 const STATUS_NAMES = ['playing', 'won', 'failed', 'gaveup'];
-const FLAGS = { daily: 1, unlimited: 2, practice: 4, missed: 8 };
+const FLAGS = { daily: 1, unlimited: 2, practice: 4, missed: 8, oneMistake: 32 };
 const TECHNIQUE_NAMES = ['Naked single', 'Hidden single', 'Locked candidates', 'Naked pair', 'Hidden pair',
   'Naked triple', 'Hidden triple', 'X-Wing', 'XY-Wing', 'Swordfish', 'Forcing chain'];
 const NO_VALUE = 0xFF, NESTED_GUESSING = 0xFE;
@@ -29,11 +29,12 @@ function check(result, what) {
 }
 
 // Starts a game. type is the technique being practised, if any; missed means no puzzle needing it was found.
-// startedAt is when the clock started, for a ranked game handed out by the server a moment ago.
-function engineStart(made, { diff, day = 0, type = '', missed = false, startedAt = Date.now() }) {
+// startedAt is when the clock started, for a ranked game handed out by the server a moment ago. oneMistake: the first
+// wrong digit ends that game.
+function engineStart(made, { diff, day = 0, type = '', missed = false, startedAt = Date.now(), oneMistake = false }) {
   writeBuffer(made.clues);
   writeBuffer(made.solution, 81);
-  const flags = (day ? FLAGS.daily : 0) | (type ? (missed ? FLAGS.missed : FLAGS.practice) : 0);
+  const flags = (day ? FLAGS.daily : 0) | (type ? (missed ? FLAGS.missed : FLAGS.practice) : 0) | (oneMistake ? FLAGS.oneMistake : 0);
   check(engine._game_new(engineBuffer, engineBuffer + 81, LEVEL_IDS.indexOf(diff), day,
     type ? TYPE_IDS.indexOf(type) : -1, flags, startedAt), 'Starting a game');
 }
@@ -56,7 +57,7 @@ function engineView() {
   const grid = (k) => [...bytes.subarray(52 + 81 * k, 52 + 81 * (k + 1))];
   return {
     diff: LEVEL_IDS[bytes[6]], status: STATUS_NAMES[bytes[7]], day: v.getUint32(8, true),
-    unlimited: !!(flags & FLAGS.unlimited),
+    unlimited: !!(flags & FLAGS.unlimited), oneMistake: !!(flags & FLAGS.oneMistake),
     practice: flags & FLAGS.practice ? type : '', missed: flags & FLAGS.missed ? type : '',
     hardest: techniqueName(bytes[15]), seconds: v.getUint32(16, true),
     startedAt: Number(v.getBigUint64(20, true)), lastMoveAt: Number(v.getBigUint64(28, true)),

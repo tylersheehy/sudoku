@@ -69,7 +69,7 @@ const COMMANDS = {
   nickname: async ({ nickname }) => setNickname((await request('PUT', '/v1/me/nickname', { body: { nickname } })).nickname),
   leaderboard: ({ day, difficulty }) => request('GET', `/v1/leaderboard?day=${day}&difficulty=${difficulty}`),
   ranked: () => inTurn(getRanked),
-  rankedStart: () => inTurn(startRanked),
+  rankedStart: ({ level }) => inTurn(() => startRanked(level)),
   rankedFinish: () => inTurn(finishRanked),
   report: ({ user }) => request('POST', '/v1/leaderboard/report', { body: { user_id: user } }),
 };

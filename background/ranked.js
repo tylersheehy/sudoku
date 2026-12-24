@@ -61,10 +61,11 @@ async function finishRanked() {
   throw new RequestError(400, 'not finished');
 }
 
-async function startRanked() {
+// level: where a new player chose to start, 1 (Medium) to 3 (Expert). The server ignores it for everyone else.
+async function startRanked(level = 0) {
   await requireSignIn();
   await sendRanked(); // the server wouldn't start another game before this one is over
-  const game = await request('POST', '/v1/ranked/start', { body: {} });
+  const game = await request('POST', '/v1/ranked/start', { body: { one_mistake: true, ...(level && { level }) } });
   // How far this computer's clock is behind the server's. Making the puzzle can take seconds, and the server reads
   // its clock after that, so unlike in syncAll only the arrival counts.
   const rankedOffset = game.server_time - Date.now();
@@ -77,6 +78,7 @@ async function startRanked() {
   return {
     id: game.game_id, startedAt: game.started_at - rankedOffset, diff: LEVEL_IDS[game.difficulty],
     clues: game.clues, solution: game.solution, player: game.player,
+    oneMistake: !!game.one_mistake, // false for a game started by version 1.2.0
   };
 }
 

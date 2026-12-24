@@ -129,6 +129,23 @@ TEST_CASE("three mistakes stop the game until the player keeps going") {
   CHECK(g.apply(Action::kUndo, -1, 0, 0));
 }
 
+TEST_CASE("one mistake ends a game with the one-mistake rule, also after saving and opening it") {
+  Game g = start(0, 20260101);
+  g.flags |= kOneMistake;
+  Game back;
+  REQUIRE(import_game(export_game(g), back) == ImportError::kOk);
+  CHECK(back.flags == (kDaily | kOneMistake));
+  const int cell = open_cell(back);
+  REQUIRE(back.apply(Action::kEnter, cell, back.solution[cell] % 9 + 1, 0));
+  CHECK(back.status == Status::kFailed);
+  CHECK_FALSE(back.apply(Action::kUndo, -1, 0, 0));
+
+  // Only games with a running clock can have the rule.
+  g.flags = kOneMistake;
+  g.day = 0;
+  CHECK(import_game(export_game(g), back) == ImportError::kCorrupt);
+}
+
 static Game played() {
   Game g = start(1, 20260101);
   SplitMix64 rng(5);
@@ -171,7 +188,7 @@ TEST_CASE("damaged saves are refused and leave the current game alone") {
     b[at] = v;
     return refused(b, true);
   };
-  CHECK(with(5, 0x20));                                      // unknown flag
+  CHECK(with(5, 0x41));                                      // unknown flag
   CHECK(with(5, 0));                                         // a day without the daily flag
   CHECK(with(6, 6));                                         // difficulty
   CHECK(with(7, 4));                                         // status

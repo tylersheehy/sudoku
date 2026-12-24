@@ -42,6 +42,11 @@
         <p class="to-next" id="toNext"></p>
       </div>
     </div>
+    <fieldset class="start-choice" id="startChoice" hidden>
+      <legend>Where do you want to start?</legend>
+      <div class="starts" id="starts"></div>
+      <p id="startText" role="status"></p>
+    </fieldset>
     <div class="play">
       <a class="btn primary big" id="play" href="../game/game.html#ranked=new">Play ranked</a>
       <p id="nextPuzzle"></p>
@@ -63,6 +68,7 @@
   <section id="boardSection" aria-labelledby="boardTitle" hidden>
     <h2 id="boardTitle">Leaderboard</h2>
     <p class="name-line" id="nameLine" hidden>Only players with a name are listed. <button type="button" class="link" data-open-account aria-haspopup="dialog">Choose your name</button></p>
+    <p class="hint" id="hiddenLine" hidden>You will be on the leaderboard when your placement is finished.</p>
     <p class="hint" id="boardEmpty" hidden>Nobody is on the leaderboard yet. Finish a game to be the first.</p>
     <div class="board" id="board" tabindex="0" role="region" aria-labelledby="boardTitle">
       <table aria-labelledby="boardTitle">
@@ -85,20 +91,26 @@
       <ol class="ladder" id="ladder"></ol>
       <h3>Winning</h3>
       <ul>
-        <li>A win earns 15 points.</li>
+        <li>A win earns 20 points.</li>
         <li>A fast win earns up to 15 more.</li>
-        <li>A win with no mistakes earns 5 more.</li>
         <li>From your third win in a row, each win earns 5 more.</li>
       </ul>
       <h3>Losing</h3>
       <ul>
-        <li>You lose if you make three mistakes, give up, or don't finish within a day.</li>
+        <li>One wrong digit ends the game. You also lose if you give up or don't finish within a day.</li>
         <li>A loss costs 5 points in Bronze, rising to 25 in Legend.</li>
         <li>A loss stops at the bottom of your rank. If you lose again from there, you drop a rank.</li>
       </ul>
+      <h3>Your first games</h3>
+      <ul>
+        <li>Before your first game, you choose where to start: Bronze, Silver, Gold or Emerald. You can choose only once.</li>
+        <li>From Bronze, wins count double and losses cost nothing in your first 5 games.</li>
+        <li>From a higher rank, 5 placement games decide where you belong, up to Emerald III. Wins count double.</li>
+        <li>Your third placement loss moves you down a rank. You then play two more games, and each loss moves you down again.</li>
+        <li>You join the leaderboard when your placement is finished.</li>
+      </ul>
       <h3>Good to know</h3>
       <ul>
-        <li>In your first 5 games, wins count double and losses cost nothing.</li>
         <li>There are no hints, and the clock never stops, even if you close the tab.</li>
         <li>Ordinary games and the daily puzzle don't change your rank.</li>
       </ul>
@@ -113,6 +125,7 @@
 <script src="../shared/ranks.js"></script>
 <script src="../shared/player-rows.js"></script>
 <script src="../shared/account-window.js"></script>
+<script src="placement.js"></script>
 <script src="ranked.js"></script>
 </body>
 </html>

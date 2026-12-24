@@ -31,9 +31,9 @@ async function solve(page) {
   await cell(page, last).click();
   await page.keyboard.press('Digit' + g.solution[last]);
 }
-async function lose(page) {
+async function lose(page, mistakes = 1) {
   const g = await currentGame(page);
-  for (const i of openCells(g).slice(0, 3)) {
+  for (const i of openCells(g).slice(0, mistakes)) {
     await cell(page, i).click();
     await page.keyboard.press('Digit' + wrongDigit(g, i));
   }
@@ -64,6 +64,8 @@ test('win a ranked game and see the points', async ({ computer, server, photo })
   expect(g.puzzle).toEqual(PUZZLE.clues);
   await expect(page.locator('#practiceTag')).toContainText('Ranked: Silver II · Medium');
   await expect(page.locator('#practiceTag')).toContainText('under 05:00');
+  await expect(page.locator('#practiceTag')).toContainText('One wrong digit ends the game');
+  await expect(page.locator('#mist')).toHaveText('0 / 1');
   for (const id of ['#seg', '#newBtn', '#scoreStat', '#hintBtn', '#scoresBtn']) await expect(page.locator(id)).toBeHidden();
   await cell(page, openCells(g)[0]).click();
   await page.keyboard.press('h');
@@ -89,7 +91,7 @@ test('win a ranked game and see the points', async ({ computer, server, photo })
   await expect(say(page)).toHaveText('+30 points. Your rank: Silver II.');
   await expect(page.locator('#resultTitle')).toHaveText('You won');
   await expect(page.locator('#resultTitle')).toBeFocused();
-  await expect(page.locator('.result-parts')).toContainText('No mistakes');
+  await expect(page.locator('.result-parts')).toHaveText('Win+20Speed+10');
   expect(await barAt(page)).toBe(70);
   await expect(page.locator('#banner')).toBeHidden();
   await page.keyboard.press('Tab');
@@ -134,17 +136,33 @@ test('the bar does not move for people who prefer less motion', async ({ compute
   expect(await barAt(page)).toBe(70);
 });
 
-test('three mistakes lose the game, with no way to keep playing', async ({ computer, server, photo }) => {
+test('one wrong digit loses the game, with no way to keep playing', async ({ computer, server, photo }) => {
   const { page } = await ready({ computer, server });
   await startRanked(page);
   await lose(page);
   await expect(page.locator('#resultTitle')).toHaveText('Not this time');
+  await expect(page.locator('#resultText')).toHaveText('A wrong digit ended the game.');
   await expect(say(page)).toHaveText('−10 points. Your rank: Silver II.');
   await expect(page.locator('#veil')).toBeHidden();
   const time = await page.locator('#time').textContent();
   await photos(page, photo, 'lost');
   await expect(page.locator('#time')).toHaveText(time);
   expect((await currentGame(page)).status).toBe('failed');
+});
+
+test('a game started by version 1.2.0 still allows three mistakes', async ({ computer, server }) => {
+  const { page } = await ready({ computer, server });
+  server.threeMistakes = true;
+  await startRanked(page);
+  await expect(page.locator('#practiceTag')).not.toContainText('One wrong digit');
+  await lose(page, 2);
+  await expect(page.locator('#mist')).toHaveText('2 / 3');
+  expect((await currentGame(page)).status).toBe('playing');
+  await page.reload();
+  await gameReady(page);
+  await expect(page.locator('#mist')).toHaveText('2 / 3');
+  await page.evaluate((i) => act('enter', i, S.solution[i] % 9 + 1), openCells(await currentGame(page))[2]);
+  await expect(page.locator('#resultText')).toHaveText('Three mistakes ended the game.');
 });
 
 test('losing from the bottom of a rank drops to the one below', async ({ computer, server, photo }) => {
@@ -206,12 +224,14 @@ test('reloading, or asking for a new game, keeps the moves and the clock', async
   await cell(page, a).click();
   await page.keyboard.press('Digit' + g.solution[a]);
   await cell(page, b).click();
-  await page.keyboard.press('Digit' + wrongDigit(g, b));
+  await page.keyboard.press('n');
+  await page.keyboard.press('Digit' + wrongDigit(g, b)); // only a note, so not a mistake
   await gameSaved(page);
   const check = async () => {
     await gameReady(page);
     const now = await currentGame(page);
-    expect(now).toMatchObject({ startedAt: g.startedAt, ranked: g.ranked, mistakes: 1, paused: false, status: 'playing' });
+    expect(now).toMatchObject({ startedAt: g.startedAt, ranked: g.ranked, mistakes: 0, oneMistake: true, paused: false, status: 'playing' });
+    expect(now.notes[b]).toBe(1 << (wrongDigit(g, b) - 1));
     expect(now.values[a]).toBe(g.solution[a]);
     await expect(page.locator('#practiceTag')).toContainText('Silver II');
   };

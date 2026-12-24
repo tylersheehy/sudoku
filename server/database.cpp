@@ -40,11 +40,17 @@ CREATE TABLE IF NOT EXISTS ranked_players(
 CREATE INDEX IF NOT EXISTS ranked_board ON ranked_players(points DESC,updated_at);
 CREATE TABLE IF NOT EXISTS ranked_games(
  id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
- difficulty INTEGER NOT NULL,clues BLOB NOT NULL,solution BLOB NOT NULL,started_at INTEGER NOT NULL,result TEXT);
+ difficulty INTEGER NOT NULL,clues BLOB NOT NULL,solution BLOB NOT NULL,started_at INTEGER NOT NULL,result TEXT,
+ one_mistake INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS ranked_placements(
+ user_id INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE,games_left INTEGER NOT NULL,losses INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS ranked_playing ON ranked_games(user_id) WHERE result IS NULL;
 CREATE INDEX IF NOT EXISTS ranked_recent ON ranked_games(user_id,id DESC);
 )sql",
                      nullptr, nullptr, nullptr));
+  // Databases from version 1.2.0 don't have this column. Games from then keep their three mistakes.
+  if (!query("SELECT 1 FROM pragma_table_info('ranked_games') WHERE name='one_mistake'").next())
+    exec("ALTER TABLE ranked_games ADD COLUMN one_mistake INTEGER NOT NULL DEFAULT 0");
 }
 }  // namespace online
 void online::Database::backup(const char* path) {

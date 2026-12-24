@@ -31,6 +31,21 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .record dt { font-size: 13px; color: var(--muted); }
 .record dd { font: 600 19px/1.3 var(--font-num); }
 
+/* Where a new player starts (placement.js) */
+.start-choice { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
+.start-choice legend { width: 100%; padding: 0; font: 700 30px/1.15 var(--font-print); }
+.starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 14px; }
+.starts label { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 14px 6px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.starts label:hover { border-color: var(--accent); }
+.starts label:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.starts label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.starts .emblem { --size: 56px; margin-bottom: 6px; }
+.starts input { margin: 8px 0 0; accent-color: var(--accent); }
+.starts input:focus-visible { outline: none; } /* its card has the outline */
+.starts small { font-size: 13px; color: var(--muted); }
+.starts label:has(:checked) small { color: inherit; }
+#startText { max-width: 58ch; margin-inline: auto; text-wrap: pretty; }
+
 /* Before signing in */
 .invite { justify-items: center; gap: 14px; text-align: center; }
 .rpage .invite h2 { font-size: 30px; }
@@ -92,7 +107,7 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .standing-top .emblem { --size: 112px; }
   #rankName { font-size: 34px; }
   .record { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
-  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ladder, .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board th, .board td { padding: 8px 4px; }
   .who { gap: 8px; }
 }

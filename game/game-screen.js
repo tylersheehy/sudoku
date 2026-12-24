@@ -92,7 +92,7 @@ function render() {
 
   // Header and status
   document.querySelectorAll('#seg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.d === S.diff)));
-  $('#mist').textContent = S.unlimited ? String(S.mistakes) : `${S.mistakes} / ${MAX_MISTAKES}`;
+  $('#mist').textContent = S.unlimited ? String(S.mistakes) : `${S.mistakes} / ${S.oneMistake ? 1 : MAX_MISTAKES}`;
   $('#score').textContent = total().toLocaleString();
   $('#mult').textContent = '×' + DIFFS[S.diff].mult;
   $('#scoreStat').hidden = !!S.practice;

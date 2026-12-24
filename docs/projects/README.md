@@ -9,6 +9,7 @@ Suggested order:
 1. [Server](server.md): the online part behind leaderboards and sync
 1. [Accounts, leaderboard and sync](accounts-and-sync.md): the online features players see (1.2.0)
 1. [Ranked games and one daily puzzle](ranked.md): ranks from Bronze to Legend, and the main leaderboard
+1. [Ranked placements](placements.md): new players choose where to start, and one wrong digit loses a ranked game (after 1.2.0)
 
 The full design for the engine, server and accounts is in [engine-and-online-plan.md](../engine-and-online-plan.md).
 

@@ -128,7 +128,7 @@ test('the first five games cost nothing and count double, and a third win in a r
   const earned = async () => (await c.saved('sudoku.ranked-result.v1')).result;
 
   const lost = await start();
-  await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i] % 9 + 1)), openCells(lost).slice(0, 3));
+  await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i] % 9 + 1)), openCells(lost).slice(0, 1));
   await expect(card.locator('.result-change')).toHaveText('No points lost');
   await expect(card).toContainText('First 5 games: wins count double and losses cost nothing. 4 to go.');
 
@@ -146,4 +146,30 @@ test('the first five games cost nothing and count double, and a third win in a r
   }
   await expect(card.locator('.result-parts')).toContainText('3 wins in a row+5');
   await photo(page, 'three wins in a row');
+});
+
+test('a placement from Expert: hidden from the leaderboard, and one wrong digit is a loss', async ({ computer }) => {
+  test.slow(); // the server makes four Expert puzzles
+  const c = await signedIn(computer, 'anna');
+  await chooseName(c.page, 'Anna');
+  await expect(c.page.locator('#accountText')).toContainText('name is Anna.');
+  const page = await c.open('ranked/ranked.html');
+  await page.getByRole('radio', { name: 'Emerald Expert puzzles' }).check();
+  await page.locator('#play').click();
+  for (const loss of [1, 2, 3]) {
+    await gameReady(page);
+    const g = await currentGame(page);
+    expect(g).toMatchObject({ diff: 'expert', oneMistake: true });
+    await page.evaluate((i) => act('enter', i, S.solution[i] % 9 + 1), openCells(g)[0]);
+    await expect(page.locator('#resultText')).toHaveText('A wrong digit ended the game.');
+    await expect(page.locator('.result-change')).toHaveText(loss < 3 ? 'No points lost' : '\u2212300 points');
+    if (loss < 3) await page.getByRole('button', { name: 'Play again' }).click();
+  }
+  await expect(page.locator('.result-news')).toHaveText('You are now in Gold I');
+  await expect(page.locator('#resultDetails')).toContainText('Placement: 2 games to go.');
+  await page.getByRole('link', { name: 'Ranks' }).click();
+  await expect(page.locator('#rankName')).toHaveText('Gold I');
+  await expect(page.locator('#nextPuzzle')).toHaveText('Next puzzle: Hard');
+  await expect(page.locator('#boardRows tr')).toHaveCount(0);
+  await expect(page.locator('#recent li')).toHaveCount(3);
 });

@@ -17,8 +17,9 @@ void Game::clear_peer_notes(int cell, int digit) {
 }
 
 void Game::after_change() {
+  const int limit = flags & kOneMistake ? 1 : kMaxMistakes;
   if (values == solution) status = Status::kWon;
-  else if (mistakes >= kMaxMistakes && !(flags & kUnlimited)) status = Status::kFailed;
+  else if (mistakes >= limit && !(flags & kUnlimited)) status = Status::kFailed;
 }
 
 void Game::record(int cell, int value, uint64_t now_ms) {
