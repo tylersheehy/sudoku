@@ -110,7 +110,16 @@ sudoku/
 │   ├── game-state.cpp         the rules: entering digits, undo, hints, score
 │   ├── state-format.cpp       saved games
 │   └── api.cpp                the functions the extension calls
-├── CMakeLists.txt     Instructions for compiling the engine
+├── rules/             Shared game rules, in C++ (compiled into WebAssembly for Chrome and linked into the iPhone app)
+│   ├── rules.hpp              shared types and declarations
+│   ├── rules-api.h            plain C header for WebAssembly and Swift
+│   ├── dates.cpp              UTC daily dates, weeks and streaks
+│   ├── scores.cpp             levels, time formatting, top-50 scores and statistics
+│   ├── ranks.cpp              ranks, placements, decay and ranked result wording
+│   ├── text.cpp               game messages and lesson explanations
+│   ├── sync.cpp               saved-game header reading and sync conflict decisions
+│   └── api.cpp                the C/WebAssembly exports
+├── CMakeLists.txt     Instructions for compiling the engine and shared rules
 │
 ├── tests/             Automatic checks (not part of the extension)
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
@@ -120,6 +129,7 @@ sudoku/
 │   │                          placement-tests.cpp, decay-tests.cpp (with ladder.hpp and ranked-play.hpp) and restart.py (with the
 │   │                          before-*.sql databases of earlier versions) check the server offline; deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
+│   ├── rules/                 checks for the shared C++ rules
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes
 │                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs);

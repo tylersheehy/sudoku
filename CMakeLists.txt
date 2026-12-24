@@ -14,22 +14,30 @@ add_library(engine STATIC
 target_include_directories(engine PUBLIC engine)
 target_compile_options(engine PRIVATE -Wall -Wextra -Wshadow -Werror)
 
+add_library(rules STATIC
+  rules/dates.cpp rules/scores.cpp rules/ranks.cpp rules/text.cpp rules/sync.cpp rules/api.cpp)
+target_include_directories(rules PUBLIC rules)
+target_compile_options(rules PRIVATE -Wall -Wextra -Wshadow -Werror)
+
 if(SUDOKU_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
   target_compile_options(engine PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
+  target_compile_options(rules PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
 if(SUDOKU_COVERAGE)
   target_compile_options(engine PUBLIC -fprofile-instr-generate -fcoverage-mapping)
+  target_compile_options(rules PUBLIC -fprofile-instr-generate -fcoverage-mapping)
   target_link_options(engine PUBLIC -fprofile-instr-generate)
 endif()
 
 if(EMSCRIPTEN)
-  # engine/api.cpp is compiled in directly so its exported functions are kept.
-  add_executable(sudoku engine/api.cpp)
-  target_link_libraries(sudoku PRIVATE engine)
+  # engine/api.cpp and rules/api.cpp are compiled in directly so their exported functions are kept.
+  add_executable(sudoku engine/api.cpp rules/api.cpp)
+  target_link_libraries(sudoku PRIVATE engine rules)
   target_compile_options(engine PRIVATE -O3)
+  target_compile_options(rules PRIVATE -O3)
   target_compile_options(sudoku PRIVATE -O3)
   # The stack is raised from 64 KB because following a digit's consequences recurses deeply.
   target_link_options(sudoku PRIVATE -O3
@@ -46,6 +54,11 @@ else()
   target_include_directories(engine-tests SYSTEM PRIVATE ${DOCTEST_DIR})
   target_link_libraries(engine-tests PRIVATE engine)
   add_test(NAME engine-tests COMMAND engine-tests)
+
+  add_executable(rules-tests tests/rules/rules-tests.cpp)
+  target_include_directories(rules-tests SYSTEM PRIVATE ${DOCTEST_DIR})
+  target_link_libraries(rules-tests PRIVATE rules engine)
+  add_test(NAME rules-tests COMMAND rules-tests)
 
   option(SUDOKU_SERVER "Build the native server" ON)
   if(SUDOKU_SERVER)

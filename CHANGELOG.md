@@ -13,6 +13,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 - In Diamond and above, you now lose 10 points a day after 30 days without a finished ranked game. It stops at Emerald III, or as soon as you finish a game, won or lost. The Ranked page shows how long you have, and the home page warns you in the last week. Your best rank never drops.
 
 ### Behind the scenes
+- Added a shared C++ `rules/` library (dates, streaks, levels, scores, statistics, ranks, game/lesson wording and sync decisions) compiled into `shared/wasm/sudoku.wasm` so Chrome and iPhone can share one implementation.
 - The server works out points lost by not playing whenever it needs them, so nothing has to run every day.
 - The server runs placements and applies the one-mistake rule itself, so a changed extension can't claim a rank. It must be updated before this version is released.
 - A new test upgrades a 1.2.0 database with a ranked game under way and checks that nothing in it changes.

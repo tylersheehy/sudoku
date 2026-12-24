@@ -45,7 +45,7 @@ jobs:
         id: files
         env:
           PAGES: ${{ hashFiles('.github/workflows/ci.yml', 'manifest.json', 'background/**', 'home/**', 'game/**', 'ranked/**', 'daily/**', 'learn/**', 'stats/**', 'settings/**', 'shared/**', 'icons/**', 'tests/browser/**', 'tests/fixtures/**', 'tools/package.ps1', 'package.json', 'package-lock.json', 'playwright.config.*') }}
-          ENGINE: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'shared/wasm/**', 'tests/engine/**', 'tests/extension/**', 'tests/fixtures/**', 'tools/emsdk-version.txt', 'tools/checks/coverage.mjs') }}
+          ENGINE: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'rules/**', 'shared/wasm/**', 'tests/engine/**', 'tests/rules/**', 'tests/extension/**', 'tests/fixtures/**', 'tools/emsdk-version.txt', 'tools/checks/coverage.mjs') }}
           SOLVER: ${{ hashFiles('.github/workflows/ci.yml', 'tests/reference-js/**', 'tests/fixtures/**', 'tools/export-fixtures.mjs', 'tools/fixtures/**') }}
           SERVER: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'server/**', 'tests/engine/**', 'tests/server/**') }}
         run: |
@@ -82,7 +82,7 @@ jobs:
       - name: Dates and streaks
         run: node --test tests/extension/daily-dates.test.mjs
       - name: C++ layout (clang-format)
-        run: pipx run "clang-format==$CLANG_TOOLS" --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp server/*.cpp server/*.hpp tests/server/*.cpp
+        run: pipx run "clang-format==$CLANG_TOOLS" --dry-run --Werror engine/*.cpp engine/*.hpp rules/*.cpp rules/*.hpp rules/*.h tests/engine/*.cpp tests/rules/*.cpp server/*.cpp server/*.hpp tests/server/*.cpp
       - name: Workflow files (actionlint)
         run: |
           curl -fsSL -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
@@ -254,7 +254,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/tools"
           "$RUNNER_TEMP/tools/bin/pip" install -q "clang-tidy==$CLANG_TOOLS"
           cmake -S . -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-          printf '%s\n' engine/*.cpp server/*.cpp | xargs -P 4 -n 1 "$RUNNER_TEMP/tools/bin/clang-tidy" -p build/lint --quiet
+          printf '%s\n' engine/*.cpp rules/*.cpp server/*.cpp | xargs -P 4 -n 1 "$RUNNER_TEMP/tools/bin/clang-tidy" -p build/lint --quiet
 
   solver:
     name: Original solver fixtures

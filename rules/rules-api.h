@@ -1,0 +1,58 @@
+// Plain C functions exported by rules/api.cpp for WebAssembly (Chrome) and Swift (iPhone).
+// Text functions write UTF-8 into `out` (never null-terminated beyond length) and return the byte count,
+// or a negative error code: -1 bad argument, -2 buffer too small.
+#ifndef RULES_API_H
+#define RULES_API_H
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Levels & time
+int32_t rules_level_total(int32_t level, int32_t points);
+int32_t rules_format_time(int32_t seconds, uint8_t* out, uint32_t cap);
+
+// Dates & streaks
+int32_t rules_day_number(double epoch_ms);
+int32_t rules_day_before(int32_t day);
+int32_t rules_daily_level(int32_t day);
+int32_t rules_week_of(int32_t day, int32_t* out7);
+double rules_ms_to_next_day(double now_ms);
+int32_t rules_until_next(double now_ms, uint8_t* out, uint32_t cap);
+int32_t rules_streak_current(int32_t streak_day, int32_t streak_count, int32_t today);
+// Writes updated {day, count, best} into out3.
+int32_t rules_streak_add(int32_t streak_day, int32_t streak_count, int32_t streak_best, int32_t day, int32_t* out3);
+
+// Ranks
+// Writes {rank, division, into, has_next} into out4.
+int32_t rules_rank_of(int32_t points, int32_t* out4);
+int32_t rules_rank_name(int32_t points, uint8_t* out, uint32_t cap);
+int32_t rules_points_to_next(int32_t points, uint8_t* out, uint32_t cap);
+int32_t rules_placement_progress(int32_t games_left, int32_t losses, int32_t after, uint8_t* out, uint32_t cap);
+int32_t rules_placement_stakes(int32_t points, int32_t losses, uint8_t* out, uint32_t cap);
+int32_t rules_decay_text(int32_t points, int32_t lost, double starts_at_ms, int32_t soon, double now_ms, uint8_t* out,
+                         uint32_t cap);
+int32_t rules_rank_start_text(int32_t level, uint8_t* out, uint32_t cap);
+
+// Game messages (bold_html: 0 = **markdown**, 1 = <b>html</b>)
+int32_t rules_hint_text(int32_t cell, int32_t digit, int32_t technique, int32_t unit, uint8_t* out, uint32_t cap);
+int32_t rules_solved_text(int32_t level, int32_t raw_score, int32_t seconds, int32_t mistakes, int32_t hints_left,
+                          int32_t day, int32_t place, int32_t streak, int32_t bold_html, uint8_t* out, uint32_t cap);
+int32_t rules_practice_solved_text(int32_t seconds, int32_t mistakes, int32_t bold_html, uint8_t* out, uint32_t cap);
+
+// Save inspection & sync decisions
+// Writes 12 int64_t values:
+// [level, day, status, started_ms, last_move_ms, elapsed_s, hints, mistakes, practice_tech, flags_bits, moves_off,
+//  moves_len]
+// flags_bits: bit 0 = too_many_moves, bit 1 = touched. Returns 0 on valid save, -1 on invalid.
+int32_t rules_read_save_meta(const uint8_t* bytes, uint32_t len, int64_t* out12);
+// Returns 0 = keep both, 1 = keep cloud, 2 = keep local.
+int32_t rules_choose_sync_copy(int32_t flags, int32_t known_rev, double known_edited_ms, double local_edited_ms,
+                               int32_t local_day, int32_t cloud_rev, double cloud_edited_ms, int32_t cloud_day,
+                               double clock_offset_ms);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

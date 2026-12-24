@@ -11,6 +11,7 @@ Suggested order:
 1. [Ranked games and one daily puzzle](ranked.md): ranks from Bronze to Legend, and the main leaderboard
 1. [Ranked placements](placements.md): new players choose where to start, and one wrong digit loses a ranked game (after 1.2.0)
 1. [Rank decay](rank-decay.md): Diamond and above lose points after 30 days without a ranked game (after 1.2.0)
+1. [Shared C++ rules](shared-rules.md): shared C++ rules for dates, scores, ranks, wording, lessons and sync, used by both Chrome and iPhone
 
 The full design for the engine, server and accounts is in [engine-and-online-plan.md](../engine-and-online-plan.md).
 

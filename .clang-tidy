@@ -5,4 +5,4 @@ Checks: >
   -bugprone-easily-swappable-parameters,-bugprone-implicit-widening-of-multiplication-result,
   -bugprone-narrowing-conversions,-bugprone-signed-bitwise,-performance-enum-size
 WarningsAsErrors: '*'
-HeaderFilterRegex: '(engine|server)/.*'
+HeaderFilterRegex: '(engine|rules|server)/.*'
