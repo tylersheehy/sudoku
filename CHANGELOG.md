@@ -6,7 +6,14 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Nothing yet.
+### For players
+- Choose where to start in ranked. Before your first ranked game you can pick Bronze (Easy puzzles, the usual start), Silver (Medium), Gold (Hard) or Emerald (Expert). Five placement games then decide your rank, up to Emerald III, and wins count double. Your third loss moves you down a rank; you then play two more games, and each loss moves you down again. You join the leaderboard when your placement is finished.
+- One wrong digit now loses a ranked game. It used to take three. A ranked game started before the update keeps its three mistakes.
+- A ranked win now earns 20 points before the speed and streak bonuses. That is the old 15 plus the 5 for no mistakes, which every win now has.
+
+### Behind the scenes
+- The server runs placements and applies the one-mistake rule itself, so a changed extension can't claim a rank. It must be updated before this version is released.
+- A new test upgrades a 1.2.0 database with a ranked game under way and checks that nothing in it changes.
 
 ## 1.2.0 (in review at the Chrome Web Store)
 

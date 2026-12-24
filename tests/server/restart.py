@@ -164,7 +164,7 @@ def upgrade(exe, previous, folder, env):
 
     ranked = {
         "ranked_players": [(1, 320, 340, 6, 2, 1, 5)],
-        "ranked_games": [(1, 1, 1, b"", b"", 3, '{"won":true}'), (2, 1, 1, b"\x01", b"\x02", 4, None)],
+        "ranked_games": [(1, 1, 1, b"", b"", 3, '{"won":true}', 0), (2, 1, 1, b"\x01", b"\x02", 4, None, 1)],
     }
     # What versions before ranks received, which they must still receive.
     expected = {"user_id": 1, "nickname": "Owl", "hints_used": 0, "elapsed_ms": 300000, "rank": 1}
@@ -192,6 +192,36 @@ def upgrade(exe, previous, folder, env):
     print("Rank upgrade preserved player data and old leaderboard replies.")
 
 
+def upgrade_placements(exe, folder, env):
+    """A database from version 1.2.0, with a game under way, keeps everything and its three mistakes."""
+    folder.mkdir()
+    path = folder / "local.db"
+    with closing(sqlite3.connect(path)) as db:
+        for name in ("before-ranks.sql", "before-placements.sql"):
+            db.executescript(Path(__file__).with_name(name).read_text(encoding="utf8"))
+        db.execute("INSERT INTO users(google_sub,nickname,created_at) VALUES('sample-a','Owl',0)")
+        player = (1, 320, 340, 6, 2, 1, 5)
+        games = [(1, 1, 1, b"", b"", 3, '{"won":true}'), (2, 1, 1, b"\x01", b"\x02", 4, None)]
+        db.execute("INSERT INTO ranked_players VALUES(?,?,?,?,?,?,?)", player)
+        db.executemany("INSERT INTO ranked_games VALUES(?,?,?,?,?,?,?)", games)
+        db.commit()
+    owl = {"user_id": 1, "nickname": "Owl", "points": 320, "wins": 6, "rank": 1}
+    for _ in range(2):  # Starting the upgraded server again must also be safe.
+        with native(exe, folder, env) as (port, _):
+            if request(port, "/v1/ranked") != {"entries": [owl], "me": None}:
+                raise RuntimeError("The leaderboard changed")
+        with closing(sqlite3.connect(path)) as db:
+            if db.execute("SELECT * FROM ranked_players").fetchall() != [player]:
+                raise RuntimeError("Upgrade changed a player")
+            if db.execute("SELECT * FROM ranked_games ORDER BY id").fetchall() != [(*game, 0) for game in games]:
+                raise RuntimeError("Upgrade changed ranked games")
+            if db.execute("SELECT * FROM ranked_placements").fetchall():
+                raise RuntimeError("Upgrade started a placement")
+            if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                raise RuntimeError("Upgrade integrity check failed")
+    print("Placement upgrade preserved ranks and the game under way.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     target = parser.add_mutually_exclusive_group(required=True)
@@ -207,6 +237,7 @@ def main():
             check(lambda: native(args.server, folder, env), folder)
             moderation(args.server, folder, env)
             upgrade(args.server, args.previous_server, folder / "upgrade", env)
+            upgrade_placements(args.server, folder / "placements", env)
         else:
             volume = docker("volume", "create")
             try:

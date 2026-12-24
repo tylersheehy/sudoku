@@ -79,7 +79,8 @@ API int32_t game_new(const uint8_t* clues, const uint8_t* solution, int32_t diff
     if (g.clues[i] && g.clues[i] != g.solution[i]) return kBadArgument;
   const bool daily = flags & kDaily;
   if (difficulty < 0 || difficulty > 5 || technique < -1 || technique >= kPatternTypes || !is_time(now_ms) ||
-      (flags & ~uint32_t(kDaily | kPractice | kPracticeMissed)) || (daily ? !is_date(day) : day != 0)) {
+      (flags & ~uint32_t(kDaily | kPractice | kPracticeMissed | kOneMistake)) ||
+      (daily ? !is_date(day) : day != 0 || (flags & kOneMistake))) {
     return kBadArgument;
   }
   g.values = g.clues;

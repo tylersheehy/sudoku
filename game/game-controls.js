@@ -128,12 +128,14 @@ setInterval(() => {
 
 /* ---------- Boot ---------- */
 // Opened from a lesson with #practice=<technique>, from the home page with #new=<level>,
-// from the daily puzzles page with #daily=<day>-<level>, or with #ranked or #ranked=new for a ranked game.
+// from the daily puzzles page with #daily=<day>-<level>, or with #ranked or #ranked=new for a ranked game
+// (#ranked=new&level=<1 to 3> if a new player chose where to start).
 (async () => {
   await Promise.all([loadScores(), loadPreferences()]);
   const [, day, dailyLevel] = /^#daily=(\d{8})-([a-z]+)$/.exec(location.hash) || [];
   if (DIFFS[dailyLevel]) { await openDaily(dailyLevel, +day); return; }
-  if (/^#ranked(=new)?$/.test(location.hash)) { await (location.hash === '#ranked' ? openRanked() : startRanked()); return; }
+  if (location.hash === '#ranked') { await openRanked(); return; }
+  if (/^#ranked=new(&level=[1-3])?$/.test(location.hash)) { await startRanked(); return; }
   const wanted = (/^#practice=([a-z-]+)$/.exec(location.hash) || [])[1];
   const level = (/^#new=([a-z]+)$/.exec(location.hash) || [])[1];
   if (wanted || level) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }

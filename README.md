@@ -24,7 +24,8 @@ sudoku/
 ├── ranked/            The Ranked page (opened from the home page)
 │   ├── ranked.html        the page itself: your rank, the main leaderboard, your latest games and how ranks work
 │   ├── ranked.css         how it looks
-│   └── ranked.js          shows your rank and the leaderboard
+│   ├── ranked.js          shows your rank and the leaderboard
+│   └── placement.js       lets a new player choose where to start
 │
 ├── daily/             The Daily puzzle page (opened from the home page)
 │   ├── daily.html         the page itself
@@ -115,8 +116,9 @@ sudoku/
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
-│   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp (with ranked-play.hpp)
-│   │                          and restart.py check the server offline; deploy.sh rehearses the public setup
+│   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp,
+│   │                          placement-tests.cpp (with ladder.hpp and ranked-play.hpp) and restart.py (with the
+│   │                          before-*.sql databases of earlier versions) check the server offline; deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes

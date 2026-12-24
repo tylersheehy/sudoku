@@ -12,7 +12,7 @@ struct Play {
 };
 inline sudoku::Game board(const Json& start) {
   sudoku::Game g;
-  g.flags = sudoku::kDaily;
+  g.flags = sudoku::kDaily | (start.at("one_mistake").get<bool>() ? sudoku::kOneMistake : 0);
   g.clues = g.values = start.at("clues").get<sudoku::Grid>();
   g.solution = start.at("solution").get<sudoku::Grid>();
   return g;
