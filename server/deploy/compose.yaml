@@ -7,7 +7,11 @@ services:
     restart: unless-stopped
     environment:
       SUDOKU_ORIGIN: chrome-extension://gclkflfijgbgdkmilpoljdhbndkanebm
-      SUDOKU_GOOGLE_CLIENT: 621723618058-tbuhgqm4nffeeaq2b5bnfejp768i3eaf.apps.googleusercontent.com
+      # Google client IDs, separated by commas: the Chrome extension's, then the iPhone app's. Both are in the same
+      # Google Cloud project, so the same Google account is the same player on both.
+      SUDOKU_GOOGLE_CLIENT: 621723618058-tbuhgqm4nffeeaq2b5bnfejp768i3eaf.apps.googleusercontent.com,621723618058-faosa03qgpklshi9eukkgjupmecuon2t.apps.googleusercontent.com
+      # Sign in with Apple, for the iPhone app: the app's bundle ID.
+      SUDOKU_APPLE_CLIENT: com.tylersheehy.sudokuforfun
       SUDOKU_KEY_ID: ${SUDOKU_KEY_ID:?run setup.sh first}
       SUDOKU_KEY: ${SUDOKU_KEY:?run setup.sh first}
       SUDOKU_TRUSTED_PROXY: 172.30.0.2 # Caddy, below. Only it may say which address a request came from.

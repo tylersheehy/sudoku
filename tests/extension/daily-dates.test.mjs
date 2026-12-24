@@ -1,12 +1,19 @@
-// The day's level, the week and the streak (shared/daily-dates.js).
+// The day's level, the week and the streak (shared/daily-dates.js, backed by shared/wasm/sudoku.wasm).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { loadEngine } from './load-engine.mjs';
 
-const code = fs.readFileSync(new URL('../../shared/daily-dates.js', import.meta.url), 'utf8');
+const { m, base } = await loadEngine();
+const read = (file) => fs.readFileSync(new URL('../../shared/' + file, import.meta.url), 'utf8');
+globalThis._testRulesWasm = m;
+globalThis._testRulesBuf = base;
 const { dailyLevel, weekOf, streakNow, addToStreak, dayBefore } = vm.runInThisContext(
-  `(() => { ${code}\nreturn { dailyLevel, weekOf, streakNow, addToStreak, dayBefore }; })()`);
+  `(() => { ${read('rules-wasm.js')}\n${read('levels.js')}\n${read('daily-dates.js')}\nreturn { dailyLevel, weekOf, streakNow, addToStreak, dayBefore }; })()`,
+);
+delete globalThis._testRulesWasm;
+delete globalThis._testRulesBuf;
 
 test('levels rise from Monday to Sunday', () => {
   const week = [20261221, 20261222, 20261223, 20261224, 20261225, 20261226, 20261227];

@@ -1,8 +1,10 @@
 #include "http.hpp"
 #include <httplib.h>
+#include <algorithm>
 #include <condition_variable>
 #include <iostream>
 #include <mutex>
+#include <ranges>
 #include <thread>
 #ifndef _WIN32
 #include <arpa/inet.h>
@@ -110,12 +112,16 @@ struct Service {
       db.exec("SELECT 1 FROM users LIMIT 1");
       return {{"ok", true}};
     }
-    if (path == "/v1/auth/google") {
-      require(config.verifier != nullptr, 503, "Google sign-in unavailable");
-      auto google_token = parse(input).at("token").get<std::string>();
-      // Google can take seconds to answer. Don't keep other players waiting meanwhile.
+    if (path == "/v1/auth/google" || path == "/v1/auth/apple") {
+      const bool apple = path == "/v1/auth/apple";  // Sign in with Apple, from the iPhone app
+      if (apple) require(config.apple != nullptr, 503, "Apple sign-in unavailable");
+      else require(config.verifier != nullptr, 503, "Google sign-in unavailable");
+      auto data = parse(input);
+      auto proof = data.at("token").get<std::string>();  // from Google or Apple
+      auto nonce = apple ? data.at("nonce").get<std::string>() : std::string();
+      // Google or Apple can take seconds to answer. Don't keep other players waiting meanwhile.
       guard.unlock();
-      auto identity = config.verifier->verify(google_token);
+      auto identity = apple ? config.apple->verify(proof, nonce) : config.verifier->verify(proof);
       guard.lock();
       now = config.clock();
       Transaction tx(db);
@@ -152,19 +158,33 @@ struct Service {
     return result;
   }
 };
+static std::vector<std::string> allowed_origins(const Config& config) {
+  if (!config.origins.empty()) return config.origins;
+  std::vector<std::string> list;
+  for (const auto part : std::views::split(config.origin, ',')) {
+    std::string item(part.begin(), part.end());
+    const auto first = item.find_first_not_of(" \t");
+    if (first == std::string::npos) continue;
+    list.push_back(item.substr(first, item.find_last_not_of(" \t") - first + 1));
+  }
+  return list;
+}
 void routes(httplib::Server& server, const Config& config) {
   auto service = std::make_shared<Service>(config);
   server.set_payload_max_length(400 * 1024);
-  server.set_pre_routing_handler([origin = config.origin](const Incoming& req, Reply& res) {
+  server.set_pre_routing_handler([origins = allowed_origins(config)](const Incoming& req, Reply& res) {
     using Result = httplib::Server::HandlerResponse;
     res.set_header("Cache-Control", "no-store");
     res.set_header("Vary", "Origin");
     if (req.has_header("Origin")) {
-      if (origin.empty() || req.get_header_value_count("Origin") != 1 || req.get_header_value("Origin") != origin) {
+      const auto requested = req.get_header_value("Origin");
+      const bool allowed = req.get_header_value_count("Origin") == 1 &&
+                           std::find(origins.begin(), origins.end(), requested) != origins.end();
+      if (!allowed) {
         res.status = 403;
         return Result::Handled;
       }
-      res.set_header("Access-Control-Allow-Origin", origin);
+      res.set_header("Access-Control-Allow-Origin", requested);
       res.set_header("Access-Control-Allow-Headers", "Authorization, Content-Type");
       res.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
       res.set_header("Access-Control-Expose-Headers", "X-Session-Token");
@@ -186,8 +206,8 @@ void routes(httplib::Server& server, const Config& config) {
     }
   };
   for (auto path : {"/health", "/v1/daily", "/v1/leaderboard", "/v1/ranked", "/v1/sync"}) server.Get(path, run);
-  for (auto path :
-       {"/v1/auth/google", "/v1/daily/submit", "/v1/leaderboard/report", "/v1/ranked/start", "/v1/ranked/finish"})
+  for (auto path : {"/v1/auth/google", "/v1/auth/apple", "/v1/daily/submit", "/v1/leaderboard/report",
+                    "/v1/ranked/start", "/v1/ranked/finish"})
     server.Post(path, run);
   server.Put("/v1/me/nickname", run);
   server.Put("/v1/sync/[^/]+", run);

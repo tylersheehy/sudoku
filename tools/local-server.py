@@ -36,7 +36,10 @@ def main():
     # Local only. Never inherit a deployment database, signing key or public bind setting.
     env.update(SUDOKU_DB=str(root / "build/local-server.db"), SUDOKU_PORT=str(args.port),
                SUDOKU_KEY_ID="local", SUDOKU_KEY=secrets.token_hex(32),
-               SUDOKU_GOOGLE_CLIENT=json.loads((root / "manifest.json").read_text("utf-8"))["oauth2"]["client_id"],
+               # The Chrome extension's Google client, then the iPhone app's.
+               SUDOKU_GOOGLE_CLIENT=json.loads((root / "manifest.json").read_text("utf-8"))["oauth2"]["client_id"]
+               + ",621723618058-faosa03qgpklshi9eukkgjupmecuon2t.apps.googleusercontent.com",
+               SUDOKU_APPLE_CLIENT="com.tylersheehy.sudokuforfun",
                SUDOKU_ORIGIN="chrome-extension://gclkflfijgbgdkmilpoljdhbndkanebm")
     print(f"Starting http://127.0.0.1:{args.port}/health (Ctrl+C to stop).", flush=True)
     run(build / "server/server.exe")

@@ -25,7 +25,7 @@ struct Online {
     std::filesystem::remove("ranked-http.db");
     Config config;
     config.path = "ranked-http.db";
-    config.audience = "app";
+    config.audiences = {"app"};
     config.key_id = "a";
     config.keys["a"] = std::string(32, 'k');
     config.verifier = &google;

@@ -219,4 +219,88 @@ TEST_CASE("C API exports work cleanly") {
   CHECK(rank_out[1] == 1);
   CHECK(rank_out[2] == 60);
   CHECK(rank_out[3] == 1);
+
+  std::array<uint8_t, 256> short_buf{};
+  const auto mult_n = rules_level_multiplier_text(1, short_buf.data(), uint32_t(short_buf.size()));
+  REQUIRE(mult_n > 0);
+  CHECK(std::string(reinterpret_cast<const char*>(short_buf.data()), size_t(mult_n)) ==
+        "\xC3\x97"
+        "1.5");
+  const std::string_view word = "mistake";
+  const auto cw_n = rules_count_word(1, reinterpret_cast<const uint8_t*>(word.data()), uint32_t(word.size()),
+                                     short_buf.data(), uint32_t(short_buf.size()));
+  REQUIRE(cw_n > 0);
+  CHECK(std::string(reinterpret_cast<const char*>(short_buf.data()), size_t(cw_n)) == "1 mistake");
+  const auto sp_n = rules_signed_points(-15, short_buf.data(), uint32_t(short_buf.size()));
+  REQUIRE(sp_n > 0);
+  CHECK(std::string(reinterpret_cast<const char*>(short_buf.data()), size_t(sp_n)) ==
+        "\xE2\x88\x92"
+        "15");
+  const auto gu_n = rules_gave_up_text(short_buf.data(), uint32_t(short_buf.size()));
+  CHECK(gu_n > 0);
+}
+
+TEST_CASE("completion waves, spoiler-free share cards and challenge codes") {
+  const sudoku::Puzzle p = sudoku::generate_daily_puzzle(20261224, 0);
+  // Completion wave: finish row 0, col 0, box 0 and a digit by placing the last missing cell.
+  auto before = p.solution;
+  before[0] = 0;
+  const uint64_t mask = rules::completed_units(before, p.solution, p.solution);
+  CHECK((mask & (uint64_t{1} << 0)) != 0);                     // row 0
+  CHECK((mask & (uint64_t{1} << 9)) != 0);                     // col 0
+  CHECK((mask & (uint64_t{1} << 18)) != 0);                    // box 0
+  CHECK((mask & (uint64_t{1} << (26 + p.solution[0]))) != 0);  // digit
+  CHECK(rules_completed_houses(before.data(), p.solution.data(), p.solution.data()) ==
+        static_cast<uint32_t>(mask & 0x07FFFFFFULL));
+  CHECK(rules_completed_digits(before.data(), p.solution.data(), p.solution.data()) ==
+        static_cast<uint32_t>((mask >> 27) & 0x1FFULL));
+  CHECK(rules_completed_houses(p.solution.data(), p.solution.data(), p.solution.data()) == 0);
+
+  // Daily share card: contains date, level, time, streak, and 3x3 box grid with zero digits from solution.
+  std::array<uint8_t, 81> hinted{};
+  hinted[0] = p.clues[0] == 0 ? 1 : 0;
+  const auto daily_card = rules::daily_share_card(20261224, 1, 145, 0, 1, 4, p.clues, hinted);
+  CHECK(daily_card.find("Sudoku for Fun") != std::string::npos);
+  CHECK(daily_card.find("2026-12-24") != std::string::npos);
+  CHECK(daily_card.find("Medium") != std::string::npos);
+  CHECK(daily_card.find("02:25") != std::string::npos);
+  CHECK(daily_card.find("4-day streak") != std::string::npos);
+  CHECK(daily_card.find("\xF0\x9F\x9F\xA6") != std::string::npos);  // blue box
+
+  // Ranked share card: contains division, delta, level, time, streak and progress bar.
+  const auto ranked_card = rules::ranked_share_card(760, 35, 2, 180, 3, true, true);
+  CHECK(ranked_card.find("Gold II") != std::string::npos);
+  CHECK(ranked_card.find("+35 pts") != std::string::npos);
+  CHECK(ranked_card.find("Promoted!") != std::string::npos);
+  CHECK(ranked_card.find("3 win streak") != std::string::npos);
+  CHECK(ranked_card.find("60/100") != std::string::npos);
+
+  // Challenge code round-trip + unique-solution decode + tamper rejection.
+  const auto code = rules::encode_challenge(0, p.clues, 192);
+  REQUIRE(!code.empty());
+  const auto decoded = rules::decode_challenge(code);
+  REQUIRE(decoded.valid);
+  CHECK(decoded.level == 0);
+  CHECK(decoded.target_seconds == 192);
+  CHECK(decoded.clues == p.clues);
+  CHECK(decoded.solution == p.solution);
+
+  // Flip a character -> CRC must reject.
+  std::string tampered = code;
+  tampered[tampered.size() / 2] = tampered[tampered.size() / 2] == 'A' ? 'B' : 'A';
+  CHECK(!rules::decode_challenge(tampered).valid);
+  CHECK(!rules::decode_challenge("not-a-code").valid);
+
+  // C ABI challenge round-trip.
+  std::array<uint8_t, 128> c_code{};
+  const int32_t code_len = rules_encode_challenge(0, p.clues.data(), 192, c_code.data(), uint32_t(c_code.size()));
+  REQUIRE(code_len > 0);
+  std::array<uint8_t, 81> out_clues{}, out_sol{};
+  std::array<int32_t, 2> out_meta{};
+  CHECK(rules_decode_challenge(c_code.data(), uint32_t(code_len), out_clues.data(), out_sol.data(), out_meta.data()) ==
+        0);
+  CHECK(out_clues == p.clues);
+  CHECK(out_sol == p.solution);
+  CHECK(out_meta[0] == 0);
+  CHECK(out_meta[1] == 192);
 }

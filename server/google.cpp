@@ -65,11 +65,13 @@ Answer ask(const std::string& token) {
 #endif
 }  // namespace
 
-std::optional<Identity> read_token_info(const std::string& body, const std::string& client, Number now) {
+std::optional<Identity> read_token_info(const std::string& body, const std::vector<std::string>& clients, Number now) {
   try {
     auto info = Json::parse(body);
     auto audience = info.at("aud").get<std::string>();
-    if (client.empty() || audience != client || info.value("azp", client) != client) return {};
+    if (audience.empty() || std::ranges::find(clients, audience) == clients.end() ||
+        info.value("azp", audience) != audience)
+      return {};
     std::istringstream scopes(info.at("scope").get<std::string>());
     if (std::find(std::istream_iterator<std::string>(scopes), {}, "openid") == std::istream_iterator<std::string>())
       return {};
@@ -89,6 +91,6 @@ std::optional<Identity> Google::verify(const std::string& token) {
   auto answer = ask(token);
   if (answer.status == 400 || answer.status == 401) return {};
   require(answer.status == 200, 503, "Google could not be reached");
-  return read_token_info(answer.body, client, clock());
+  return read_token_info(answer.body, clients, clock());
 }
 }  // namespace online

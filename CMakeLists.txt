@@ -15,7 +15,7 @@ target_include_directories(engine PUBLIC engine)
 target_compile_options(engine PRIVATE -Wall -Wextra -Wshadow -Werror)
 
 add_library(rules STATIC
-  rules/dates.cpp rules/scores.cpp rules/ranks.cpp rules/text.cpp rules/sync.cpp rules/api.cpp)
+  rules/dates.cpp rules/scores.cpp rules/ranks.cpp rules/text.cpp rules/sync.cpp rules/share.cpp rules/api.cpp)
 target_include_directories(rules PUBLIC rules)
 target_compile_options(rules PRIVATE -Wall -Wextra -Wshadow -Werror)
 

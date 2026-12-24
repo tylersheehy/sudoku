@@ -9,3 +9,24 @@ node_modules/
 client_secret*.json
 .env
 .env.*
+
+# Xcode: per-person settings and build output
+xcuserdata/
+
+# Personal Claude Code settings (can hold local paths and details)
+.claude/settings.local.json
+
+# Apple and server secrets: App Store Connect / Sign in with Apple keys (.p8), signing certificates and profiles,
+# private keys, and live databases. Keep them in Keychain, a password manager, or GitHub Actions secrets.
+*.p8
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.db
+.DS_Store

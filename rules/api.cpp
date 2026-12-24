@@ -26,8 +26,17 @@ RULES_API int32_t rules_level_total(int32_t level, int32_t points) {
   return rules::level_total(level, points);
 }
 
+RULES_API int32_t rules_level_multiplier_text(int32_t level, uint8_t* out, uint32_t cap) {
+  return copy_text(rules::level_multiplier_text(level), out, cap);
+}
+
 RULES_API int32_t rules_format_time(int32_t seconds, uint8_t* out, uint32_t cap) {
   return copy_text(rules::format_time(seconds), out, cap);
+}
+
+RULES_API int32_t rules_count_word(int32_t n, const uint8_t* word, uint32_t word_len, uint8_t* out, uint32_t cap) {
+  if (!word) return kBadArg;
+  return copy_text(rules::count_word(n, {reinterpret_cast<const char*>(word), word_len}), out, cap);
 }
 
 RULES_API int32_t rules_day_number(double epoch_ms) { return rules::day_number(static_cast<int64_t>(epoch_ms)); }
@@ -95,12 +104,62 @@ RULES_API int32_t rules_placement_stakes(int32_t points, int32_t losses, uint8_t
   return copy_text(rules::placement_stakes(p), out, cap);
 }
 
+RULES_API int32_t rules_first_games_text(int32_t points, int32_t placements_left, int32_t placement_active,
+                                         int32_t games_left, int32_t losses, uint8_t* out, uint32_t cap) {
+  rules::RankedPlayerInfo p;
+  p.points = points;
+  p.placements_left = placements_left;
+  p.placement = {placement_active != 0, games_left, losses};
+  return copy_text(rules::first_games_text(p), out, cap);
+}
+
 RULES_API int32_t rules_decay_text(int32_t points, int32_t lost, double starts_at_ms, int32_t soon, double now_ms,
                                    uint8_t* out, uint32_t cap) {
   rules::RankedPlayerInfo p;
   p.points = points;
   p.decay = {true, static_cast<int64_t>(starts_at_ms), lost};
   return copy_text(rules::decay_text(p, soon != 0, static_cast<int64_t>(now_ms)), out, cap);
+}
+
+RULES_API int32_t rules_signed_points(int32_t n, uint8_t* out, uint32_t cap) {
+  return copy_text(rules::signed_points(n), out, cap);
+}
+
+RULES_API int32_t rules_rank_change_text(int32_t won, int32_t change, uint8_t* out, uint32_t cap) {
+  rules::RankedResultInfo r;
+  r.won = won != 0;
+  r.change = change;
+  return copy_text(rules::rank_change_text(r), out, cap);
+}
+
+RULES_API int32_t rules_rank_news_text(int32_t won, int32_t before, int32_t after, int32_t change,
+                                       int32_t was_placement, int32_t placement_active, uint8_t* out, uint32_t cap) {
+  rules::RankedResultInfo r;
+  r.won = won != 0;
+  r.before = before;
+  r.change = change;
+  r.was_placement = was_placement != 0;
+  r.player.points = after;
+  r.player.placement.active = placement_active != 0;
+  return copy_text(rules::rank_news_text(r), out, cap);
+}
+
+RULES_API int32_t rules_rank_loss_text(const uint8_t* reason, uint32_t reason_len, int32_t one_mistake, uint8_t* out,
+                                       uint32_t cap) {
+  if (!reason) return kBadArg;
+  return copy_text(rules::rank_loss_text({reinterpret_cast<const char*>(reason), reason_len}, one_mistake != 0), out,
+                   cap);
+}
+
+RULES_API int32_t rules_rank_after_text(int32_t points, int32_t placements_left, int32_t was_placement,
+                                        int32_t placement_active, int32_t games_left, int32_t losses, uint8_t* out,
+                                        uint32_t cap) {
+  rules::RankedResultInfo r;
+  r.was_placement = was_placement != 0;
+  r.player.points = points;
+  r.player.placements_left = placements_left;
+  r.player.placement = {placement_active != 0, games_left, losses};
+  return copy_text(rules::rank_after_text(r), out, cap);
 }
 
 RULES_API int32_t rules_rank_start_text(int32_t level, uint8_t* out, uint32_t cap) {
@@ -125,6 +184,8 @@ RULES_API int32_t rules_practice_solved_text(int32_t seconds, int32_t mistakes, 
   const auto style = bold_html != 0 ? rules::BoldStyle::kHtml : rules::BoldStyle::kMarkdown;
   return copy_text(rules::practice_solved_text(seconds, mistakes, style), out, cap);
 }
+
+RULES_API int32_t rules_gave_up_text(uint8_t* out, uint32_t cap) { return copy_text(rules::gave_up_text(), out, cap); }
 
 RULES_API int32_t rules_read_save_meta(const uint8_t* bytes, uint32_t len, int64_t* out12) {
   if (!bytes || !out12) return kBadArg;
@@ -162,4 +223,57 @@ RULES_API int32_t rules_choose_sync_copy(int32_t flags, int32_t known_rev, doubl
   in.cloud_day = cloud_day;
   in.clock_offset_ms = static_cast<int64_t>(clock_offset_ms);
   return static_cast<int32_t>(rules::choose_sync_copy(in));
+}
+
+RULES_API uint32_t rules_completed_houses(const uint8_t* before81, const uint8_t* after81, const uint8_t* solution81) {
+  if (!before81 || !after81 || !solution81) return 0;
+  return static_cast<uint32_t>(rules::completed_units(std::span<const uint8_t, 81>(before81, 81),
+                                                      std::span<const uint8_t, 81>(after81, 81),
+                                                      std::span<const uint8_t, 81>(solution81, 81)) &
+                               0x07FFFFFFULL);
+}
+
+RULES_API uint32_t rules_completed_digits(const uint8_t* before81, const uint8_t* after81, const uint8_t* solution81) {
+  if (!before81 || !after81 || !solution81) return 0;
+  return static_cast<uint32_t>(
+      (rules::completed_units(std::span<const uint8_t, 81>(before81, 81), std::span<const uint8_t, 81>(after81, 81),
+                              std::span<const uint8_t, 81>(solution81, 81)) >>
+       27) &
+      0x1FFULL);
+}
+
+RULES_API int32_t rules_daily_share_card(int32_t day, int32_t level, int32_t seconds, int32_t mistakes,
+                                         int32_t hints_used, int32_t streak, const uint8_t* clues81,
+                                         const uint8_t* hinted81, uint8_t* out, uint32_t cap) {
+  if (!clues81 || !hinted81 || level < 0 || level >= rules::kLevelCount) return kBadArg;
+  return copy_text(
+      rules::daily_share_card(day, level, seconds, mistakes, hints_used, streak,
+                              std::span<const uint8_t, 81>(clues81, 81), std::span<const uint8_t, 81>(hinted81, 81)),
+      out, cap);
+}
+
+RULES_API int32_t rules_ranked_share_card(int32_t points, int32_t change, int32_t level, int32_t seconds,
+                                          int32_t streak, int32_t won, int32_t promoted, uint8_t* out, uint32_t cap) {
+  if (level < 0 || level >= rules::kLevelCount) return kBadArg;
+  return copy_text(rules::ranked_share_card(points, change, level, seconds, streak, won != 0, promoted != 0), out, cap);
+}
+
+RULES_API int32_t rules_encode_challenge(int32_t level, const uint8_t* clues81, int32_t target_seconds, uint8_t* out,
+                                         uint32_t cap) {
+  if (!clues81) return kBadArg;
+  const auto code = rules::encode_challenge(level, std::span<const uint8_t, 81>(clues81, 81), target_seconds);
+  if (code.empty()) return kBadArg;
+  return copy_text(code, out, cap);
+}
+
+RULES_API int32_t rules_decode_challenge(const uint8_t* code, uint32_t code_len, uint8_t* out_clues81,
+                                         uint8_t* out_solution81, int32_t* out_meta2) {
+  if (!code || !out_clues81 || !out_solution81 || !out_meta2) return kBadArg;
+  const auto parsed = rules::decode_challenge({reinterpret_cast<const char*>(code), code_len});
+  if (!parsed.valid) return kBadArg;
+  std::copy(parsed.clues.begin(), parsed.clues.end(), out_clues81);
+  std::copy(parsed.solution.begin(), parsed.solution.end(), out_solution81);
+  out_meta2[0] = parsed.level;
+  out_meta2[1] = parsed.target_seconds;
+  return 0;
 }

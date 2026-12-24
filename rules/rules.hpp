@@ -234,4 +234,22 @@ SaveMeta read_save_meta(std::span<const uint8_t> bytes);
 int save_seconds(const SaveMeta& meta, int64_t now_ms);
 SyncKeep choose_sync_copy(const SyncSlotInput& in);
 
+/* ---------- Completion waves, share cards and friend challenges (share.cpp) ---------- */
+struct ChallengeData {
+  bool valid = false;
+  int level = 0;
+  int target_seconds = 0;
+  std::array<uint8_t, 81> clues{};
+  std::array<uint8_t, 81> solution{};
+};
+
+// Bits 0..8 rows, 9..17 columns, 18..26 boxes, 27..35 digits 1..9 completed between `before` and `after`.
+uint64_t completed_units(std::span<const uint8_t, 81> before, std::span<const uint8_t, 81> after,
+                         std::span<const uint8_t, 81> solution);
+std::string daily_share_card(int day, int level, int seconds, int mistakes, int hints_used, int streak,
+                             std::span<const uint8_t, 81> clues, std::span<const uint8_t, 81> hinted);
+std::string ranked_share_card(int points, int change, int level, int seconds, int streak, bool won, bool promoted);
+std::string encode_challenge(int level, std::span<const uint8_t, 81> clues, int target_seconds);
+ChallengeData decode_challenge(std::string_view code);
+
 }  // namespace rules

@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <ranges>
+#include "apple.hpp"
 #include "google.hpp"
 #include "http.hpp"
 namespace {
@@ -59,7 +61,16 @@ int main(int argc, char** argv) {
     config.prepare_tomorrow = true;
     config.trusted_proxy = env("SUDOKU_TRUSTED_PROXY");
     config.origin = env("SUDOKU_ORIGIN");
-    require(config.origin.empty() || config.origin.starts_with("chrome-extension://"));
+    for (const auto part : std::views::split(config.origin, ',')) {
+      std::string item(part.begin(), part.end());
+      const auto first = item.find_first_not_of(" \t");
+      if (first == std::string::npos) continue;
+      item = item.substr(first, item.find_last_not_of(" \t") - first + 1);
+      require(item.starts_with("chrome-extension://") || item.starts_with("https://") ||
+                  item.starts_with("http://localhost:") || item.starts_with("http://127.0.0.1:"),
+              400, "Invalid origin in SUDOKU_ORIGIN.");
+      config.origins.push_back(std::move(item));
+    }
     config.key_id = env("SUDOKU_KEY_ID");
     auto previous = env("SUDOKU_PREVIOUS_ID");
     config.keys.emplace(config.key_id, env("SUDOKU_KEY"));
@@ -77,9 +88,20 @@ int main(int argc, char** argv) {
       return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
     };
     // Without a client ID, players can't sign in, but everything else works.
+    // SUDOKU_GOOGLE_CLIENT lists Google client IDs separated by commas: the Chrome extension's, then the iPhone
+    // app's. The same Google account is the same player in both.
     std::optional<Google> google;
-    config.audience = env("SUDOKU_GOOGLE_CLIENT");
-    if (!config.audience.empty()) config.verifier = &google.emplace(config.audience, config.clock);
+    const auto clients = env("SUDOKU_GOOGLE_CLIENT");
+    for (const auto part : std::views::split(clients, ',')) {
+      std::string id(part.begin(), part.end());
+      std::erase(id, ' ');
+      if (!id.empty()) config.audiences.push_back(id);
+    }
+    if (!config.audiences.empty()) config.verifier = &google.emplace(config.audiences, config.clock);
+    // SUDOKU_APPLE_CLIENT is the iPhone app's bundle ID, for Sign in with Apple.
+    std::optional<Apple> apple;
+    config.apple_audience = env("SUDOKU_APPLE_CLIENT");
+    if (!config.apple_audience.empty()) config.apple = &apple.emplace(config.apple_audience, config.clock);
     auto port_text = env("SUDOKU_PORT");
     auto port = port_text.empty() ? 8080 : decimal(port_text);
     require(port >= 1 && port <= 65535);

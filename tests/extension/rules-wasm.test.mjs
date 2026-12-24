@@ -50,3 +50,53 @@ test('WebAssembly exports shared rules for levels, dates, streaks, ranks, messag
   // Sync decision: first time on a device takes cloud progress (flags: is_progress=2 | has_cloud=8).
   assert.equal(m._rules_choose_sync_copy(10, 0, 0, 5000, 0, 1, 1000, 0, 0), 1);
 });
+
+test('WebAssembly exports completion waves, spoiler-free share cards and challenge codes', async () => {
+  const { m, base } = await loadEngine();
+
+  // Generate a real daily puzzle through the engine so we test end-to-end WASM integration.
+  const cluesPtr = base;
+  const solPtr = base + 81;
+  const beforePtr = base + 162;
+  const hintedPtr = base + 243;
+  const metaPtr = base + 324;
+  const textPtr = base + 512;
+  assert.ok(m._generate_daily(20261224, 0, cluesPtr, solPtr) >= 0);
+
+  const sol = m.HEAPU8.slice(solPtr, solPtr + 81);
+  m.HEAPU8.set(sol, beforePtr);
+  m.HEAPU8[beforePtr] = 0; // remove cell 0
+  const houses = m._rules_completed_houses(beforePtr, solPtr, solPtr);
+  const digits = m._rules_completed_digits(beforePtr, solPtr, solPtr);
+  assert.ok((houses & (1 << 0)) !== 0, 'row 0 completed');
+  assert.ok((houses & (1 << 9)) !== 0, 'col 0 completed');
+  assert.ok((houses & (1 << 18)) !== 0, 'box 0 completed');
+  assert.ok((digits & (1 << (sol[0] - 1))) !== 0, 'digit completed');
+  assert.equal(m._rules_completed_houses(solPtr, solPtr, solPtr), 0);
+
+  m.HEAPU8.fill(0, hintedPtr, hintedPtr + 81);
+  const dailyCard = readText(m, textPtr, (p, cap) =>
+    m._rules_daily_share_card(20261224, 0, 95, 0, 0, 5, cluesPtr, hintedPtr, p, cap));
+  assert.match(dailyCard, /Sudoku for Fun · Daily 2026-12-24 \(Easy\)/);
+  assert.match(dailyCard, /Solved in 01:35 · No mistakes · 5-day streak/);
+  assert.match(dailyCard, /🟦/);
+
+  const rankedCard = readText(m, textPtr, (p, cap) =>
+    m._rules_ranked_share_card(760, 30, 2, 180, 3, 1, 1, p, cap));
+  assert.match(rankedCard, /Gold II \(\+30 pts\) · Promoted!/);
+  assert.match(rankedCard, /60\/100/);
+
+  const codeLen = m._rules_encode_challenge(0, cluesPtr, 142, textPtr, 128);
+  assert.ok(codeLen > 20);
+  const code = dec.decode(m.HEAPU8.subarray(textPtr, textPtr + codeLen));
+  const outClues = base + 1024;
+  const outSol = base + 1105;
+  assert.equal(m._rules_decode_challenge(textPtr, codeLen, outClues, outSol, metaPtr), 0);
+  assert.deepEqual(Array.from(m.HEAPU8.subarray(outClues, outClues + 81)), Array.from(m.HEAPU8.subarray(cluesPtr, cluesPtr + 81)));
+  assert.deepEqual(Array.from(m.HEAPU8.subarray(outSol, outSol + 81)), Array.from(sol));
+  assert.deepEqual(Array.from(new Int32Array(m.HEAPU8.buffer, metaPtr, 2)), [0, 142]);
+
+  // Corrupt one byte of the code -> must fail.
+  m.HEAPU8[textPtr + Math.floor(codeLen / 2)] = code.charCodeAt(Math.floor(codeLen / 2)) === 65 ? 66 : 65;
+  assert.equal(m._rules_decode_challenge(textPtr, codeLen, outClues, outSol, metaPtr), -1);
+});
