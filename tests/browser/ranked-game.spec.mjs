@@ -147,6 +147,45 @@ test('three mistakes lose the game, with no way to keep playing', async ({ compu
   expect((await currentGame(page)).status).toBe('failed');
 });
 
+test('losing from the bottom of a rank drops to the one below', async ({ computer, server, photo }) => {
+  const { page } = await ready({ computer, server }, { points: 300 });
+  await startRanked(page);
+  await expect(page.locator('#practiceTag')).toContainText('Silver I');
+  await lose(page);
+  await expect(page.locator('.result-news')).toHaveText('You are now in Bronze III');
+  await expect(say(page)).toHaveText('−10 points. You are now in Bronze III.');
+  expect(await barAt(page)).toBe(90);
+  await photo(page, 'a rank lower');
+});
+
+test('the same ranked game in two tabs stays the same in both', async ({ computer, server }) => {
+  const { page, open, context } = await ready({ computer, server });
+  const g = await startRanked(page), [a, b] = openCells(g);
+  await gameSaved(page);
+  const other = await open('game/game.html#ranked');
+  await gameReady(other);
+  const enter = async (tab, i) => {
+    await tab.bringToFront();
+    await cell(tab, i).click();
+    await tab.keyboard.press('Digit' + g.solution[i]);
+  };
+  await enter(page, a);
+  await expect.poll(async () => (await currentGame(other)).values[a]).toBe(g.solution[a]);
+  await enter(other, b);
+  await expect.poll(async () => (await currentGame(page)).values[b]).toBe(g.solution[b]);
+  await solve(page);
+  for (const tab of [page, other]) await expect(say(tab)).toHaveText('+30 points. Your rank: Silver II.');
+  expect(server.user('anna').games.filter((x) => x.result)).toHaveLength(1);
+  // The next game, started in one tab, leaves the other on the old result until it asks for one too.
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await gameReady(page);
+  await expect(other.locator('#resultTitle')).toHaveText('You won');
+  await other.getByRole('button', { name: 'Play again' }).click();
+  await gameReady(other);
+  expect((await currentGame(other)).ranked.id).toBe((await currentGame(page)).ranked.id);
+  expect(context.pages().length).toBeGreaterThan(1);
+});
+
 test('giving up asks first', async ({ computer, server, photo }) => {
   const { page } = await ready({ computer, server });
   await startRanked(page);
