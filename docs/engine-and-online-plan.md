@@ -124,7 +124,7 @@ At 0.85%, missing 4,096 times in a row is about a 1-in-10^15 event. Expert avera
 |---|---|---|
 | 0 | 4 | Magic `SDKU` |
 | 4 | 1 | Version = 1 |
-| 5 | 1 | Flags: 0 daily, 1 unlimited mistakes, 2 practice, 3 practice technique not found, 4 log overflow; the rest 0 |
+| 5 | 1 | Flags: 0 daily, 1 unlimited mistakes, 2 practice, 3 practice technique not found, 4 log overflow, 5 one mistake ends the game (ranked, only with flag 0); the rest 0 |
 | 6 | 1 | Difficulty 0-5 |
 | 7 | 1 | Status: 0 playing, 1 won, 2 failed, 3 gave up |
 | 8 | 4 | Day `YYYYMMDD`, or 0 |

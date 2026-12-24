@@ -14,13 +14,16 @@ export async function startFakeServer() {
   const fail = (status, error) => { throw Object.assign(new Error(error), { status }); };
 
   // Ranked games, with simple points: 30 for a win, 10 off for a loss. Set state.rankedPuzzle to choose the board.
-  const player = (user) => ({ points: 0, best: 0, wins: 0, losses: 0, streak: 0, placements_left: 0, difficulty: 0, target_ms: 480000, loss: 10, ...user.player });
+  const player = (user) => ({ points: 0, best: 0, wins: 0, losses: 0, streak: 0, placements_left: 0, difficulty: 0, target_ms: 480000, loss: 10, can_choose: !user.player && !user.games?.length, placement: null, decay: null, ...user.player });
   function ranked(path, body, user) {
     user.games ||= [];
     const playing = user.games.find((g) => !g.result);
     if (path === '/v1/ranked/start') {
       const { clues, solution } = state.rankedPuzzle;
-      const g = playing || { game_id: user.id * 1000 + user.games.length, difficulty: player(user).difficulty, clues, solution, started_at: Date.now() };
+      if (body.level && player(user).can_choose) {
+        user.player = { points: body.level * 300, difficulty: body.level, can_choose: false, loss: 0, placements_left: 5, placement: { games_left: 5, losses: 0 } };
+      }
+      const g = playing || { game_id: user.id * 1000 + user.games.length, difficulty: player(user).difficulty, clues, solution, started_at: Date.now(), one_mistake: !!body.one_mistake && !state.threeMistakes }; // as for a game started by 1.2.0
       if (!playing) user.games.push(g);
       return { ...g, server_time: Date.now(), player: player(user) };
     }
@@ -36,23 +39,35 @@ export async function startFakeServer() {
         if (log[i + 5] >= 1 && log[i + 5] <= 9) { if (g.solution[log[i + 4]] === log[i + 5]) open--; else mistakes++; }
       }
       const won = !body.give_up && open === 0;
-      p.points = Math.max(0, before + (won ? 30 : -10));
+      const run = p.placement && { ...p.placement };
+      p.can_choose = false;
+      p.points = Math.max(0, before + (won ? 30 : run ? 0 : -10));
+      if (run) {
+        run.games_left--;
+        if (!won && ++run.losses >= 3) {
+          p.points = Math.max(0, Math.floor(before / 300) - 1) * 300;
+          p.difficulty = p.points / 300;
+          if (run.losses === 3) run.games_left = 2;
+        }
+        p.placement = run.games_left ? run : null;
+        p.placements_left = run.games_left;
+      }
       Object.assign(p, won ? { wins: p.wins + 1, streak: p.streak + 1 } : { losses: p.losses + 1, streak: 0 });
-      p.best = Math.max(p.best, p.points);
+      if (!p.placement) p.best = Math.max(p.best, p.points);
       user.player = p;
       g.result = {
         game_id: g.game_id, difficulty: g.difficulty, won, reason: won ? 'solved' : body.give_up ? 'gave up' : 'mistakes', elapsed_ms: elapsed,
-        mistakes, before, change: p.points - before, finished_at: Date.now(), doubled: false, player: p,
+        mistakes, before, change: p.points - before, finished_at: Date.now(), doubled: false, placement: !!run, player: p,
         ...(won && { win: 15, speed: 10, clean: 5, streak: 0 }),
       };
       return g.result;
     }
-    const entries = [...users.values()].filter((u) => u.nickname && u.player)
+    const entries = [...users.values()].filter((u) => u.nickname && u.player && !u.player.placement)
       .map((u) => ({ user_id: u.id, nickname: u.nickname, points: u.player.points, wins: u.player.wins }))
       .sort((a, b) => b.points - a.points).map((e, i) => ({ ...e, rank: i + 1 }));
     return {
       entries, me: entries.find((e) => e.user_id === user.id) || null, player: player(user), playing: !!playing,
-      recent: user.games.filter((g) => g.result).reverse().slice(0, 10).map(({ result: { difficulty, won, reason, elapsed_ms: ms, change, finished_at: at } }) => ({ difficulty, won, reason, elapsed_ms: ms, change, finished_at: at })),
+      recent: user.games.filter((g) => g.result).reverse().slice(0, 10).map(({ result: { difficulty, won, reason, elapsed_ms: ms, mistakes, change, finished_at: at } }) => ({ difficulty, won, reason, elapsed_ms: ms, mistakes, change, finished_at: at })),
     };
   }
 

@@ -92,7 +92,7 @@ function render() {
 
   // Header and status
   document.querySelectorAll('#seg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.d === S.diff)));
-  $('#mist').textContent = S.unlimited ? String(S.mistakes) : `${S.mistakes} / ${MAX_MISTAKES}`;
+  $('#mist').textContent = S.unlimited ? String(S.mistakes) : `${S.mistakes} / ${S.oneMistake ? 1 : MAX_MISTAKES}`;
   $('#score').textContent = total().toLocaleString();
   $('#mult').textContent = '×' + DIFFS[S.diff].mult;
   $('#scoreStat').hidden = !!S.practice;
@@ -133,6 +133,11 @@ function render() {
     b.classList.toggle('done', left <= 0);
   });
 
+  // A finished game needs neither the tools nor the number pad. If one of them was in use, go to the result instead.
+  const finished = !S.ranked && !S.busy && (S.status === 'won' || S.status === 'gaveup');
+  const wasInUse = finished && !!document.activeElement?.closest('#tools, #pad');
+  shell.classList.toggle('finished', finished);
+
   // Result banner
   banner.classList.toggle('tip', S.status === 'playing');
   if (S.ranked) {
@@ -155,6 +160,8 @@ function render() {
   } else {
     banner.hidden = true;
   }
+
+  if (wasInUse) banner.focus({ preventScroll: true });
 
   renderVeil();
 }

@@ -24,7 +24,8 @@ sudoku/
 ├── ranked/            The Ranked page (opened from the home page)
 │   ├── ranked.html        the page itself: your rank, the main leaderboard, your latest games and how ranks work
 │   ├── ranked.css         how it looks
-│   └── ranked.js          shows your rank and the leaderboard
+│   ├── ranked.js          shows your rank and the leaderboard
+│   └── placement.js       lets a new player choose where to start
 │
 ├── daily/             The Daily puzzle page (opened from the home page)
 │   ├── daily.html         the page itself
@@ -121,12 +122,14 @@ sudoku/
 │   ├── fixtures/              recorded answers from the original solver, which the engine must match
 │   ├── reference-js/          the original solver from version 1.0, used to record those answers
 │   ├── server/                check.html, check.mjs and sign-in.test.mjs test the Google sign-in assumptions
-│   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp (with ranked-play.hpp)
-│   │                          and restart.py check the server offline; deploy.sh rehearses the public setup
+│   ├── server/                server-tests.cpp, http-tests.cpp, ranked-tests.cpp, ranked-http-tests.cpp,
+│   │                          placement-tests.cpp, decay-tests.cpp (with ladder.hpp and ranked-play.hpp) and restart.py (with the
+│   │                          before-*.sql databases of earlier versions) check the server offline; deploy.sh rehearses the public setup
 │   ├── engine/                checks for the C++ engine
 │   ├── extension/             checks for the compiled engine
 │   └── browser/               plays the extension in a real Chrome, with screenshots and video; includes
-│                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs)
+│                              interrupted syncing (cloud-recovery.spec.mjs) and keyboard use (daily-accessibility.spec.mjs);
+│                              playthrough.spec.mjs plays a whole session against the real server (real-server.mjs starts it)
 │
 ├── background/        Runs behind the scenes
 │   ├── background.js      opens the home page when you click the toolbar icon, and loads the files below
@@ -146,6 +149,7 @@ sudoku/
 │   ├── download-backup.ps1    copies the public server's newest backup to this PC
 │   ├── local-server.py    builds, tests and runs the local server on Windows
 │   ├── package.ps1        builds the zip to upload to the Chrome Web Store
+│   ├── draw-icons.mjs         draws the icon in 4 sizes and the store's promo tile
 │   ├── store-screenshots.mjs  takes the pictures for the Chrome Web Store
 │   ├── build-wasm.ps1     compiles the engine for Chrome
 │   ├── emsdk-version.txt  which version of the compiler to use

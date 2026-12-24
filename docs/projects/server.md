@@ -1,8 +1,8 @@
 # Server
 
-**Status:** Local server tests pass on Windows. The server is online at https://sudoku-for-fun.duckdns.org (Oracle, set up 2026-12-23). Merging code does not update it: run `cd ~/sudoku && git pull && sudo server/deploy/setup.sh` there.
+**Status:** Local server tests pass on Windows. The server is online at https://sudoku-for-fun.duckdns.org (Oracle, set up 2026-12-23, updated for ranked games 2026-12-24). Merging code does not update it: run `cd ~/sudoku && git pull && sudo server/deploy/setup.sh` there.
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 
 **Before launch:** Release daily puzzles and check that players want leaderboards.
 
@@ -34,7 +34,7 @@ Keep hosting free beyond any trial. Tyler uses Windows. Keep the game in Chrome 
 
 ## Next
 
-1. Update the public server after `public-server` is merged. It still keeps the newest 14 backups instead of deleting them by age.
+1. Back up and update the public server. It runs the version from before ranked games (`86ef007`), and still keeps the newest 14 backups instead of deleting them by age.
 2. Decide who reviews nickname reports. Review the starter blocklist and policy for restoring hidden names. Three distinct reports hide a player until review.
 3. Check on the public server: a real Google sign-in, sync between two computers, and that the nightly backup ran. A downloaded backup, a restart, HTTPS, request limits, response times and all 18 compared daily puzzles were fine on 2026-12-23.
 

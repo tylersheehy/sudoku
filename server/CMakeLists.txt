@@ -30,7 +30,8 @@ endif()
 add_executable(server main.cpp)
 target_link_libraries(server PRIVATE server-core)
 add_executable(server-tests ../tests/server/server-tests.cpp ../tests/server/http-tests.cpp ../tests/server/ranked-tests.cpp
-  ../tests/server/ranked-http-tests.cpp
+  ../tests/server/ranked-http-tests.cpp ../tests/server/placement-tests.cpp
+  ../tests/server/decay-tests.cpp
   ../tests/server/google-tests.cpp ../tests/server/apple-tests.cpp)
 target_include_directories(server-tests SYSTEM PRIVATE ${DOCTEST_DIR})
 target_link_libraries(server-tests PRIVATE server-core)

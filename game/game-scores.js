@@ -36,7 +36,7 @@ function countStreak() {
 }
 function streakText() {
   const days = isDailyPuzzle() ? streakNow(streak) : 0;
-  return days > 1 ? ` <b>${days} days in a row.</b>` : days ? ' Solve tomorrow\u2019s too to start a streak.' : '';
+  return days > 1 ? ` <b>${days} days in a row.</b>` : days ? ' Solve tomorrow\u2019s too to make it 2 days in a row.' : '';
 }
 
 let gainTimer = 0;

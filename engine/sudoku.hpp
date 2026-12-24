@@ -151,7 +151,14 @@ Puzzle generate_daily_puzzle(uint32_t yyyymmdd, int difficulty);
 /* ---------- Game (game-state.cpp) ---------- */
 enum class Status : uint8_t { kPlaying, kWon, kFailed, kGaveUp };
 enum class Action : int32_t { kEnter = 1, kNote, kErase, kUndo, kHint, kKeepPlaying, kGiveUp, kTick };
-enum GameFlags : uint8_t { kDaily = 1, kUnlimited = 2, kPractice = 4, kPracticeMissed = 8, kLogOverflow = 16 };
+enum GameFlags : uint8_t {
+  kDaily = 1,
+  kUnlimited = 2,
+  kPractice = 4,
+  kPracticeMissed = 8,
+  kLogOverflow = 16,
+  kOneMistake = 32,  // ranked games: the first wrong digit ends the game. Only together with kDaily
+};
 
 inline constexpr int kMaxMistakes = 3, kStartHints = 3;
 inline constexpr size_t kMaxUndo = 300, kMaxSavedUndo = 100, kMaxLog = 2048;

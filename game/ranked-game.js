@@ -38,14 +38,16 @@ function renderRankedProblem({ title, text, again, link = ['Ranks', '../ranked/r
 // Starts the next ranked game, or carries on with the one under way: the server never hands out two at once.
 async function startRanked() {
   closeAsk();
-  setAddress('#ranked=new'); // reloading before the game is here tries again
+  // The address keeps a new player's choice of level until the game is here, so reloading or trying again uses it too.
+  const level = Number(/^#ranked=new&level=([1-3])$/.exec(location.hash)?.[1] || 0);
+  if (!level) setAddress('#ranked=new');
   const waiting = S = Object.assign(fresh('medium'), { ranked: NOT_YET });
   render();
   let step = 'engine';
   try {
     await loadEngine(); // first, because the clock starts as soon as the server is asked
     step = 'server';
-    const made = await askCloud('rankedStart').catch((err) => err);
+    const made = await askCloud('rankedStart', { level }).catch((err) => err);
     const saved = await storeGet(SAVE_KEYS.ranked);
     if (S !== waiting) return;
     const playing = saved?.status === 'playing' && !isLate(saved.game);
@@ -57,9 +59,9 @@ async function startRanked() {
     rankedPlayer = made.player;
     if (playing && saved.game.id === made.id) openRecord(saved, { diff: saved.diff, ranked: saved.game });
     if (S === waiting || S.problem) { // no saved moves, or they were damaged
-      const { id, startedAt, diff } = made;
+      const { id, startedAt, diff, oneMistake } = made;
       step = 'engine';
-      engineStart(made, { diff, day: dayNumber(new Date(startedAt)), startedAt });
+      engineStart(made, { diff, day: dayNumber(new Date(startedAt)), startedAt, oneMistake });
       S = Object.assign(fresh(diff), { busy: false, ranked: { id, startedAt } });
       sync();
       render();
@@ -93,7 +95,7 @@ function closeLateRanked() {
 function setAddress(hash) { try { history.replaceState(null, '', hash); } catch (e) { /* ignore */ } }
 
 /* ---------- While playing ---------- */
-// Called by render(). ptag is the line above the board: "Ranked: Gold II · Hard".
+// Called by render(). ptag is the line above the board: "Ranked: Gold II · Hard", or "Placement: ..." while being placed.
 function renderRanked(ptag) {
   const over = !!S.ranked && !S.busy && S.status !== 'playing';
   shell.classList.toggle('ranked', !!S.ranked);
@@ -104,15 +106,21 @@ function renderRanked(ptag) {
   if (!S.ranked) return;
   ptag.hidden = S.busy;
   const line = document.createElement('span');
-  line.append('Ranked: ');
+  const placement = !over && rankedPlayer?.placement;
+  line.append(placement ? `Placement, ${placementProgress(placement)}: ` : 'Ranked: ');
   if (rankedPlayer) line.append(rankBadge(rankedPlayer.points), ' · ');
   line.append(DIFFS[S.diff].label);
   ptag.replaceChildren(line);
-  if (over || !rankedPlayer?.target_ms) return;
-  const bonus = document.createElement('span');
-  bonus.className = 'bonus';
-  bonus.textContent = `Full speed bonus: under ${fmt(Math.floor(rankedPlayer.target_ms / 2000))}`;
-  ptag.append(bonus);
+  if (over) return;
+  const facts = [];
+  if (rankedPlayer?.target_ms) facts.push(`Full speed bonus: under ${fmt(Math.floor(rankedPlayer.target_ms / 2000))}`);
+  if (S.oneMistake) facts.push('One wrong digit ends the game');
+  for (const fact of facts) {
+    const el = document.createElement('span');
+    el.className = 'fact';
+    el.textContent = fact;
+    ptag.append(el);
+  }
 }
 
 /* ---------- The result ---------- */
@@ -177,7 +185,7 @@ function showResult({ state, result }, animate = true, signedOut = false) {
 const lossText = (reason) => ({
   'gave up': 'You gave up. The solution is on the board.',
   'out of time': 'The game was not finished within a day.',
-}[reason] || 'Three mistakes ended the game.');
+}[reason] || (S.oneMistake ? 'A wrong digit ended the game.' : 'Three mistakes ended the game.'));
 
 function line(tag, className, ...content) {
   const el = document.createElement(tag);
@@ -190,16 +198,20 @@ function showPoints(r, animate) {
   const up = r.change > 0 && now.name !== was.name, down = r.change < 0 && now.name !== was.name;
   resultText.textContent = r.won ? `${DIFFS[LEVEL_IDS[r.difficulty]].label}, solved in ${fmt(Math.floor(r.elapsed_ms / 1000))}` : lossText(r.reason);
   $('#resultBadge').replaceChildren(rankEmblem(now.rank, now.tier));
+  resultDetails.dataset.rank = RANKS[now.rank].toLowerCase(); // colours the bar
   const amount = Math.abs(r.change), points = `${amount} ${amount === 1 ? 'point' : 'points'}`;
   const change = r.change > 0 ? '+' + points : r.change < 0 ? '\u2212' + points : r.won ? points : 'No points lost';
-  const news = up ? `Promoted to ${now.name}` : down ? `You are now in ${now.name}` : '';
+  const placed = r.placement && !r.player.placement; // that was the last game of the placement
+  const news = placed ? `Placed in ${now.name}` : up ? `Promoted to ${now.name}` : down ? `You are now in ${now.name}` : '';
   const parts = [line('p', 'result-change', change)];
-  if (news) parts.push(line('p', up ? 'result-news up' : 'result-news', news));
+  if (news) parts.push(line('p', up || (placed && r.won) ? 'result-news up' : 'result-news', news));
   if (r.won) parts.push(breakdown(r));
   const { bar, fill } = rankBar(up ? 0 : was.into, now);
   parts.push(bar);
   const left = r.player.placements_left;
-  if (left > 0) parts.push(line('p', 'result-note', `First 5 games: wins count double and losses cost nothing. ${left} to go.`));
+  if (r.placement && r.player.points === PLACEMENT_TOP) parts.push(line('p', 'result-note', 'Emerald III is the highest rank a placement can reach.'));
+  if (r.player.placement) parts.push(line('p', 'result-note', `Placement: ${placementProgress(r.player.placement, true)}. ${placementStakes(r.player)}`));
+  else if (left > 0) parts.push(line('p', 'result-note', `First 5 games: wins count double and losses cost nothing. ${left} to go.`));
   resultDetails.replaceChildren(...parts);
   fill(animate && r.won);
   $('#resultSay').textContent = `${change}. ${news || 'Your rank: ' + now.name}.`;
@@ -207,11 +219,11 @@ function showPoints(r, animate) {
 function breakdown(r) {
   const list = line('dl', 'result-parts');
   const add = (name, value) => { const row = document.createElement('div'); row.append(line('dt', '', name), line('dd', '', value)); list.append(row); };
-  add('Win', '+' + r.win);
+  add('Win', '+' + (S.oneMistake ? r.win + r.clean : r.win)); // with one mistake allowed, every win is a clean one
   add('Speed', '+' + r.speed);
-  if (r.clean) add('No mistakes', '+' + r.clean);
+  if (r.clean && !S.oneMistake) add('No mistakes', '+' + r.clean);
   if (r.streak) add(`${r.player.streak} wins in a row`, '+' + r.streak);
-  if (r.doubled) add('Doubled, first 5 games', '\u00d72');
+  if (r.doubled) add(r.placement ? 'Doubled in placement' : 'Doubled, first 5 games', '\u00d72');
   return list;
 }
 // The way to the next division. fill(true) moves the bar from where it was; ranked-game.css skips that for people

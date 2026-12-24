@@ -27,7 +27,8 @@ Read and follow these every time you edit code in this project. They apply to ev
 - After any engine change, rebuild `shared/wasm/` and run the tests (commands in `RUNNING_LOCALLY.md`). `tests/reference-js/` is the original 1.0 solver, kept only to record the answers in `tests/fixtures/`; don't change it. `tests/fixtures/` is generated, so it may exceed 400 lines; don't edit it by hand.
 
 ## Checks (CI)
-- `.github/workflows/ci.yml` checks every push; `security.yml` scans pull requests and `main`. Run `npm run lint` before committing.
+- `.github/workflows/ci.yml` checks every pull request and `main`; `security.yml` scans both. A branch without a pull request isn't checked. Run `npm run lint` before committing.
+- CI skips the page, engine, original solver and server checks when exactly the same files have already passed. If one of those checks starts to depend on another file, add that file to its group in the `plan` job. Releases and the weekly run skip nothing.
 - C++ is formatted with clang-format and checked with clang-tidy. Fix findings; use `NOLINT(rule-name)` with a reason only when the rule is wrong.
 - `main` is protected: work on a branch and merge with a pull request once **CI passed** is green.
 - Only commits on `main` are published to the Chrome Web Store. Keep the `on-main` check in `publish.yml`.

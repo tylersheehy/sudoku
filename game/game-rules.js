@@ -25,7 +25,7 @@ const icon = (n) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"
 const zeros = () => new Array(81).fill(0);
 // What the screen shows. The first group is a copy of the engine's game, refreshed by sync() after every move.
 const fresh = (diff) => ({
-  diff, day: 0, status: 'playing', unlimited: false, practice: '', missed: '', hardest: '', seconds: 0,
+  diff, day: 0, status: 'playing', unlimited: false, oneMistake: false, practice: '', missed: '', hardest: '', seconds: 0,
   startedAt: 0, lastMoveAt: 0, score: 0, mistakes: 0, hints: 3, undoCount: 0,
   puzzle: zeros(), solution: zeros(), values: zeros(), hinted: zeros(), revealed: zeros(), notes: zeros(),
   // Only the page knows about these.
@@ -44,7 +44,7 @@ function sync() {
 }
 // In a daily puzzle or a ranked game the clock runs from start to finish, even while paused or closed.
 const nonStop = () => S.day > 0 || !!S.ranked;
-// Three mistakes end a ranked game, but a daily can still be carried on.
+// Too many mistakes end a ranked game, but a daily can still be carried on.
 const unfinished = () => S.status === 'playing' || (S.status === 'failed' && !S.ranked);
 const clockRuns = () => nonStop() && !S.busy && unfinished();
 const nonStopSeconds = () => Math.max(0, Math.floor(((unfinished() ? Date.now() : S.lastMoveAt) - S.startedAt) / 1000));
@@ -126,7 +126,7 @@ function act(action, cell = -1, value = 0, changes = {}) {
   if (total() > before) showGain(total() - before);
   if (S.status === 'won') S.rank = S.practice || nonStop() ? 0 : recordScore();
   if (S.status === 'won' && S.day) countStreak();
-  if (S.ranked && S.status !== 'playing') S.sel = -1; // a clean board beside the result
+  if (S.status !== 'playing' && (S.ranked || S.status !== 'failed')) S.sel = -1; // nothing left to shade on a finished board
   render();
   save();
   if (S.ranked && S.status !== 'playing') finishRanked(true);

@@ -1,26 +1,7 @@
 // The extension against the real server from server/, with only Google faked (tests/server/test-server.cpp).
-// Runs when SUDOKU_TEST_SERVER is the path of the built test-server program, as in CI's "Server" job.
-import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { test as base, expect, signIn, openAccount, closeAccount, extensionOrigin } from './computers.mjs';
+import { signIn, openAccount, closeAccount } from './computers.mjs';
+import { test, expect } from './real-server.mjs';
 import { newGame, currentGame, gameReady, gameLoaded, gameSaved, cell, openCells } from './extension.mjs';
-
-const program = process.env.SUDOKU_TEST_SERVER;
-base.skip(!program, 'SUDOKU_TEST_SERVER is not set');
-
-const test = base.extend({
-  server: async ({}, use, testInfo) => {
-    const child = spawn(path.resolve(program), [testInfo.outputPath('online.db'), extensionOrigin], { stdio: ['ignore', 'pipe', 'inherit'] });
-    const [port] = await Promise.race([
-      once(child.stdout, 'data'),
-      once(child, 'exit').then(([code]) => { throw new Error(`The test server stopped (${code}). Can it find its libraries?`); }),
-    ]);
-    await use({ address: `http://127.0.0.1:${String(port).trim()}` });
-    child.kill();
-    if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
-  },
-});
 
 async function signedIn(computer, google) {
   const c = await computer({ google });
@@ -129,4 +110,66 @@ test('a ranked game is checked by the server and shows on the Ranked page', asyn
   await expect(ranks.locator('#recent')).toContainText('Won · Easy');
   // The daily puzzle has its own leaderboard.
   await expect(c.page.locator('#boardText')).toHaveText('Nobody is on the leaderboard yet.');
+});
+
+test('the first five games cost nothing and count double, and a third win in a row earns more', async ({ computer, photo }) => {
+  const c = await signedIn(computer, 'anna');
+  await c.context.addInitScript(() => { const now = Date.now; window.shift = 0; Date.now = () => now() + window.shift; });
+  const page = await c.open('home/home.html');
+  const card = page.locator('#result');
+  // Loading the page again for each game puts its clock right.
+  const start = async () => {
+    await page.goto(new URL('../home/home.html', page.url()).href);
+    await page.goto(new URL('../game/game.html#ranked=new', page.url()).href);
+    await gameReady(page);
+    await expect(page).toHaveURL(/#ranked$/);
+    return currentGame(page);
+  };
+  const earned = async () => (await c.saved('sudoku.ranked-result.v1')).result;
+
+  const lost = await start();
+  await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i] % 9 + 1)), openCells(lost).slice(0, 1));
+  await expect(card.locator('.result-change')).toHaveText('No points lost');
+  await expect(card).toContainText('First 5 games: wins count double and losses cost nothing. 4 to go.');
+
+  let points = 0;
+  for (const win of [1, 2, 3]) {
+    const g = await start();
+    await page.evaluate((cells) => cells.forEach((i) => { window.shift += 600; act('enter', i, S.solution[i]); }), openCells(g));
+    await expect(card.locator('.result-change')).toHaveText(/^\+\d+ points$/);
+    const r = await earned();
+    expect(r).toMatchObject({ won: true, doubled: true, before: points, streak: win === 3 ? 5 : 0, player: { streak: win, placements_left: 4 - win } });
+    expect(r.change).toBe(2 * (r.win + r.speed + r.clean + r.streak));
+    points += r.change;
+    await expect(card.locator('.result-change')).toHaveText(`+${r.change} points`);
+    await expect(card.locator('.result-parts')).toContainText('Doubled, first 5 games×2');
+  }
+  await expect(card.locator('.result-parts')).toContainText('3 wins in a row+5');
+  await photo(page, 'three wins in a row');
+});
+
+test('a placement from Expert: hidden from the leaderboard, and one wrong digit is a loss', async ({ computer }) => {
+  test.slow(); // the server makes four Expert puzzles
+  const c = await signedIn(computer, 'anna');
+  await chooseName(c.page, 'Anna');
+  await expect(c.page.locator('#accountText')).toContainText('name is Anna.');
+  const page = await c.open('ranked/ranked.html');
+  await page.getByRole('radio', { name: 'Emerald Expert puzzles' }).check();
+  await page.locator('#play').click();
+  for (const loss of [1, 2, 3]) {
+    await gameReady(page);
+    const g = await currentGame(page);
+    expect(g).toMatchObject({ diff: 'expert', oneMistake: true });
+    await page.evaluate((i) => act('enter', i, S.solution[i] % 9 + 1), openCells(g)[0]);
+    await expect(page.locator('#resultText')).toHaveText('A wrong digit ended the game.');
+    await expect(page.locator('.result-change')).toHaveText(loss < 3 ? 'No points lost' : '\u2212300 points');
+    if (loss < 3) await page.getByRole('button', { name: 'Play again' }).click();
+  }
+  await expect(page.locator('.result-news')).toHaveText('You are now in Gold I');
+  await expect(page.locator('#resultDetails')).toContainText('Placement: 2 games to go.');
+  await page.getByRole('link', { name: 'Ranks' }).click();
+  await expect(page.locator('#rankName')).toHaveText('Gold I');
+  await expect(page.locator('#nextPuzzle')).toHaveText('Next puzzle: Hard');
+  await expect(page.locator('#boardRows tr')).toHaveCount(0);
+  await expect(page.locator('#recent li')).toHaveCount(3);
 });

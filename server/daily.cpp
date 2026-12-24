@@ -86,7 +86,8 @@ Number replay(sudoku::Game& game, const Bytes& log) {
     require(game.apply(action, cell, value & 15, total));
     require(game.log.back().cell == cell && game.log.back().value == value);
   }
-  require(total >= 400 * placed, 400, "too fast");
+  // Only a win can be too good to be true. A quick loss is still a loss.
+  require(game.status != sudoku::Status::kWon || total >= 400 * placed, 400, "too fast");
   return total;
 }
 Json submit(Request& r) {

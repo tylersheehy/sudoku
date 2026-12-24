@@ -1,6 +1,6 @@
 # Chrome Web Store Listing: Sudoku for Fun
 
-> Last Updated: 2026-12-23
+> Last Updated: 2026-12-24
 
 ## Store Listing
 
@@ -9,7 +9,7 @@ Sudoku for Fun
 <!-- Must match manifest.json "name". -->
 
 **Short Description** (≤132 chars, matches manifest.json)
-Sudoku in its own tab: six difficulty levels, notes, hints, undo, pause, scoring, and full keyboard play.
+Sudoku with ranked games, a daily puzzle and lessons: six levels, notes, hints, undo, scoring, and full keyboard play.
 
 **Detailed Description**
 <!-- CWS strips markdown: paste as plain text with line breaks. -->
@@ -18,7 +18,7 @@ Play Sudoku in a full browser tab, and learn the solving techniques behind harde
 
 Features:
 Six difficulty levels, from Easy to Insane
-Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank (needs signing in)
+Ranked games: win points to climb from Bronze to Legend, with puzzles that match your rank. Experienced? Choose a higher start and play five placement games (needs signing in)
 A daily puzzle, the same for everyone, that gets harder through the week, with its own leaderboard
 Optional sign-in with Google for ranked games and leaderboards, and to keep your games, scores and lessons the same on each computer
 Notes (pencil marks) for tracking candidates
@@ -35,7 +35,6 @@ A home page to start a new game, continue your saved one, and see your top score
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
 Settings for your own keyboard shortcuts, board shading and clock
-<!-- This text is for 1.2.0. Paste it into the dashboard when 1.2.0 is submitted. -->
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
@@ -62,17 +61,20 @@ English
 
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
-| Store Icon | 128×128 PNG | ✅ Ready | icons/icon128.png |
+| Store Icon | 128×128 PNG | ✅ Ready | dist/store-art/store-icon-128x128.png (same as icons/icon128.png) |
 | Screenshot 1 | 1280×800 | ✅ Ready | dist/screenshots/1-game.png |
-| Screenshot 2 | 1280×800 | ✅ Ready | dist/screenshots/2-daily-puzzles.png |
-| Screenshot 3 | 1280×800 | ✅ Ready | dist/screenshots/3-lesson.png |
-| Screenshot 4 | 1280×800 | ✅ Ready | dist/screenshots/4-home.png |
-| Screenshot 5 | 1280×800 | ✅ Ready | dist/screenshots/5-statistics.png |
-| Small Promo Tile | 440×280 | ✅ Ready | store-promo-small-440x280.png (Downloads) |
+| Screenshot 2 | 1280×800 | ✅ Ready | dist/screenshots/8-ranked.png |
+| Screenshot 3 | 1280×800 | ✅ Ready | dist/screenshots/2-daily-puzzles.png |
+| Screenshot 4 | 1280×800 | ✅ Ready | dist/screenshots/3-lesson.png |
+| Screenshot 5 | 1280×800 | ✅ Ready | dist/screenshots/4-home.png |
+| Small Promo Tile | 440×280 | ✅ Ready | dist/store-art/small-promo-tile-440x280.png |
 | Marquee Promo Tile | 1400×560 | ⬜ Not created | |
 
+### Icon and promo tile
+Both are drawn by `node tools/draw-icons.mjs`: one Sudoku box on paper, with a blue cell in the middle.
+
 ### Screenshot Notes
-Made by `npm run screenshots`, which plays the extension with sample scores and saves the pictures in `dist/screenshots/` (not kept in git). Run it again whenever the pages change.
+Made by `npm run screenshots`, which plays the extension with sample scores and saves the pictures in `dist/screenshots/` (not kept in git). The store takes at most five; the command also makes spare ones (statistics, sign-in, leaderboard). Run it again whenever the pages change.
 
 ## Permissions Justification
 
@@ -138,7 +140,7 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.0 | not yet | Optional Google sign-in, ranked games with a leaderboard, one daily puzzle with its own leaderboard and streak, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Waiting for the ranked games (docs/projects/ranked.md) |
+| 1.2.0 | 2026-12-24 | Optional Google sign-in, ranked games with a leaderboard, one daily puzzle with its own leaderboard and streak, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Submitted 2026-12-24, in review. Uploaded by GitHub Actions (tag v1.2.0); submitted in the dashboard, because the new permissions needed their reasons first |
 | 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Skipped: included in 1.2.0 |
 | 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Skipped: included in 1.1.0 |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |

@@ -6,9 +6,25 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 ## Unreleased
 
-Planned as 1.2.0. The public server is running, and syncing works with a real Google account.
+### For players
+- Choose where to start in ranked. Before your first ranked game you can pick Bronze (Easy puzzles, the usual start), Silver (Medium), Gold (Hard) or Emerald (Expert). Five placement games then decide your rank, up to Emerald III, and wins count double. Your third loss moves you down a rank; you then play two more games, and each loss moves you down again. You join the leaderboard when your placement is finished.
+- One wrong digit now loses a ranked game. It used to take three. A ranked game started before the update keeps its three mistakes.
+- A ranked win now earns 20 points before the speed and streak bonuses. That is the old 15 plus the 5 for no mistakes, which every win now has.
+- In Diamond and above, you now lose 10 points a day after 30 days without a finished ranked game. It stops at Emerald III, or as soon as you finish a game, won or lost. The Ranked page shows how long you have, and the home page warns you in the last week. Your best rank never drops.
+
+### Behind the scenes
+- The server is ready for the iPhone app: it accepts the iPhone app’s Google sign-in as the same account as Chrome’s, and adds Sign in with Apple, which the App Store requires.
+- Started an iPhone app. It uses the same engine files as the extension, and a test checks that it makes exactly the same daily puzzles. It has a first game screen but isn't ready to play yet.
+- The server works out points lost by not playing whenever it needs them, so nothing has to run every day.
+- The server runs placements and applies the one-mistake rule itself, so a changed extension can't claim a rank. It must be updated before this version is released.
+- A new test upgrades a 1.2.0 database with a ranked game under way and checks that nothing in it changes.
+
+## 1.2.0 (in review at the Chrome Web Store)
+
+Includes everything listed under 1.1.0, which was never released on its own.
 
 ### For players
+- A new icon in the colours of the game: one Sudoku box on paper, with a blue cell in the middle.
 - Ranked games. Press "Play ranked", and the game picks a puzzle to match your rank. Win points to climb from Bronze to Legend, with three divisions in each rank. Speed, no mistakes and winning in a row earn more. There are no hints, and three mistakes is a loss. Your first five games count double and can't lose you points. Needs signing in.
 - A main leaderboard, ordered by rank points.
 - One daily puzzle instead of six. It is the same for everyone and gets harder from Monday to Sunday. It has its own leaderboard, right on the page, and counts how many days in a row you've solved it.
@@ -21,11 +37,12 @@ Planned as 1.2.0. The public server is running, and syncing works with a real Go
 - The Daily puzzle page works better with a keyboard, a screen reader and narrow windows. The Report links are easier to read.
 - Leaderboard names that disguise blocked words with digits or spaces are refused. Innocent names such as "BadmintonFan" are allowed.
 - New privacy policy, covering what is stored if you sign in.
+- When a game is finished, the number pad and the board's shading go away, so the solved board and your result stand out.
 - If Chrome is still using an older version's settings after an update, the game now says so and shows how to fix it.
 
 ### Behind the scenes
-- The server is ready for the iPhone app: it accepts the iPhone app’s Google sign-in as the same account as Chrome’s, and adds Sign in with Apple, which the App Store requires.
-- Started an iPhone app. It uses the same engine files as the extension, and a test checks that it makes exactly the same daily puzzles. It has a first game screen but isn't ready to play yet.
+- A new test plays a whole session like a real player, on a made-up account and against the real server program: a guest game, signing in, a ranked win and loss, the daily puzzle, settings and a second computer.
+- A ranked game lost within a second or two now counts as a loss. The server used to refuse it as "too fast", a rule meant only for wins.
 - The server hands out each ranked puzzle, times it, replays the moves and works out the points itself, so a changed extension can't claim a score.
 - A test upgrades a database from before ranked games and checks that nothing in it changes.
 - The server container now uses the same compiler family as the engine tests to avoid a build failure.
@@ -49,7 +66,7 @@ Planned as 1.2.0. The public server is running, and syncing works with a real Go
 - All contact with the server is in `background/`. Pages save as they always have.
 - Browser tests with two computers sharing one account and a stand-in server.
 
-## 1.1.0 (ready, not released yet)
+## 1.1.0 (released as part of 1.2.0)
 
 ### For players
 - Daily puzzles: a new puzzle every day for each of the six levels, the same for everyone. They work offline. The clock runs from the moment you open one until you finish, even while paused or closed.

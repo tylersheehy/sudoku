@@ -17,7 +17,7 @@ namespace sudoku {
 
 namespace {
 constexpr size_t kFixedBody = 329, kSnapshotSize = 133, kMoveSize = 6;
-constexpr uint8_t kAllFlags = kDaily | kUnlimited | kPractice | kPracticeMissed | kLogOverflow;
+constexpr uint8_t kAllFlags = kDaily | kUnlimited | kPractice | kPracticeMissed | kLogOverflow | kOneMistake;
 
 void put(std::vector<uint8_t>& out, uint64_t v, int bytes) {
   for (int i = 0; i < bytes; i++) out.push_back(static_cast<uint8_t>(v >> (8 * i)));
@@ -178,7 +178,7 @@ ImportError import_game(std::span<const uint8_t> bytes, Game& out) {
   if (zero_a || zero_b || (g.flags & ~kAllFlags) || g.difficulty > 5 || status > 3 || g.hints > kStartHints ||
       (g.technique >= kPatternTypes && g.technique != kNone) ||
       (g.hardest >= kTechniqueLevels.size() && g.hardest != kNestedGuessing && g.hardest != kNone) ||
-      (daily ? !is_date(g.day) : g.day != 0 || log_count != 0)) {
+      (daily ? !is_date(g.day) : g.day != 0 || log_count != 0 || (g.flags & kOneMistake))) {
     return ImportError::kCorrupt;
   }
   g.status = static_cast<Status>(status);

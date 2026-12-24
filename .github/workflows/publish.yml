@@ -110,7 +110,7 @@ jobs:
           name="publishers/$PUBLISHER/items/$ITEM"
           res=$(curl -sS --fail-with-body -X POST "$base/upload/v2/$name:upload" \
             -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/zip" \
-            --data-binary "@dist/sudoku-$VERSION.zip")
+            --data-binary "@dist/sudoku-$VERSION.zip") || { echo "::error::The store refused the upload: $(jq -c '.error // .' <<<"$res")"; exit 1; }
           echo "$res" | jq '{uploadState, crxVersion}'
           state=$(jq -r '.uploadState // empty' <<<"$res")
           # Large uploads are processed asynchronously; poll until done.
@@ -132,7 +132,12 @@ jobs:
           ITEM: ${{ secrets.CWS_EXTENSION_ID }}
         run: |
           set -euo pipefail
-          curl -sS --fail-with-body -X POST \
+          res=$(curl -sS --fail-with-body -X POST \
             "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER/items/$ITEM:publish" \
-            -H "Authorization: Bearer $TOKEN" | jq '{state}'
+            -H "Authorization: Bearer $TOKEN") || {
+            echo "::error::Uploaded, but the store didn't accept it for review: $(jq -c '.error // .' <<<"$res")"
+            echo "A new permission needs its reason filled in on the dashboard's Privacy tab. Then submit it there."
+            exit 1
+          }
+          jq '{state}' <<<"$res"
           echo "Submitted. Track the review in the Chrome Web Store Developer Dashboard."

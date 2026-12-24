@@ -35,6 +35,21 @@ test('every level starts a game', async ({ open, photo }) => {
   }
 });
 
+test('finishing from the number pad with the keyboard moves on to the result', async ({ open }) => {
+  const page = await open('home/home.html');
+  const g = await newGame(page, 'easy'), cells = openCells(g), last = cells.pop();
+  for (const i of cells) {
+    await cell(page, i).click();
+    await page.keyboard.press('Digit' + g.solution[i]);
+  }
+  await cell(page, last).click();
+  await page.locator(`#pad [data-d="${g.solution[last]}"]`).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pad')).toBeHidden(); // nothing left to enter
+  await expect(page.locator('#banner')).toBeFocused(); // the button that had the focus is gone
+  await expect(page.locator('#board .sel, #board .peer, #board .same')).toHaveCount(0);
+});
+
 test('a game survives closing and reopening the page', async ({ open, photo }) => {
   const page = await open('home/home.html');
   const g = await newGame(page, 'medium');
