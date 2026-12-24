@@ -32,8 +32,11 @@ function leaderboardNote(result) {
     : 'The server could not accept this time for the leaderboard.';
 }
 
-function showToday(day, level, saved, note) {
-  const now = describeGame(saved?.day === day ? saved : null), play = $('#play');
+let todayShare = null;
+
+function showToday(day, level, saved, note, streak) {
+  const match = saved?.day === day ? saved : null;
+  const now = describeGame(match), play = $('#play');
   $('#today').dataset.level = level;
   $('#dayTitle').textContent = dayName(day, { weekday: 'long', month: 'long', day: 'numeric' });
   $('#level').textContent = DIFFS[level].label;
@@ -45,7 +48,30 @@ function showToday(day, level, saved, note) {
   play.setAttribute('aria-label', `${now.button} today's puzzle`);
   $('#note').textContent = note;
   $('#note').hidden = !note;
+  todayShare = match?.status === 'won' && match.state ? {
+    day, level: LEVEL_IDS.indexOf(level), seconds: match.seconds, mistakes: match.mistakes,
+    hintsUsed: 3 - match.hints, streak: streakNow(streak, day), state: match.state,
+  } : null;
+  $('#shareDailyBtn').hidden = !todayShare;
 }
+
+$('#shareDailyBtn').addEventListener('click', () => {
+  if (!todayShare || !rulesWasm) return;
+  try {
+    const bytes = Uint8Array.from(atob(todayShare.state), (c) => c.charCodeAt(0));
+    if (bytes.length < 385 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'SDKU') return;
+    const clues = unpackSaveBits(bytes, 52, 4);
+    const hinted = unpackSaveBits(bytes, 267, 1);
+    const card = dailyShareCard({
+      day: todayShare.day, level: todayShare.level, seconds: todayShare.seconds,
+      mistakes: todayShare.mistakes, hintsUsed: todayShare.hintsUsed, streak: todayShare.streak,
+      clues, hinted,
+    });
+    copyTextWithFeedback(card, $('#shareDailyBtn'), $('#shareDailyNote'), 'Daily result copied.');
+  } catch (err) {
+    console.warn('Could not build share card:', err);
+  }
+});
 
 function showStreak(day, streak) {
   const days = streakNow(streak, day);
@@ -92,22 +118,23 @@ function showWeek(day) {
 
 let shownDay = 0, asked = 0;
 async function refresh() {
-  const mine = ++asked, day = today(), level = dailyLevel(day);
+  const mine = ++asked;
+  await loadRules();
+  const day = today(), level = dailyLevel(day);
   const [account, results, streak, ...saves] = await Promise.all(
     [SAVE_KEYS.account, SAVE_KEYS.results, SAVE_KEYS.streak, ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
   if (mine !== asked) return; // something changed meanwhile, and a newer refresh shows it
   const number = LEVEL_IDS.indexOf(level), result = results?.[`${day}-${number}`], signedIn = !!account?.token;
   if (day !== shownDay) showWeek(day);
   shownDay = day;
-  showToday(day, level, saves[number], signedIn ? leaderboardNote(result) : '');
+  showToday(day, level, saves[number], signedIn ? leaderboardNote(result) : '', streak);
   showStreak(day, streak);
   showUnfinished(day, level, saves);
   showCountdown();
   showLeaderboard({ day, number, signedIn, nickname: account?.nickname || '', sent: result?.state === 'sent' });
 }
 function showCountdown() {
-  const minutes = Math.ceil(msToNextDay() / 60000), h = Math.floor(minutes / 60), m = minutes % 60;
-  $('#nextIn').textContent = `Next puzzle in ${h ? h + ' h ' : ''}${m} min`;
+  $('#nextIn').textContent = 'Next puzzle in ' + rulesText((p, cap) => rulesWasm._rules_until_next(Date.now(), p, cap));
 }
 
 // The button that opened the account window may be gone by the time it closes.
@@ -123,7 +150,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 window.addEventListener('online', refresh);
 // Signing in or out, a result reaching the server, or a game or streak arriving from another computer.
 const shown = [SAVE_KEYS.account, SAVE_KEYS.results, SAVE_KEYS.streak];
-chrome.storage?.onChanged.addListener((changes) => {
+onStoreChanged((changes) => {
   if (Object.keys(changes).some((k) => shown.includes(k) || k.startsWith(SAVE_KEYS.daily))) refresh();
 });
 })();

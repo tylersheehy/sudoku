@@ -9,6 +9,7 @@ const OPTIONS = {
   highlightSame: true,  // shade cells with the same digit as the selected one
   showClock: true,
   pauseAway: true,      // pause an ordinary game when its tab is hidden
+  sound: false,         // tactile Web Audio board sounds (off by default)
 };
 
 // Anything missing or damaged falls back to the default. Two actions never share a letter.
@@ -31,4 +32,4 @@ function savePreferences(changes) {
   storeSet(SAVE_KEYS.preferences, preferences);
   document.dispatchEvent(new Event('preferenceschange'));
 }
-chrome.storage?.onChanged.addListener((changes) => { if (changes[SAVE_KEYS.preferences]) loadPreferences(); });
+onStoreChanged((changes) => { if (changes[SAVE_KEYS.preferences]) loadPreferences(); });

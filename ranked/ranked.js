@@ -130,6 +130,7 @@ function showProblem(text) {
 let asked = 0, shownFor = null; // which account the page shows; null before the first look
 async function refresh() {
   const mine = ++asked;
+  await loadRules();
   const [account, cached, game, result] = await Promise.all(
     [SAVE_KEYS.account, SAVE_KEYS.rank, SAVE_KEYS.ranked, SAVE_KEYS.rankedResult].map(storeGet));
   if (mine !== asked) return;
@@ -184,7 +185,7 @@ $('#retry').addEventListener('click', refresh);
 refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 window.addEventListener('online', refresh);
-chrome.storage?.onChanged.addListener((changes) => {
+onStoreChanged((changes) => {
   // Signing in or out, a new name, or a finished game reaching the server. A renewed session changes nothing here.
   const before = changes[SAVE_KEYS.account]?.oldValue, now = changes[SAVE_KEYS.account]?.newValue;
   if (changes[SAVE_KEYS.rankedResult] || !!before?.token !== !!now?.token || before?.nickname !== now?.nickname || before?.id !== now?.id) refresh();

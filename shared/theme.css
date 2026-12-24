@@ -156,3 +156,32 @@ h1, h2 { margin: 0; }
 .menu-cancel { justify-self: center; padding: 4px 10px; border: 0; background: transparent; color: var(--muted); font-weight: 600; }
 .menu-cancel:hover { color: var(--ink); }
 
+/* Share controls and accessible clipboard feedback (role="status" lives outside the button). */
+.share-link-btn {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.share-link-btn:hover { color: var(--ink); }
+.share-link-btn[data-copied="true"] { color: var(--good); }
+.share-status {
+  display: inline-block;
+  min-height: 1.25em;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--good);
+  opacity: 0;
+  pointer-events: none;
+}
+.share-status.show { opacity: 1; }
+.share-status.error { color: var(--bad); }
+@media (prefers-reduced-motion: no-preference) {
+  .share-status { transition: opacity 0.18s ease; }
+}
+

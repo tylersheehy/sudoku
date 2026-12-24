@@ -9,7 +9,7 @@ async function loadScores() {
   streak = await storeGet(SAVE_KEYS.streak);
 }
 
-const total = () => Math.round(S.score * DIFFS[S.diff].mult);
+const total = () => (rulesWasm ? rulesWasm._rules_level_total(LEVEL_IDS.indexOf(S.diff), S.score | 0) : 0);
 
 function recordScore() {
   const entry = {

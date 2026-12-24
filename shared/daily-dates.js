@@ -1,29 +1,28 @@
-/* Shared: dates for the daily puzzle, and the streak of days it was solved. A day is a number like 20261222, and changes at midnight UTC for everyone. */
+/* Shared: dates for the daily puzzle, and the streak of days it was solved. A day is a number like 20261222, and
+   changes at midnight UTC for everyone. The date and streak math lives in rules/dates.cpp (WebAssembly). */
 'use strict';
 
-const dayNumber = (date) => date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+const dayNumber = (date) => rulesWasm._rules_day_number(date.getTime());
 const today = () => dayNumber(new Date());
+const dayDate = (day) => new Date(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100));
 // 20261222 -> "December 22", in the player's language.
 function dayName(day, options = { month: 'long', day: 'numeric' }) {
   return dayDate(day).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' });
 }
-// The day's puzzle gets harder through the week, from Easy on Monday to Evil on Sunday.
-const WEEK_LEVELS = ['evil', 'easy', 'easy', 'medium', 'medium', 'hard', 'expert']; // Sunday first, like getUTCDay()
-const dayDate = (day) => new Date(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100));
-const dailyLevel = (day) => WEEK_LEVELS[dayDate(day).getUTCDay()];
+const dailyLevel = (day) => LEVEL_IDS[rulesWasm._rules_daily_level(day)];
 // The seven days of the week a day is in, Monday first.
 function weekOf(day) {
-  const monday = dayDate(day) - (dayDate(day).getUTCDay() + 6) % 7 * 86400000;
-  return Array.from({ length: 7 }, (_, i) => dayNumber(new Date(monday + i * 86400000)));
+  rulesWasm._rules_week_of(day, rulesBuf);
+  return rulesInts(7);
 }
-
 // Days in a row: { day, count, best }. A streak is alive until a whole day has gone by without a solved puzzle.
-const dayBefore = (day) => dayNumber(new Date(dayDate(day) - 86400000));
-const streakNow = (streak, day = today()) => (streak?.day === day || streak?.day === dayBefore(day) ? streak.count : 0);
+const dayBefore = (day) => rulesWasm._rules_day_before(day);
+const streakNow = (streak, day = today()) => (streak ? rulesWasm._rules_streak_current(streak.day, streak.count, day) : 0);
 function addToStreak(streak, day) {
-  if (streak && streak.day >= day) return streak; // counted already, or an older puzzle finished late
-  const count = streakNow(streak, day) + 1;
-  return { day, count, best: Math.max(streak?.best || 0, count) };
+  if (streak && streak.day >= day) return streak;
+  rulesWasm._rules_streak_add(streak?.day || 0, streak?.count || 0, streak?.best || 0, day, rulesBuf);
+  const [nextDay, count, best] = rulesInts(3);
+  return { day: nextDay, count, best };
 }
-const msToNextDay = () => 86400000 - (Date.now() % 86400000);
+const msToNextDay = () => rulesWasm._rules_ms_to_next_day(Date.now());
 const dailyLink = (diff, day) => `../game/game.html#daily=${day}-${diff}`;

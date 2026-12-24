@@ -29,10 +29,11 @@ const fresh = (diff) => ({
   startedAt: 0, lastMoveAt: 0, score: 0, mistakes: 0, hints: 3, undoCount: 0,
   puzzle: zeros(), solution: zeros(), values: zeros(), hinted: zeros(), revealed: zeros(), notes: zeros(),
   // Only the page knows about these.
-  sel: -1, notesMode: false, paused: false, busy: true, entryId: '', rank: 0,
+  sel: -1, notesMode: false, lockedDigit: 0, paused: false, busy: true, entryId: '', rank: 0,
+  challenge: null, // { code, targetSeconds } when playing a friend challenge
   movedAt: 0,  // when the player last did something, so the newest save wins when signed in
   tip: '',     // what the last hint was
-  problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened, or one of RANKED_PROBLEMS
+  problem: '', // 'engine' if the game can't start, 'save' if the saved game can't be opened, 'challenge', or one of RANKED_PROBLEMS
   ranked: null, // { id, startedAt } in a ranked game (ranked-game.js). To the engine it is a daily, but `day` stays 0 here
 });
 let S = fresh('medium');
@@ -56,9 +57,10 @@ const keyNow = () => (S.ranked ? SAVE_KEYS.ranked : saveKey(S.diff, S.day));
 
 function save() { if (!S.busy) storeSet(keyNow(), saveRecord()); }
 function saveRecord() {
-  const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt } = S;
+  const { diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt, challenge } = S;
   // Everything but `state` is there so other pages can describe the game without starting the engine.
   const record = { state: engineSave(), diff, day, status, seconds, mistakes, hints, practice, sel, notesMode, entryId, rank, movedAt };
+  if (challenge) record.challenge = challenge;
   return S.ranked ? { ...record, game: S.ranked } : record;
 }
 
@@ -82,11 +84,13 @@ function openRecord(saved, { old = false, diff = '', day = 0, ranked = null } = 
     showProblem('save', diff || 'medium', day, ranked);
     return;
   }
-  const { sel, notesMode, entryId, rank, movedAt } = saved;
+  const { sel, notesMode, entryId, rank, movedAt, challenge } = saved;
   S = Object.assign(fresh(saved.diff), {
     sel: Number.isInteger(sel) && sel >= 0 && sel < 81 ? sel : -1,
     notesMode: !!notesMode, entryId: entryId || '', rank: rank || 0, movedAt: movedAt || 0, busy: false, ranked,
+    challenge: challenge && typeof challenge.code === 'string' ? challenge : null,
   });
+  if (typeof syncFriendTarget === 'function') syncFriendTarget();
   sync();
   S.paused = !nonStop() && S.status === 'playing' && S.seconds > 0;
   render();
@@ -94,7 +98,7 @@ function openRecord(saved, { old = false, diff = '', day = 0, ranked = null } = 
 }
 
 // Another computer's newer save has just arrived (background/cloud-sync.js), or its scores have.
-chrome.storage?.onChanged.addListener((changes) => {
+onStoreChanged((changes) => {
   const saved = changes[keyNow()]?.newValue;
   // Ranked games stay on this computer, but the same one may be open in two tabs.
   const newer = S.ranked ? saved?.game?.id === S.ranked.id : saved?.fromCloud && saved.day === S.day;
@@ -120,14 +124,27 @@ const locked = (i) => S.puzzle[i] !== 0 || (S.values[i] !== 0 && S.values[i] ===
 // Makes a move, then redraws and saves. `changes` are page details to update along with it.
 function act(action, cell = -1, value = 0, changes = {}) {
   const before = total();
+  const prevStatus = S.status;
+  const prevMistakes = S.mistakes;
+  const prevValues = action === 'enter' ? S.values.slice() : null;
   if (!engineAct(action, cell, value)) return;
   Object.assign(S, { tip: '', movedAt: Date.now() }, changes);
   sync();
+  const houses = prevValues ? completedHousesMask(prevValues, S.values, S.solution) : 0;
+  const digits = prevValues ? completedDigitsMask(prevValues, S.values, S.solution) : 0;
+  if (S.lockedDigit && (digits & (1 << (S.lockedDigit - 1)))) S.lockedDigit = 0;
   if (total() > before) showGain(total() - before);
   if (S.status === 'won') S.rank = S.practice || nonStop() ? 0 : recordScore();
   if (S.status === 'won' && S.day) countStreak();
-  if (S.status !== 'playing' && (S.ranked || S.status !== 'failed')) S.sel = -1; // nothing left to shade on a finished board
+  if (S.status !== 'playing' && (S.ranked || S.status !== 'failed')) { S.sel = -1; S.lockedDigit = 0; } // nothing left to shade on a finished board
   render();
+  if (houses) flashCompletedHouses(houses);
+  if (S.status === 'won' && prevStatus !== 'won') playSound('win');
+  else if (S.mistakes > prevMistakes) playSound('wrong');
+  else if (houses) playSound('wave');
+  else if (action === 'enter') playSound('pen');
+  else if (action === 'note') playSound('note');
+  else if (action === 'erase') playSound('erase');
   save();
   if (S.ranked && S.status !== 'playing') finishRanked(true);
 }
@@ -144,17 +161,8 @@ function hint() {
   const h = engineHint(S.sel);
   if (h) act('hint', S.sel, 0, { sel: h.cell, tip: hintText(h) });
 }
-function hintText({ cell, digit, technique, unit }) {
-  if (technique === NO_VALUE) return '';
-  const where = `row ${ROW[cell] + 1}, column ${COL[cell] + 1}`;
-  if (technique === 0) return `Naked single: ${digit} is the only digit that fits in ${where}.`;
-  if (technique === 1) {
-    const place = unit < 9 ? 'row ' + (unit + 1) : unit < 18 ? 'column ' + (unit - 8) : 'box ' + (unit - 17);
-    return `Hidden single: in ${place}, ${digit} fits only in ${where}.`;
-  }
-  if (technique === NESTED_GUESSING) return `${digit} goes in ${where}. Only trial and error finds the next step here.`;
-  return `${digit} goes in ${where}. The hardest technique needed to find it: ${techniqueName(technique)}.`;
-}
+const hintText = ({ cell, digit, technique, unit }) =>
+  rulesText((p, cap) => rulesWasm._rules_hint_text(cell, digit, technique, unit, p, cap));
 
 function toggleNotes() {
   if (S.busy) return;

@@ -104,8 +104,11 @@ async function show() {
   if (boardHint) boardHint.hidden = signedIn;
 }
 
+const hasChromeAuth = typeof chrome !== 'undefined' && !!chrome?.identity;
 const FAILED = {
-  signIn: (err) => (err.reason === 'cancelled' ? 'Sign-in was cancelled.' : err.reason === 'google' ? 'Google sign-in did not work. Try again later.' : OFFLINE),
+  signIn: (err) => (err.reason === 'cancelled' ? 'Sign-in was cancelled.'
+    : err.reason === 'google' ? (hasChromeAuth ? 'Google sign-in did not work. Try again later.' : 'Google sign-in is not configured for the standalone web app yet.')
+    : OFFLINE),
   signOut: () => 'Signing out did not work. Try again.',
   deleteAccount: (err) => (err.status === 401 ? 'Sign in again first, then delete your account.' : 'Your account was not deleted. ' + OFFLINE),
 };
@@ -180,6 +183,6 @@ $('#nameForm').addEventListener('submit', async (e) => {
 });
 $('[data-close]').addEventListener('click', () => nameDialog.close());
 
-chrome.storage?.onChanged.addListener((changes) => { if (changes[SAVE_KEYS.account]) show(); });
+onStoreChanged((changes) => { if (changes[SAVE_KEYS.account]) show(); });
 show();
 })();

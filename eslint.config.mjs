@@ -36,6 +36,14 @@ export default [
   { ignores: ['build/', 'dist/', 'shared/wasm/', 'tests/reference-js/', '.agents/', '.claude/'] },
   ...pageScripts,
   { files: ['shared/puzzle-worker.js'], languageOptions: { sourceType: 'module', globals: globals.worker }, rules },
+  {
+    files: ['shared/web-cloud.js'],
+    languageOptions: {
+      sourceType: 'module',
+      globals: { ...globals.browser, SAVE_KEYS: 'readonly', LEVEL_IDS: 'readonly', TYPE_IDS: 'readonly', loadRules: 'readonly', rulesWasm: 'readonly', rulesBuf: 'readonly' },
+    },
+    rules,
+  },
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node }, rules },
   {
     files: ['tools/store-screenshots.mjs'], // this too
@@ -46,7 +54,7 @@ export default [
   {
     files: ['tests/browser/*.mjs'], // these also contain small pieces that run inside the page
     languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly', LESSONS: 'readonly',
-      S: 'readonly', saveKey: 'readonly', engineSave: 'readonly', newGame: 'readonly', inTurn: 'readonly', catchUp: 'readonly', act: 'readonly' } },
+      S: 'readonly', saveKey: 'readonly', engineSave: 'readonly', newGame: 'readonly', inTurn: 'readonly', catchUp: 'readonly', act: 'readonly', rulesWasm: 'readonly' } },
     rules: { ...rules, 'no-empty-pattern': 'off' }, // Playwright requires the {} argument
   },
 ];

@@ -32,6 +32,42 @@ menu.addEventListener('close', () => {
 });
 enableLightDismiss(menu);
 
+/* ---------- Friend challenge dialog ---------- */
+const challengeMenu = $('#challengeMenu'), challengeInput = $('#challengeInput'), challengeError = $('#challengeError');
+function extractCode(input) {
+  const text = String(input || '').trim();
+  const hashMatch = /(?:^|[#?&])challenge=([0-9A-Za-z]+)/.exec(text);
+  if (hashMatch) return hashMatch[1];
+  if (/^[0-9A-Za-z]+$/.test(text)) return text;
+  const tokenMatch = /[0-9A-Za-z]{40,80}/.exec(text);
+  return tokenMatch ? tokenMatch[0] : '';
+}
+function setChallengeError(msg) {
+  challengeError.textContent = msg;
+  challengeInput.setAttribute('aria-invalid', String(!!msg));
+}
+$('#challengeOpenBtn').addEventListener('click', () => {
+  challengeInput.value = '';
+  setChallengeError('');
+  challengeMenu.showModal();
+  challengeInput.focus();
+});
+challengeInput.addEventListener('input', () => setChallengeError(''));
+$('#challengeCancel').addEventListener('click', () => challengeMenu.close());
+$('#challengeForm').noValidate = true;
+$('#challengeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = extractCode(challengeInput.value);
+  if (!code) {
+    setChallengeError('Paste a valid challenge code or link.');
+    challengeInput.focus();
+    return;
+  }
+  challengeMenu.close();
+  location.href = `../game/game.html#challenge=${encodeURIComponent(code)}`;
+});
+enableLightDismiss(challengeMenu);
+
 /* ---------- Continue ---------- */
 function showContinue(g) {
   // A game stopped at three mistakes can still be carried on, so it is offered too.
@@ -107,6 +143,7 @@ function leaderRow(entry, me) {
 let asked = 0;
 async function showLeaders() {
   const mine = ++asked;
+  await loadRules();
   const account = await storeGet(SAVE_KEYS.account), signedIn = !!account?.token;
   if (mine !== asked) return;
   const list = $('#leaders'), note = (text) => { $('#leadersNote').textContent = text; $('#leadersNote').hidden = !text; };
@@ -162,6 +199,7 @@ function showScores(scores) {
 
 /* ---------- Start-up ---------- */
 async function refresh() {
+  await loadRules();
   const [account, rank, ranked, rankedResult, streak, game, oldGame, rawScores, rawStats, done, ...dailies] = await Promise.all(
     [SAVE_KEYS.account, SAVE_KEYS.rank, SAVE_KEYS.ranked, SAVE_KEYS.rankedResult, SAVE_KEYS.streak, SAVE_KEYS.game, SAVE_KEYS.oldGame, SAVE_KEYS.scores, SAVE_KEYS.stats, SAVE_KEYS.lessons,
       ...LEVEL_IDS.map((k) => SAVE_KEYS.daily + k)].map(storeGet));
@@ -182,7 +220,7 @@ document.addEventListener('visibilitychange', () => {
   showLeaders();
 });
 // Signing in here brings the account's games and scores.
-chrome.storage?.onChanged.addListener((changes) => {
+onStoreChanged((changes) => {
   if (!document.hidden) refresh();
   // The leaderboard is asked for again only when the player or their name changes, or a ranked game has been counted.
   const { oldValue: before, newValue: now } = changes[SAVE_KEYS.account] || {};

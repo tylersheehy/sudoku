@@ -31,6 +31,8 @@
       <p class="state" id="state"></p>
       <a class="btn primary" id="play"></a>
       <p class="note" id="note" hidden></p>
+      <button type="button" class="share-link-btn" id="shareDailyBtn" hidden>Share today’s result</button>
+      <span class="share-status" id="shareDailyNote" role="status"></span>
     </div>
     <div class="streak">
       <p class="streak-days"><b id="streakCount"></b> <span id="streakWord"></span></p>
@@ -66,9 +68,11 @@
 
 <script src="../shared/save-data.js"></script>
 <script src="../shared/cloud.js"></script>
+<script src="../shared/rules-wasm.js"></script>
 <script src="../shared/levels.js"></script>
 <script src="../shared/scores.js"></script>
 <script src="../shared/daily-dates.js"></script>
+<script src="../shared/share.js"></script>
 <script src="../shared/dialogs.js"></script>
 <script src="../shared/account-window.js"></script>
 <script src="../shared/player-rows.js"></script>

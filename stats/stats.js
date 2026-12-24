@@ -58,6 +58,7 @@ document.addEventListener('click', (e) => {
 });
 
 async function refresh() {
+  await loadRules();
   const [rawScores, rawStats] = await Promise.all([storeGet(SAVE_KEYS.scores), storeGet(SAVE_KEYS.stats)]);
   stats = cleanStats(rawStats, cleanScores(rawScores));
   render();

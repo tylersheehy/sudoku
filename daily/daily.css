@@ -20,6 +20,8 @@
 .state { color: var(--muted); font-variant-numeric: tabular-nums; }
 .state.won { color: var(--good); font-weight: 600; }
 .puzzle .btn { min-width: 160px; margin-top: 10px; font-size: 17px; text-align: center; text-decoration: none; }
+.puzzle .share-link-btn { margin-top: 4px; }
+.puzzle .share-status:not(.show) { min-height: 0; height: 0; margin-top: -6px; overflow: hidden; }
 .note { font-size: 14px; }
 .streak { display: grid; align-content: start; gap: 4px; padding-inline-start: 24px; border-inline-start: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .streak-days { font-weight: 600; color: var(--ink); }

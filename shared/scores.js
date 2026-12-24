@@ -2,12 +2,8 @@
    Used by the game and the home page. Needs levels.js and save-data.js. */
 'use strict';
 
-// 75 -> "01:15", 3725 -> "1:02:05"
-const fmt = (s) => {
-  const p = (n) => String(n).padStart(2, '0');
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  return (h ? h + ':' : '') + p(m) + ':' + p(s % 60);
-};
+// 75 -> "01:15", 3725 -> "1:02:05" (rules/scores.cpp)
+const fmt = (s) => (rulesWasm ? rulesText((p, cap) => rulesWasm._rules_format_time(s | 0, p, cap)) : '00:00');
 
 // Keep only well-formed score entries.
 const cleanScores = (raw) => (Array.isArray(raw) ? raw.filter((e) => e && DIFFS[e.diff] && Number.isFinite(e.score)) : []);

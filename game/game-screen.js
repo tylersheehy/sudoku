@@ -100,9 +100,10 @@ function render() {
   $('#seg').hidden = $('#newBtn').hidden = S.day > 0;
   const tag = $('#practiceTag');
   const missed = PRACTICE_NAMES[S.missed] ? S.missed : '';
-  tag.hidden = !S.practice && !missed && !nonStop();
+  tag.hidden = !S.practice && !missed && !nonStop() && !S.challenge;
   renderRanked(tag);
   if (S.day) tag.innerHTML = `<a href="../daily/daily.html">Daily puzzle</a>: <b>${DIFFS[S.diff].label}</b>, ${dayName(S.day)}.`;
+  else if (S.challenge) tag.innerHTML = `Friend challenge: <b>${DIFFS[S.diff].label}</b>${S.challenge.targetSeconds > 0 ? ` · Time to beat: <b>${fmt(S.challenge.targetSeconds)}</b>` : ''}.`;
   else if (S.practice) tag.innerHTML = `Practice: <b>${PRACTICE_NAMES[S.practice]}</b>. This puzzle needs it. <a href="../learn/learn.html#${S.practice}">Back to the lesson</a>`;
   else if (missed) tag.innerHTML = `No puzzle that needs <b>${PRACTICE_NAMES[missed]}</b> turned up in time, so this is a regular ${DIFFS[S.diff].label} game. <a href="../learn/learn.html#${missed}">Back to the lesson</a>`;
   $('#hardest').textContent = S.busy || !S.hardest ? '–' : S.hardest;
@@ -129,8 +130,12 @@ function render() {
   for (let i = 0; i < 81; i++) if (S.values[i] && S.values[i] === S.solution[i]) placed[S.values[i]]++;
   padBtns.forEach((b, k) => {
     const left = 9 - placed[k + 1];
+    const isLocked = S.lockedDigit === k + 1 && act && left > 0;
     b.disabled = !act || left <= 0;
     b.classList.toggle('done', left <= 0);
+    b.classList.toggle('locked', isLocked);
+    b.dataset.left = left > 0 && left < 9 ? String(left) : '';
+    b.setAttribute('aria-pressed', String(isLocked));
   });
 
   // A finished game needs neither the tools nor the number pad. If one of them was in use, go to the result instead.
@@ -143,13 +148,11 @@ function render() {
   if (S.ranked) {
     banner.hidden = true; // the result card says it all
   } else if (S.status === 'won') {
-    const place = S.rank > 0 && S.rank <= 10 ? ` That is #${S.rank} on your high scores.` : '';
-    const mistakes = `${S.mistakes} ${S.mistakes === 1 ? 'mistake' : 'mistakes'}`, hints = 3 - S.hints;
-    banner.innerHTML = S.day
-      ? `Daily puzzle solved in <b>${fmt(S.seconds)}</b> with ${mistakes} and ${hints} ${hints === 1 ? 'hint' : 'hints'}. Score: <b>${total().toLocaleString()}</b>.${streakText()} Daily puzzles are kept apart from your high scores.`
-      : S.practice
-      ? `Practice solved in <b>${fmt(S.seconds)}</b> with ${mistakes}. Practice rounds do not count toward your high scores.`
-      : `Solved in <b>${fmt(S.seconds)}</b> with ${mistakes}. Score: <b>${total().toLocaleString()}</b>.${place}`;
+    const streakDays = isDailyPuzzle() ? streakNow(streak) : 0;
+    banner.innerHTML = S.practice
+      ? rulesText((p, cap) => rulesWasm._rules_practice_solved_text(S.seconds | 0, S.mistakes | 0, 1, p, cap))
+      : rulesText((p, cap) => rulesWasm._rules_solved_text(LEVEL_IDS.indexOf(S.diff), S.score | 0, S.seconds | 0,
+        S.mistakes | 0, S.hints | 0, S.day | 0, S.rank | 0, streakDays | 0, 1, p, cap));
     banner.hidden = false;
   } else if (S.status === 'gaveup') {
     banner.textContent = 'Solution revealed. Cells you did not fill are shown in grey. This round is not added to your high scores.';
@@ -163,6 +166,7 @@ function render() {
 
   if (wasInUse) banner.focus({ preventScroll: true });
 
+  renderShareBar();
   renderVeil();
 }
 
@@ -177,6 +181,7 @@ function renderVeil() {
   if (!kind) { veil.hidden = true; return; }
   veil.hidden = false;
   const btn = (act, label, primary) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-act="${act}">${label}</button>`;
+  const csp = typeof chrome !== 'undefined' ? chrome?.runtime?.getManifest?.()?.content_security_policy?.extension_pages : null;
   if (RANKED_PROBLEMS[kind]) {
     renderRankedProblem(RANKED_PROBLEMS[kind]);
   } else if (kind === 'busy') {
@@ -187,7 +192,7 @@ function renderVeil() {
     veilTitle.textContent = 'Paused';
     veilText.textContent = nonStop() ? `The board is hidden. The clock keeps running in a ${S.ranked ? 'ranked game' : 'daily puzzle'}.` : 'The board is hidden and the clock is stopped.';
     veilActions.innerHTML = btn('resume', 'Resume', true);
-  } else if (kind === 'engine' && !/wasm-unsafe-eval/.test(chrome.runtime.getManifest().content_security_policy?.extension_pages)) {
+  } else if (kind === 'engine' && csp !== null && csp !== undefined && !/wasm-unsafe-eval/.test(csp)) {
     // The files are new, but Chrome still has the settings of a version from before the engine.
     veilTitle.textContent = 'One more step to update';
     veilText.textContent = 'Your saved game is safe. Chrome is still using the old version\u2019s settings. On the extensions page, click the round arrow on Sudoku for Fun. Don\u2019t remove it, as that deletes your saves.';
@@ -196,6 +201,10 @@ function renderVeil() {
     veilTitle.textContent = 'The game could not start';
     veilText.textContent = 'Your saved game is safe. Reload the page to try again. If that does not help, restart Chrome.';
     veilActions.innerHTML = btn('reload', 'Reload', true);
+  } else if (kind === 'challenge') {
+    veilTitle.textContent = 'Challenge link not valid';
+    veilText.textContent = 'This friend challenge code could not be verified. Start a new puzzle instead.';
+    veilActions.innerHTML = btn('new', 'New game', true);
   } else if (kind === 'save') {
     veilTitle.textContent = 'Saved game not opened';
     veilText.textContent = 'Your saved game could not be read. A copy has been kept, and you can start a new puzzle.';

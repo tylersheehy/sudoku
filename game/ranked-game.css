@@ -62,3 +62,5 @@
   .result progress.filling::-webkit-progress-value { transition: inline-size 1s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1); }
 }
 .result-actions { display: grid; gap: 8px; }
+.result-actions .share-status { text-align: center; }
+.result-actions .share-status:not(.show) { min-height: 0; height: 0; margin-top: -8px; overflow: hidden; }

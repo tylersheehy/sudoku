@@ -10,6 +10,7 @@ const $ = (s) => document.querySelector(s);
 $('#accountHere').append($('#accountText'), $('#accountNote'), $('#accountActions'), $('#accountStatus'));
 
 async function showRank() {
+  await loadRules();
   const [account, rank] = await Promise.all([SAVE_KEYS.account, SAVE_KEYS.rank].map(storeGet));
   const known = !!account?.token && Number.isInteger(rank?.points), line = $('#rankLine');
   line.hidden = !known;
@@ -20,7 +21,7 @@ async function showRank() {
   line.replaceChildren(rankBadge(rank.points), ` ${rank.points.toLocaleString()} points. `, link);
 }
 showRank();
-chrome.storage?.onChanged.addListener((changes) => { if (changes[SAVE_KEYS.account] || changes[SAVE_KEYS.rank]) showRank(); });
+onStoreChanged((changes) => { if (changes[SAVE_KEYS.account] || changes[SAVE_KEYS.rank]) showRank(); });
 
 /* ---------- Keyboard ---------- */
 const NAMES = { undo: 'Undo', erase: 'Erase', notes: 'Notes on or off', hint: 'Hint', pause: 'Pause or resume' };

@@ -23,8 +23,5 @@ function startOption(name, i) {
 }
 function describeStart(level) {
   document.querySelector('#play').href = PLAY_ADDRESS + (level ? '&level=' + level : '');
-  document.querySelector('#startText').textContent = (level
-    ? 'Play 5 games to find your rank, up to Emerald\u00a0III. Your third loss moves you down.'
-    : 'The usual start. In your first 5 games, wins count double and losses cost nothing.')
-    + ' One wrong digit loses a game. You can choose only once.';
+  document.querySelector('#startText').textContent = rulesText((p, cap) => rulesWasm._rules_rank_start_text(level | 0, p, cap));
 }

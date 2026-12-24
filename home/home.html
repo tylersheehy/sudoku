@@ -51,6 +51,7 @@
       <div class="play-actions">
         <button type="button" class="btn big outline" id="newBtn">New game</button>
         <a class="btn continue" id="continue" href="../game/game.html" hidden>Continue <span id="continueInfo"></span></a>
+        <button type="button" class="share-link-btn" id="challengeOpenBtn">Friend challenge</button>
       </div>
     </section>
 
@@ -99,8 +100,20 @@
     <button value="" class="menu-cancel">Cancel</button>
   </form>
 </dialog>
+<dialog class="menu wide" id="challengeMenu" closedby="any" aria-labelledby="challengeMenuTitle">
+  <form method="dialog" id="challengeForm">
+    <h2 id="challengeMenuTitle">Friend challenge</h2>
+    <p class="menu-warn">Paste a challenge code or link to race your friend’s time.</p>
+    <label for="challengeInput">Challenge code or link</label>
+    <input id="challengeInput" name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Paste code or link" aria-describedby="challengeError">
+    <p class="problem" id="challengeError" role="alert"></p>
+    <button type="submit" class="btn primary">Start challenge</button>
+    <button type="button" class="menu-cancel" id="challengeCancel">Cancel</button>
+  </form>
+</dialog>
 <script src="../shared/save-data.js"></script>
 <script src="../shared/cloud.js"></script>
+<script src="../shared/rules-wasm.js"></script>
 <script src="../shared/levels.js"></script>
 <script src="../shared/scores.js"></script>
 <script src="../shared/daily-dates.js"></script>

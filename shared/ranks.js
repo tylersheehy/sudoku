@@ -9,9 +9,11 @@ const RANK_IMAGES = new URL('ranks.svg', document.currentScript.src).href;
 
 // { rank: 0-7, tier: 0-2, name: 'Gold II', into: 0-100 points into the division, next: the division above, or '' }
 function rankOf(points) {
-  const n = Math.min(23, Math.max(0, Math.floor(points / 100)));
-  const label = (k) => `${RANKS[Math.floor(k / 3)]} ${DIVISIONS[k % 3]}`;
-  return { rank: Math.floor(n / 3), tier: n % 3, name: label(n), into: Math.min(100, points - n * 100), next: n < 23 ? label(n + 1) : '' };
+  rulesWasm._rules_rank_of(points | 0, rulesBuf);
+  const [rank, tier, into, hasNext] = rulesInts(4);
+  const name = rulesText((p, cap) => rulesWasm._rules_rank_name(points | 0, p, cap));
+  const next = hasNext ? `${RANKS[Math.floor((rank * 3 + tier + 1) / 3)]} ${DIVISIONS[(rank * 3 + tier + 1) % 3]}` : '';
+  return { rank, tier, name, into, next };
 }
 
 // The badge alone, as decoration: always put the rank's name in text beside it. `tier` 0-2 adds the small diamonds.
@@ -36,34 +38,19 @@ function rankBadge(points) {
   return el;
 }
 // "40 points to Gold III"
-function pointsToNext(points) {
-  const { into, next } = rankOf(points), left = 100 - into;
-  return next ? `${left} ${left === 1 ? 'point' : 'points'} to ${next}` : 'The top division. Your points have no limit.';
-}
+const pointsToNext = (points) => rulesText((p, cap) => rulesWasm._rules_points_to_next(points | 0, p, cap));
 /* Placement: a new player chose a higher start, and these games decide their rank. placement: { games_left, losses }. */
 const PLACEMENT_GAMES = 5, PLACEMENT_LOSSES = 3, PLACEMENT_TOP = 1199; // the top of Emerald III
 // "game 2 of 5" for the current or next game. "2 games to go" with `after`, or once losses have moved the player down.
-function placementProgress({ games_left: left, losses }, after = false) {
-  if (after || losses >= PLACEMENT_LOSSES) return `${left} ${left === 1 ? 'game' : 'games'} to go`;
-  return `game ${PLACEMENT_GAMES + 1 - left} of ${PLACEMENT_GAMES}`;
-}
-function placementStakes({ points, placement: { losses } }) {
-  const left = PLACEMENT_LOSSES - losses;
-  if (left > 0) return left === 1 ? 'One more loss moves you down a rank.' : `${left} more losses would move you down a rank.`;
-  return rankOf(points).rank ? 'Each loss now moves you down a rank.' : 'You are in the lowest rank, so a loss costs nothing.';
-}
+const placementProgress = ({ games_left: left, losses }, after = false) =>
+  rulesText((p, cap) => rulesWasm._rules_placement_progress(left | 0, losses | 0, after ? 1 : 0, p, cap));
+const placementStakes = ({ points, placement: { losses } }) =>
+  rulesText((p, cap) => rulesWasm._rules_placement_stakes(points | 0, losses | 0, p, cap));
 // What not playing costs: Diamond and above lose 10 points a day after 30 days (server/ranked.cpp). '' if there is nothing
 // to say. With `soon`, only in the last week or once points are being lost.
 function decayText({ points, decay }, soon = false) {
   if (!decay) return '';
-  if (decay.lost > 0) {
-    const lost = `You lost ${decay.lost} points by not playing.`;
-    return points >= 1200 ? `${lost} Finish a ranked game to stop losing 10 a day.` : `${lost} You won\u2019t lose any more in Emerald.`;
-  }
-  const days = Math.floor((decay.starts_at - Date.now()) / 86400000);
-  if (soon && days >= 7) return '';
-  const when = days < 1 ? 'today' : days === 1 ? 'within a day' : `within ${days} days`;
-  return `Finish a ranked game ${when} to keep your points.`;
+  return rulesText((p, cap) => rulesWasm._rules_decay_text(points | 0, decay.lost | 0, decay.starts_at, soon ? 1 : 0, Date.now(), p, cap));
 }
 // Whether the player may still choose where to start. An old saved standing doesn't say, so count the games.
 const mayChoose = (player) => player.can_choose ?? (!player.wins && !player.losses);

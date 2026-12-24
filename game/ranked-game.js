@@ -101,7 +101,14 @@ function renderRanked(ptag) {
   shell.classList.toggle('ranked', !!S.ranked);
   shell.classList.toggle('over', over);
   resultEl.hidden = !over;
-  if (!over) { shownResult = ''; $('#resultSay').textContent = ''; }
+  if (!over) {
+    shownResult = '';
+    $('#resultSay').textContent = '';
+    const shareBtn = $('#shareRankedBtn');
+    if (shareBtn) shareBtn.hidden = true;
+    const shareStatus = $('#rankedShareStatus');
+    if (shareStatus) { shareStatus.textContent = ''; shareStatus.classList.remove('show', 'error'); }
+  }
   ptag.classList.toggle('ranked-line', !!S.ranked);
   if (!S.ranked) return;
   ptag.hidden = S.busy;
@@ -139,7 +146,7 @@ async function finishRanked(justNow = false) {
   }
   let answer = null;
   try {
-    await chrome.storage.local.set({ [SAVE_KEYS.ranked]: record }); // the background script reads it from here
+    await storeSetAsync(SAVE_KEYS.ranked, record); // the background script reads it from here
     answer = await askCloud('rankedFinish');
   } catch (err) {
     console.warn('The ranked game was not sent:', err);
@@ -149,7 +156,7 @@ async function finishRanked(justNow = false) {
   showResult(answer?.id === game.id ? answer : { id: game.id, state: 'waiting' }, true, !token);
 }
 // The background script may also send the game by itself, for example once the connection is back.
-chrome.storage?.onChanged.addListener((changes) => {
+onStoreChanged((changes) => {
   const answer = changes[SAVE_KEYS.rankedResult]?.newValue;
   if (answer?.state === 'sent' && answer.id === S.ranked?.id && !resultEl.hidden) showResult(answer);
 });
@@ -167,6 +174,8 @@ function showResult({ state, result }, animate = true, signedOut = false) {
   shownResult = kind;
   againBtn.hidden = kind === 'signedOut';
   $('#signInLink').hidden = kind !== 'signedOut';
+  const shareBtn = $('#shareRankedBtn');
+  if (shareBtn) shareBtn.hidden = kind !== 'sent' || !result;
   againBtn.dataset.act = kind === 'waiting' ? 'send' : 'again';
   againBtn.textContent = kind === 'waiting' ? 'Try again' : 'Play again';
   const won = result ? result.won : S.status === 'won';

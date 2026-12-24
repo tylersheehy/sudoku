@@ -6,7 +6,8 @@ boardEl.addEventListener('click', (e) => {
   const c = e.target.closest('[data-i]');
   if (!c || S.busy) return;
   S.sel = +c.dataset.i;
-  render();
+  if (S.lockedDigit && active() && !locked(S.sel)) input(S.lockedDigit, S.notesMode);
+  else render();
 });
 
 $('#tools').addEventListener('click', (e) => {
@@ -17,6 +18,13 @@ $('#tools').addEventListener('click', (e) => {
 padEl.addEventListener('click', (e) => {
   const b = e.target.closest('.num');
   if (b && !b.disabled) input(+b.dataset.d, S.notesMode);
+});
+padEl.addEventListener('dblclick', (e) => {
+  const b = e.target.closest('.num');
+  if (!b || b.disabled || !active()) return;
+  const d = +b.dataset.d;
+  S.lockedDigit = S.lockedDigit === d ? 0 : d;
+  render();
 });
 // Keep keyboard focus on the page when clicking tool buttons with a mouse.
 document.querySelector('.panel').addEventListener('mousedown', (e) => {
@@ -49,7 +57,10 @@ veilActions.addEventListener('click', (e) => {
   if (b.dataset.act === 'resume') pause(false);
   else if (b.dataset.act === 'keep') keepPlaying();
   else if (b.dataset.act === 'reload') location.reload();
-  else if (b.dataset.act === 'update') chrome.tabs.create({ url: 'chrome://extensions' });
+  else if (b.dataset.act === 'update') {
+    if (typeof chrome !== 'undefined' && chrome?.tabs?.create) chrome.tabs.create({ url: 'chrome://extensions' });
+    else location.reload();
+  }
   else if (b.dataset.act === 'ranked' || (b.dataset.act === 'new' && S.ranked)) startRanked();
   else if (b.dataset.act === 'new') { if (S.day) newGame(S.diff, { day: S.day }); else openNewMenu(); }
 });
@@ -78,6 +89,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'Escape') {
     if (!confirmEl.hidden) closeAsk();
     else if (S.paused) pause(false);
+    else if (S.lockedDigit) { S.lockedDigit = 0; render(); }
     else if (S.sel >= 0) { S.sel = -1; render(); }
     return;
   }
@@ -131,9 +143,11 @@ setInterval(() => {
 // from the daily puzzles page with #daily=<day>-<level>, or with #ranked or #ranked=new for a ranked game
 // (#ranked=new&level=<1 to 3> if a new player chose where to start).
 (async () => {
-  await Promise.all([loadScores(), loadPreferences()]);
+  await Promise.all([loadRules(), loadScores(), loadPreferences()]);
   const [, day, dailyLevel] = /^#daily=(\d{8})-([a-z]+)$/.exec(location.hash) || [];
   if (DIFFS[dailyLevel]) { await openDaily(dailyLevel, +day); return; }
+  const challengeMatch = /^#challenge=(.+)$/.exec(location.hash);
+  if (challengeMatch) { await openChallenge(decodeURIComponent(challengeMatch[1])); return; }
   if (location.hash === '#ranked') { await openRanked(); return; }
   if (/^#ranked=new(&level=[1-3])?$/.test(location.hash)) { await startRanked(); return; }
   const wanted = (/^#practice=([a-z-]+)$/.exec(location.hash) || [])[1];

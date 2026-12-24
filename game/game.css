@@ -186,6 +186,7 @@ h1 { margin: 0; font: 700 22px/1.1 var(--font-print); color: var(--ink); letter-
 /* Number pad: big blue digits */
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .num {
+  position: relative;
   display: grid; place-items: center;
   height: 66px;
   border-radius: 8px;
@@ -194,13 +195,26 @@ h1 { margin: 0; font: 700 22px/1.1 var(--font-print); color: var(--ink); letter-
   color: var(--pen);
 }
 .num b { font: 400 40px/1 var(--font-num); }
+.num[data-left]:not([data-left=""])::after {
+  content: attr(data-left);
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font: 600 10px/1 var(--font-num);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .num:hover:not(:disabled) { background: var(--accent-soft); }
+.num.locked { background: var(--accent); color: var(--accent-ink); }
+.num.locked[data-left]:not([data-left=""])::after { color: var(--accent-ink); opacity: 0.85; }
 .num:disabled { opacity: 0.35; }
 .num.done { visibility: hidden; }
 @media (max-width: 859px) {
   .pad { grid-template-columns: repeat(9, 1fr); gap: 2px; }
   .num { height: 52px; background: transparent; }
   .num b { font-size: 32px; }
+  .num[data-left]:not([data-left=""])::after { top: 2px; right: 2px; font-size: 9px; }
 }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -236,7 +250,27 @@ kbd {
 
 @media (prefers-reduced-motion: no-preference) {
   .c, .btn, .tool > span:first-child, .num, .seg button { transition: background-color 0.08s, color 0.08s; }
+  .c.wave {
+    animation: house-wave 0.55s ease-out both;
+    animation-delay: calc(var(--wave-step, 0) * 35ms);
+  }
+  .c.wave .v {
+    animation: digit-pop 0.42s ease-out both;
+    animation-delay: calc(var(--wave-step, 0) * 35ms);
+  }
 }
+@keyframes house-wave {
+  35% { background-color: var(--accent-soft); }
+}
+@keyframes digit-pop {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.16); }
+}
+
+/* Post-solve share bar (sibling below #banner so banner keeps focus and text). */
+.share-bar { display: grid; gap: 8px; }
+.challenge-result { margin: 0; font-size: 14px; font-weight: 600; color: var(--good); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Score */
 .mult { margin-left: 4px; font-weight: 600; color: var(--accent); }
