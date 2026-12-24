@@ -1,11 +1,11 @@
 # Builds and tests the iPhone app on a Mac, and takes pictures of it, because the app can't be built on Windows.
-# Runs only for the ios-app branch. The pictures are attached to each run as "iphone-screens".
+# Runs only for the ios-app and shared-rules branches. The pictures are attached to each run as "iphone-screens".
 name: iPhone app
 
 on:
   push:
-    branches: [ios-app]
-    paths: ['ios/**', 'engine/**', 'tests/fixtures/**', '.github/workflows/ios.yml']
+    branches: [ios-app, shared-rules]
+    paths: ['ios/**', 'engine/**', 'rules/**', 'tests/fixtures/**', '.github/workflows/ios.yml']
 
 permissions:
   contents: read

@@ -18,7 +18,7 @@
 - `Storage/`: saved data under the extension's names and in its JSON shapes. `Preferences` leaves out the extension's keyboard shortcuts and adds the theme; it isn't synced.
 - `Screens/`: the other pages. The paper and dark colours are colour sets in `Assets.xcassets`.
 - The bundle IDs are the real ones, the shared `ios` scheme builds the app and runs its tests, and `tools/draw-icons.mjs` draws the app icon.
-- `.github/workflows/ios.yml` builds, tests and photographs the app on a GitHub Mac for every push to `ios-app` that touches it. The pictures are attached to the run as `iphone-screens`. In debug builds, `-showPage game` (or another page) opens a page straight away.
+- `.github/workflows/ios.yml` builds, tests and photographs the app on a GitHub Mac for every push to `ios-app` or `shared-rules` that touches it. The pictures are attached to the run as `iphone-screens`. In debug builds, `-showPage game` (or another page) opens a page straight away.
 - Tests (`ios/iosTests`, Swift Testing): the daily puzzles in `tests/fixtures/dailies.txt` match exactly; new puzzles are valid; moves, scoring, save and reload; three mistakes then keep playing. Those 4 passed on 2026-12-23 on the iPhone 17 simulator. The others are newer and have not run yet: rules, games, lessons, and going online against a pretend server (`FakeServer.swift`).
 
 ## Sign-in settings
@@ -38,7 +38,8 @@
 ## Broken or not checked
 
 - **Updated on 2026-12-24 (`shared-rules` branch):** Integrated `ios/` alongside `shared-rules` and added direct C++ `rules/` compilation (`ios/ios/Engine/rules-*.cpp`, `RulesBridge.swift`), Taptic Engine haptics (`Game/Haptics.swift` + Settings toggle), house completion spring wave (`BoardView.swift`), remaining digit counts + double-tap/long-press digit lock (`GameControls.swift`), native `ShareLink` cards (`RankedCard.swift`, `DailyScreen.swift`, `GameScreen.swift`), Friend Challenge deep links (`sudokuforfun://challenge/<code>`) & `ChallengeSheet` (`HomeScreen.swift`), Home Screen Quick Actions (`MyApp.swift`), and adaptive regular-width two-column layout (`GameScreen.swift`). Expanded `iosTests/RulesTests.swift` and `iosTests/GameModelTests.swift`.
-- **macOS CI checklist:** Register `sudokuforfun` in `CFBundleURLTypes` (or an `Info.plist`) so external apps launch the app from `sudokuforfun://challenge/<code>` links; double-check `SceneDelegate` quick-action witness under Swift 6 `MainActor` isolation, `PasteButton(payloadType: String.self)` imports, and `NumberPad` tap latency with `.onTapGesture(count: 2)`.
+- **Challenge links:** `ios/Info.plist` registers `sudokuforfun` in `CFBundleURLTypes`, so other apps can open `sudokuforfun://challenge/<code>`. Xcode adds the rest of the settings to it. It sits beside the `ios/` folder because Xcode would copy it in as an ordinary file otherwise. A test checks the built app has it; opening a link from another app has not been tried.
+- **macOS CI checklist:** double-check `SceneDelegate` quick-action witness under Swift 6 `MainActor` isolation, `PasteButton(payloadType: String.self)` imports, and `NumberPad` tap latency with `.onTapGesture(count: 2)`.
 - Everything written on 2026-12-24 (including the static review fixes below) is uncompiled and untested until the Mac workflow passes. Run `51657678222` failed after 15 minutes with `The job was not acquired by Runner of type hosted even after multiple attempts` on `xcode-27`; push run `51660016778` was still queued at handoff.
 - Local edits (not yet committed or pushed, so not in run `51660016778`):
   - `ios/ios/Online/GoogleSignIn.swift`: added `import SwiftUI` so `WebAuthenticationSession` resolves from `_AuthenticationServices_SwiftUI`.

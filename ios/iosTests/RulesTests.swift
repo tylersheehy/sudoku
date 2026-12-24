@@ -138,6 +138,12 @@ struct RulesTests {
         #expect(ranked.contains("Won Hard in 02:10") && ranked.contains("3 win streak") && ranked.contains("60/100"))
     }
 
+    @Test func theAppOpensChallengeLinks() {
+        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        #expect(schemes.contains(GameModel.challengeScheme))
+    }
+
     @Test func completedHousesAndDigitsAreDetected() async throws {
         let puzzle = try await Engine.makePuzzle(level: .easy)
         var before = puzzle.solution
