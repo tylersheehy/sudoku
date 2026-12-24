@@ -29,8 +29,9 @@ extTest('viral sharing, friend challenge race, digit lock and remaining counts w
   await expect(cell(page, firstCell).locator('.v')).toHaveText(String(digit));
   await expect(page.locator(`#pad [data-d="${digit}"]`)).toHaveAttribute('data-left', beforeLeft === 1 ? '' : String(beforeLeft - 1));
 
-  // Clear digit lock with Escape, then finish the board.
+  // Clear digit lock with Escape, let the clock reach at least 1s, then finish the board.
   await page.keyboard.press('Escape');
+  await expect.poll(async () => (await currentGame(page)).seconds).toBeGreaterThanOrEqual(1);
   const rest = empty.slice(1);
   const last = rest.pop();
   await page.evaluate((cells) => cells.forEach((i) => act('enter', i, S.solution[i])), rest);

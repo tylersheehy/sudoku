@@ -181,7 +181,7 @@ function renderVeil() {
   if (!kind) { veil.hidden = true; return; }
   veil.hidden = false;
   const btn = (act, label, primary) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-act="${act}">${label}</button>`;
-  const csp = typeof chrome !== 'undefined' ? chrome?.runtime?.getManifest?.()?.content_security_policy?.extension_pages : null;
+  const manifest = typeof chrome !== 'undefined' ? chrome?.runtime?.getManifest?.() : null;
   if (RANKED_PROBLEMS[kind]) {
     renderRankedProblem(RANKED_PROBLEMS[kind]);
   } else if (kind === 'busy') {
@@ -192,7 +192,7 @@ function renderVeil() {
     veilTitle.textContent = 'Paused';
     veilText.textContent = nonStop() ? `The board is hidden. The clock keeps running in a ${S.ranked ? 'ranked game' : 'daily puzzle'}.` : 'The board is hidden and the clock is stopped.';
     veilActions.innerHTML = btn('resume', 'Resume', true);
-  } else if (kind === 'engine' && csp !== null && csp !== undefined && !/wasm-unsafe-eval/.test(csp)) {
+  } else if (kind === 'engine' && manifest && !/wasm-unsafe-eval/.test(manifest.content_security_policy?.extension_pages)) {
     // The files are new, but Chrome still has the settings of a version from before the engine.
     veilTitle.textContent = 'One more step to update';
     veilText.textContent = 'Your saved game is safe. Chrome is still using the old version\u2019s settings. On the extensions page, click the round arrow on Sudoku for Fun. Don\u2019t remove it, as that deletes your saves.';
