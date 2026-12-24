@@ -24,7 +24,7 @@ function showStanding(player, playing = false) {
   $('#standingTop').hidden = $('#record').hidden = !player || choosing;
   $('#rankName').textContent = 'Your rank';
   $('#nextPuzzle').textContent = '';
-  $('#placing').hidden = true;
+  $('#placing').hidden = $('#decay').hidden = true;
   $('#hiddenLine').hidden = !player?.placement;
   showLadder(player && !choosing ? rankOf(player.points).rank : -1);
   if (!player || choosing) return;
@@ -43,6 +43,9 @@ function showStanding(player, playing = false) {
   $('#placing').hidden = !(left > 0);
   $('#placing').textContent = player.placement ? `Placement: ${placementProgress(player.placement)}. Wins count double. ${placementStakes(player)}`
     : `In your first 5 games, wins count double and losses cost nothing. ${left} to go.`;
+
+  $('#decay').textContent = decayText(player);
+  $('#decay').hidden = !$('#decay').textContent;
 
   $('#wins').textContent = player.wins.toLocaleString();
   $('#losses').textContent = player.losses.toLocaleString();

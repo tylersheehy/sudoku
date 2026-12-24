@@ -17,6 +17,7 @@ TEST_CASE_FIXTURE(Ladder, "A new player starts in Bronze, and starting again res
                                  {"placements_left", 5},
                                  {"can_choose", true},
                                  {"placement", nullptr},
+                                 {"decay", nullptr},
                                  {"difficulty", 0},
                                  {"target_ms", 8 * minute},
                                  {"loss", 0}});

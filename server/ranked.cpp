@@ -24,6 +24,16 @@ constexpr Number rank_size = 300, placement_games = 5, win_points = 15, speed_po
 // A new player can choose to start higher: 1 is Silver, 2 is Gold and 3 is Emerald, the highest rank a placement gives.
 constexpr Number top_start = 3, placement_cap = (top_start + 1) * rank_size - 1;
 constexpr Number placement_losses = 3, games_after_drop = 2;
+// Diamond and above lose points after 30 days without a finished game, down to the top of Emerald III.
+constexpr Number decay_from = (top_start + 1) * rank_size, decay_grace = 30, decay_points = 10;
+// Works out a player's points now. What is stored are the points after their last game, so nothing has to run each day.
+// `now` is a parameter of the query, such as "?1".
+std::string points_at(const std::string& now) {
+  const auto text = [](Number n) { return std::to_string(n); };
+  const auto days = "max(0,(" + now + "-updated_at)/" + text(day_ms) + "-" + text(decay_grace) + ")";
+  return "CASE WHEN points<" + text(decay_from) + " THEN points ELSE max(" + text(decay_from - 1) + ",points-" +
+         text(decay_points) + "*" + days + ") END";
+}
 
 size_t rank_of(Number points) { return size_t(std::min<Number>(points / rank_size, ranks.size() - 1)); }
 
@@ -34,6 +44,7 @@ struct Placement {
 struct Player {
   Number points = 0, best = 0, wins = 0, losses = 0, streak = 0;
   std::optional<Placement> placement{};
+  Number decayed = 0, updated = 0;  // points lost by not playing, already taken off; and when the last game ended
   Number placements_left() const {
     return placement ? placement->games_left : std::max<Number>(0, placement_games - wins - losses);
   }
@@ -41,10 +52,14 @@ struct Player {
 bool is_new(Database& db, Number user) {
   return !db.query("SELECT 1 FROM ranked_players WHERE user_id=?", user).next();
 }
-Player player(Database& db, Number user) {
-  auto row = db.query("SELECT points,best,wins,losses,streak FROM ranked_players WHERE user_id=?", user);
+Player player(Database& db, Number user, Number now) {
+  const auto sql =
+      "SELECT " + points_at("?1") + ",best,wins,losses,streak,points,updated_at FROM ranked_players WHERE user_id=?2";
+  auto row = db.query(sql.c_str(), now, user);
   if (!row.next()) return {};
   Player p{row.num(), row.num(1), row.num(2), row.num(3), row.num(4)};
+  p.decayed = row.num(5) - p.points;
+  p.updated = row.num(6);
   auto placing = db.query("SELECT games_left,losses FROM ranked_placements WHERE user_id=?", user);
   if (placing.next()) p.placement = Placement{placing.num(), placing.num(1)};
   return p;
@@ -53,17 +68,13 @@ Json describe(const Player& p, bool can_choose = false) {
   const auto& rank = ranks.at(rank_of(p.points));
   Json placement = nullptr;
   if (p.placement) placement = {{"games_left", p.placement->games_left}, {"losses", p.placement->losses}};
-  return {{"can_choose", can_choose},
-          {"placement", placement},
-          {"points", p.points},
-          {"best", p.best},
-          {"wins", p.wins},
-          {"losses", p.losses},
-          {"streak", p.streak},
-          {"placements_left", p.placements_left()},
-          {"difficulty", rank.level},
-          {"target_ms", rank.target},
-          {"loss", p.placements_left() ? 0 : rank.loss}};
+  Json decay = nullptr;  // for players who can lose points, or have lost some, by not playing
+  if (p.points + p.decayed >= decay_from)
+    decay = {{"starts_at", p.updated + (decay_grace + 1) * day_ms}, {"lost", p.decayed}};
+  return {{"can_choose", can_choose}, {"decay", decay},           {"placement", placement},
+          {"points", p.points},       {"best", p.best},           {"wins", p.wins},
+          {"losses", p.losses},       {"streak", p.streak},       {"placements_left", p.placements_left()},
+          {"difficulty", rank.level}, {"target_ms", rank.target}, {"loss", p.placements_left() ? 0 : rank.loss}};
 }
 
 // A loss stops at the bottom of a rank. Only losing again from there drops to the rank below.
@@ -90,7 +101,7 @@ struct Outcome {
 };
 // Closes a game and updates the player. The reply is kept, so asking again gives the same answer.
 Json close(Database& db, Number user, Number game, Number level, const Outcome& o, Number now) {
-  auto p = player(db, user);
+  auto p = player(db, user, now);
   const Number before = p.points;
   const bool placing = p.placements_left() > 0;
   Json result = {{"game_id", game},
@@ -130,6 +141,8 @@ Json close(Database& db, Number user, Number game, Number level, const Outcome& 
   db.exec("INSERT OR REPLACE INTO ranked_players VALUES(?,?,?,?,?,?,?)", user, p.points, p.best, p.wins, p.losses,
           p.streak, now);
   result["change"] = p.points - before;
+  p.decayed = 0;
+  p.updated = now;
   result["player"] = describe(p);
   // The board is no longer needed once the game is over.
   db.exec("UPDATE ranked_games SET result=?,clues=X'',solution=X'' WHERE id=?", result.dump(), game);
@@ -151,7 +164,7 @@ Json active(const Request& r) {
   return {{"game_id", row.num()},     {"difficulty", row.num(1)},
           {"clues", row.bytes(2)},    {"solution", row.bytes(3)},
           {"started_at", row.num(4)}, {"one_mistake", row.num(5) != 0},
-          {"server_time", r.now},     {"player", describe(player(r.db, r.user))}};
+          {"server_time", r.now},     {"player", describe(player(r.db, r.user, r.now))}};
 }
 // Where the player asks to start. Ignored unless they are new.
 Number chosen_start(const Request& r) {
@@ -161,7 +174,7 @@ Number chosen_start(const Request& r) {
 }
 int next_level(const Request& r) {
   const auto start = chosen_start(r);
-  return ranks.at(start ? size_t(start) : rank_of(player(r.db, r.user).points)).level;
+  return ranks.at(start ? size_t(start) : rank_of(player(r.db, r.user, r.now).points)).level;
 }
 }  // namespace
 
@@ -248,7 +261,7 @@ Json ranked(Request& r) {
   if (r.user) {
     close_abandoned(r);
     const bool playing = !active(r).is_null();
-    reply["player"] = describe(player(r.db, r.user), !playing && is_new(r.db, r.user));
+    reply["player"] = describe(player(r.db, r.user, r.now), !playing && is_new(r.db, r.user));
     reply["playing"] = playing;
     Json recent = Json::array();
     auto games = r.db.query(
@@ -262,15 +275,16 @@ Json ranked(Request& r) {
     }
     reply["recent"] = recent;
   }
-  auto rows = r.db.query(R"sql(
- WITH board AS (
+  const auto sql =
+      "WITH players AS (SELECT user_id," + points_at("?1") + " AS points,wins,updated_at FROM ranked_players)," + R"sql(
+ board AS (
  SELECT user_id,nickname,points,wins,rank() OVER (ORDER BY points DESC) AS position,
  row_number() OVER (ORDER BY points DESC,updated_at,user_id) AS line
- FROM ranked_players JOIN users ON id=user_id WHERE NOT hidden AND nickname IS NOT NULL
+ FROM players JOIN users ON id=user_id WHERE NOT hidden AND nickname IS NOT NULL
  AND user_id NOT IN (SELECT user_id FROM ranked_placements))
- SELECT user_id,nickname,points,wins,position,line FROM board WHERE line<=? OR user_id=? ORDER BY line
- )sql",
-                         limit, r.user);
+ SELECT user_id,nickname,points,wins,position,line FROM board WHERE line<=?2 OR user_id=?3 ORDER BY line
+ )sql";
+  auto rows = r.db.query(sql.c_str(), r.now, limit, r.user);
   while (rows.next()) {
     Json entry = {{"user_id", rows.num()},
                   {"nickname", rows.str(1)},

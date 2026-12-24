@@ -14,7 +14,7 @@ export async function startFakeServer() {
   const fail = (status, error) => { throw Object.assign(new Error(error), { status }); };
 
   // Ranked games, with simple points: 30 for a win, 10 off for a loss. Set state.rankedPuzzle to choose the board.
-  const player = (user) => ({ points: 0, best: 0, wins: 0, losses: 0, streak: 0, placements_left: 0, difficulty: 0, target_ms: 480000, loss: 10, can_choose: !user.player && !user.games?.length, placement: null, ...user.player });
+  const player = (user) => ({ points: 0, best: 0, wins: 0, losses: 0, streak: 0, placements_left: 0, difficulty: 0, target_ms: 480000, loss: 10, can_choose: !user.player && !user.games?.length, placement: null, decay: null, ...user.player });
   function ranked(path, body, user) {
     user.games ||= [];
     const playing = user.games.find((g) => !g.result);
