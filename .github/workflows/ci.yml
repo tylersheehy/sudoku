@@ -1,8 +1,8 @@
 # Checks every pull request, and main after a merge. publish.yml runs the same checks before a release.
 # "CI passed" at the end is the one result to require before merging.
 #
-# The page checks always run. The engine, original solver and server checks are skipped when exactly the same files
-# have already passed ("plan" compares them). Releases, the weekly run and runs started by hand skip nothing.
+# Lint always runs. The page, engine, original solver and server checks are skipped when exactly the same files have
+# already passed ("plan" compares them). Releases, the weekly run and runs started by hand skip nothing.
 name: CI
 
 on:
@@ -30,9 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      pages: ${{ steps.files.outputs.pages }}
       engine: ${{ steps.files.outputs.engine }}
       solver: ${{ steps.files.outputs.solver }}
       server: ${{ steps.files.outputs.server }}
+      pages-passed: ${{ steps.pages.outputs.cache-hit == 'true' }}
       engine-passed: ${{ steps.engine.outputs.cache-hit == 'true' }}
       solver-passed: ${{ steps.solver.outputs.cache-hit == 'true' }}
       server-passed: ${{ steps.server.outputs.cache-hit == 'true' }}
@@ -42,11 +44,16 @@ jobs:
       - name: Fingerprint each group of files
         id: files
         env:
+          PAGES: ${{ hashFiles('.github/workflows/ci.yml', 'manifest.json', 'background/**', 'home/**', 'game/**', 'ranked/**', 'daily/**', 'learn/**', 'stats/**', 'settings/**', 'shared/**', 'icons/**', 'tests/browser/**', 'tests/fixtures/**', 'tools/package.ps1', 'package.json', 'package-lock.json', 'playwright.config.*') }}
           ENGINE: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'shared/wasm/**', 'tests/engine/**', 'tests/extension/**', 'tests/fixtures/**', 'tools/emsdk-version.txt', 'tools/checks/coverage.mjs') }}
           SOLVER: ${{ hashFiles('.github/workflows/ci.yml', 'tests/reference-js/**', 'tests/fixtures/**', 'tools/export-fixtures.mjs', 'tools/fixtures/**') }}
           SERVER: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'server/**', 'tests/engine/**', 'tests/server/**') }}
         run: |
-          { echo "engine=$ImageOS-$ENGINE"; echo "solver=$ImageOS-$SOLVER"; echo "server=$ImageOS-$SERVER"; } >> "$GITHUB_OUTPUT"
+          { echo "pages=$ImageOS-$PAGES"; echo "engine=$ImageOS-$ENGINE"; echo "solver=$ImageOS-$SOLVER"; echo "server=$ImageOS-$SERVER"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: pages
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with: { path: build/passed, key: 'passed-pages-${{ steps.files.outputs.pages }}', lookup-only: true }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: engine
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -85,6 +92,8 @@ jobs:
 
   extension:
     name: Extension in Chrome (${{ matrix.part }} of 4)
+    needs: plan
+    if: needs.plan.outputs.pages-passed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -128,6 +137,7 @@ jobs:
   together:
     name: Extension with the server
     needs: plan
+    if: needs.plan.outputs.pages-passed != 'true' || needs.plan.outputs.server-passed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -285,7 +295,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Build
         run: |
-          # shellcheck disable=SC1091
+          # shellcheck disable=SC1090,SC1091
           source ~/emsdk/emsdk_env.sh
           emcmake cmake -S . -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build/wasm --parallel
@@ -313,15 +323,17 @@ jobs:
     steps:
       - name: Every job succeeded
         env:
-          ALWAYS: ${{ needs.plan.result }} ${{ needs.lint.result }} ${{ needs.extension.result }} ${{ needs.together.result }}
+          ALWAYS: ${{ needs.plan.result }} ${{ needs.lint.result }}
+          PAGES: ${{ needs.plan.outputs.pages-passed }} ${{ needs.extension.result }}
+          TOGETHER: ${{ needs.plan.outputs.pages-passed == 'true' && needs.plan.outputs.server-passed == 'true' }} ${{ needs.together.result }}
           ENGINE: ${{ needs.plan.outputs.engine-passed }} ${{ needs.engine.result }} ${{ needs.memory.result }} ${{ needs.wasm.result }}
           SOLVER: ${{ needs.plan.outputs.solver-passed }} ${{ needs.solver.result }}
           SERVER: ${{ needs.plan.outputs.server-passed }} ${{ needs.server.result }}
           TIDY: ${{ needs.plan.outputs.engine-passed == 'true' && needs.plan.outputs.server-passed == 'true' }} ${{ needs.tidy.result }}
         run: |
-          for r in $ALWAYS; do [ "$r" = success ] || { echo "A page check: $r"; exit 1; }; done
+          for r in $ALWAYS; do [ "$r" = success ] || { echo "Plan or lint: $r"; exit 1; }; done
           # A group may be skipped only if the same files passed before.
-          for group in "$ENGINE" "$SOLVER" "$SERVER" "$TIDY"; do
+          for group in "$PAGES" "$TOGETHER" "$ENGINE" "$SOLVER" "$SERVER" "$TIDY"; do
             read -r before results <<< "$group"
             for r in $results; do
               [ "$r" = success ] || [ "$before $r" = "true skipped" ] || { echo "Not passed: $group"; exit 1; }
@@ -329,6 +341,10 @@ jobs:
           done
           mkdir -p build && date > build/passed
       # Remember these files as passed, so the next run can skip them.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: needs.plan.outputs.pages-passed != 'true'
+        continue-on-error: true
+        with: { path: build/passed, key: 'passed-pages-${{ needs.plan.outputs.pages }}' }
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: needs.plan.outputs.engine-passed != 'true'
         continue-on-error: true
