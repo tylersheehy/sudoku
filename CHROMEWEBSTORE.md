@@ -35,7 +35,6 @@ A home page to start a new game, continue your saved one, and see your top score
 A statistics page with games started, games won, win rate, best score and times for every difficulty
 A paper theme and a dark theme
 Settings for your own keyboard shortcuts, board shading and clock
-<!-- This text is for 1.2.0. Paste it into the dashboard when 1.2.0 is submitted. -->
 
 How to use:
 1. Click the Sudoku for Fun icon in your toolbar, or press Alt+Shift+S.
@@ -141,7 +140,7 @@ https://github.com/tylersheehy/sudoku
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 1.2.0 | 2026-12-24 | Optional Google sign-in, ranked games with a leaderboard, one daily puzzle with its own leaderboard and streak, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Being prepared; not submitted yet |
+| 1.2.0 | 2026-12-24 | Optional Google sign-in, ranked games with a leaderboard, one daily puzzle with its own leaderboard and streak, and games, scores and lessons that follow the player between computers. Adds the `identity` and `alarms` permissions. New privacy policy, data answers, description and screenshots. Includes everything listed for 1.1.0. | Submitted 2026-12-24, in review. Uploaded by GitHub Actions (tag v1.2.0); submitted in the dashboard, because the new permissions needed their reasons first |
 | 1.1.0 | not yet | Daily puzzles for every level; hints that name the technique; puzzles made without freezing the page; new engine behind the game and lessons. Adds `wasm-unsafe-eval` to the extension's security policy so it can run its own bundled WebAssembly file. No new permissions. Includes the 1.0.2 Mac tooltip fix. Upload the new screenshots and description. | Skipped: included in 1.2.0 |
 | 1.0.2 | not yet | Erase tooltip says "Delete" on Mac (the key's Mac name) instead of "Backspace". | Skipped: included in 1.1.0 |
 | 1.0.1 | 2026-11-12 | Home page (new game, continue, lessons, top 5 scores); Statistics page (games started, won, win rate, no-mistake wins, best score, fastest and average time, per difficulty); paper theme with dark toggle; New game difficulty menu; lesson replays, New example button, basics lesson and word tooltips. Screenshots need refreshing. | Submitted via GitHub Actions (tag v1.0.1) |

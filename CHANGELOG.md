@@ -8,7 +8,7 @@ Add a line under **Unreleased** with every change. When a version is released, r
 
 Nothing yet.
 
-## 1.2.0 (ready, not released yet)
+## 1.2.0 (in review at the Chrome Web Store)
 
 Includes everything listed under 1.1.0, which was never released on its own.
 
