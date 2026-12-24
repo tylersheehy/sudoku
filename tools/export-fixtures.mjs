@@ -32,10 +32,10 @@ if (!isMainThread) {
   parentPort.on('message', ({ id, job, options }) => parentPort.postMessage({ id, lines: jobs[job](options) }));
 } else {
   const work = plan(), results = new Array(work.length);
-  // Longest jobs first, and two processors left free for everything else.
+  // Longest jobs first, and two processors left free for everything else (none on GitHub).
   const cost = ([, job, o]) => (job === 'practice' ? 3 : (job === 'boards' && o.level === 3) || job === 'dailies' ? 2 : 1);
   const queue = work.map((w, id) => id).sort((a, b) => cost(work[b]) - cost(work[a]));
-  const threads = Math.max(1, Math.min(8, os.availableParallelism() - 2));
+  const threads = Math.max(1, Math.min(8, os.availableParallelism() - (process.env.CI ? 0 : 2)));
   await Promise.all(Array.from({ length: threads }, () => new Promise((resolve, reject) => {
     const w = new Worker(self);
     const next = () => {

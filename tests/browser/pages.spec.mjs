@@ -45,27 +45,23 @@ test('a lesson makes a new example and a practice puzzle', async ({ open, photo 
   await photo(page, 'a practice puzzle');
 });
 
-// Split up so they can run side by side.
+// One test each, so they can run side by side.
 const TECHNIQUES = ['naked-single', 'hidden-single', 'pointing', 'claiming', 'naked-pair', 'hidden-pair', 'naked-triple',
   'hidden-triple', 'x-wing', 'xy-wing', 'swordfish', 'forcing'];
-for (let part = 0; part < 3; part++) {
-  const ids = TECHNIQUES.filter((_, i) => i % 3 === part);
-  test(`new examples and replays: ${ids.join(', ')}`, async ({ open, photo }) => {
-    for (const id of ids) {
-      const page = await open('learn/learn.html#' + id);
-      const explain = page.locator('#explain');
-      await expect(explain).not.toBeEmpty();
-      await page.locator('#newEx').click();
-      await expect(page.locator('#lmeta')).toContainText('Example 2', { timeout: 30_000 });
-      await expect(explain).not.toContainText(/undefined|NaN/);
-      const pattern = await explain.textContent();
-      await page.locator('#playBtn').click();
-      await expect(page.locator('#steps [data-stage="2"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 6000 });
-      expect((await explain.textContent()).length).toBeGreaterThan(pattern.length); // now with the result
-      await expect(explain).not.toContainText(/undefined|NaN/);
-      await photo(page, 'a new example: ' + id);
-      await page.close();
-    }
+for (const id of TECHNIQUES) {
+  test(`a new example and its replay: ${id}`, async ({ open, photo }) => {
+    const page = await open('learn/learn.html#' + id);
+    const explain = page.locator('#explain');
+    await expect(explain).not.toBeEmpty();
+    await page.locator('#newEx').click();
+    await expect(page.locator('#lmeta')).toContainText('Example 2', { timeout: 30_000 });
+    await expect(explain).not.toContainText(/undefined|NaN/);
+    const pattern = await explain.textContent();
+    await page.locator('#playBtn').click();
+    await expect(page.locator('#steps [data-stage="2"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 6000 });
+    expect((await explain.textContent()).length).toBeGreaterThan(pattern.length); // now with the result
+    await expect(explain).not.toContainText(/undefined|NaN/);
+    await photo(page, 'a new example: ' + id);
   });
 }
 

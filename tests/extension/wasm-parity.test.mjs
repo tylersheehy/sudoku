@@ -73,8 +73,8 @@ if (!isMainThread) {
   }
   parentPort.postMessage({ checked: workerData.lines.length, failed, first });
 } else {
-  // Each file is dealt out to several threads, two processors are left free, and files run one after another.
-  const threads = Math.max(1, Math.min(8, os.availableParallelism() - 2));
+  // Each file is dealt out to several threads, two processors are left free (none on GitHub), and files run one after another.
+  const threads = Math.max(1, Math.min(8, os.availableParallelism() - (process.env.CI ? 0 : 2)));
   for (const kind of ['games', 'grids', 'boards', 'months']) {
     test(`WebAssembly matches ${kind}.txt`, async () => {
       const lines = fs.readFileSync(new URL(`../fixtures/${kind}.txt`, import.meta.url), 'utf8').trim().split('\n');
