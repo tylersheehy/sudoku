@@ -4,7 +4,7 @@ One file per project. Each starts with its status, then says what is done, what 
 
 Suggested order:
 
-1. [Release 1.2.0](release-1.2.0.md): everything below in one version, ready to ship
+1. [Release 1.2.0](release-1.2.0.md): everything below in one version, in review at the store
 1. [Daily puzzles and the new engine](daily-puzzles.md): finished, ships in 1.2.0
 1. [Server](server.md): the online part behind leaderboards and sync
 1. [Accounts, leaderboard and sync](accounts-and-sync.md): the online features players see (1.2.0)
