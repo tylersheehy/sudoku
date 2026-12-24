@@ -10,6 +10,18 @@ struct SettingsScreen: View {
         Form {
             Section {
                 Button(cloud.account.isSignedIn ? "Your account" : "Sign in") { isAccountOpen = true }
+                if cloud.account.isSignedIn, let player = cloud.player {
+                    NavigationLink(value: Page.ranked) {
+                        HStack(spacing: 10) {
+                            RankEmblem(points: player.points, size: 24)
+                            Text(Rank(points: player.points).name).font(.headline)
+                            Spacer()
+                            Text("\(player.points.formatted()) points").foregroundStyle(Theme.muted).monospacedDigit()
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("See your rank")
+                }
             } header: {
                 Text("Account")
             } footer: {
@@ -30,7 +42,13 @@ struct SettingsScreen: View {
             Section {
                 Toggle("Pause when I leave the app", isOn: $records.preferences.pauseAway)
             } footer: {
-                Text("The clock always keeps running in a daily puzzle.")
+                Text("The clock always keeps running in a daily puzzle or ranked game.")
+            }
+            Section("About") {
+                Link("Privacy policy", destination: URL(string: "https://tylersheehy.github.io/sudoku/privacy")!)
+                if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+                    LabeledContent("Version", value: version)
+                }
             }
         }
         .scrollContentBackground(.hidden)

@@ -116,7 +116,7 @@ sudoku/
 ├── ios/               The iPhone app (Xcode project, SwiftUI); uses the same engine/ files
 │   ├── ios.xcodeproj          open this in Xcode
 │   ├── ios/                   the app: Engine/ (bridge to the C++ engine), Game/ (the board and playing), Rules/ (scores, dates, ranks, wording),
-│   │                          Screens/ (home, high scores, statistics, settings, colours), Storage/ (saved data)
+│   │                          Learn/ (lessons), Online/ (sign-in, syncing, ranked), Screens/ (all other pages, colours), Storage/ (saved data)
 │   └── iosTests/              checks that the iPhone app follows the same rules as the extension
 │
 ├── tests/             Automatic checks (not part of the extension)

@@ -25,8 +25,8 @@ struct SaveReader {
     init?(_ data: Data) {
         let b = [UInt8](data)
         func int(_ at: Int, _ width: Int) -> Int { (0..<width).reduce(0) { $0 | Int(b[at + $1]) << (8 * $1) } }
-        guard b.count >= Self.smallest, b.prefix(4).elementsEqual("SDKU".utf8), let level = Engine.Level(rawValue: Int(b[6])),
-              b[7] <= 3 else { return nil }
+        guard b.count >= Self.smallest, b.prefix(4).elementsEqual("SDKU".utf8), b[4] == 1,
+              let level = Engine.Level(rawValue: Int(b[6])), b[7] <= 3 else { return nil }
         let undoCount = int(42, 2), moveCount = int(44, 2)
         let movesAt = Self.header + 329 + undoCount * Self.snapshot
         guard b.count == movesAt + moveCount * Self.move + 4 else { return nil }

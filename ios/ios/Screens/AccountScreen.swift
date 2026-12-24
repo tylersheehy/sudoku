@@ -124,9 +124,10 @@ struct AccountScreen: View {
             status = isCancelled ? "Sign-in was cancelled." : "Apple sign-in did not work. Try again later."
             return
         }
+        let rawNonce = nonce
         run {
             do {
-                try await cloud.signIn(apple: token, nonce: nonce)
+                try await cloud.signIn(apple: token, nonce: rawNonce)
                 return "You are signed in."
             } catch let error as RequestError where error.status == 503 {
                 return "Apple sign-in is not ready yet. Try again later."

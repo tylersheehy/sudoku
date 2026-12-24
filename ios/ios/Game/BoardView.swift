@@ -118,6 +118,7 @@ private struct NotesView: View {
                         Text(mask & (1 << (digit - 1)) != 0 ? "\(digit)" : " ")
                             .font(.system(size: 10))
                             .fontWeight(digit == selectedDigit ? .heavy : .medium)
+                            .minimumScaleFactor(0.5)
                             .foregroundStyle(digit == selectedDigit ? Theme.pen : Theme.muted)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

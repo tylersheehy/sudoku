@@ -20,6 +20,7 @@ struct HomeScreen: View {
                 daily
                 lessons
                 statistics
+                HomeLeaderboard(cloud: model.cloud) { path.append(.ranked) }
                 scores
             }
             .padding()
@@ -53,7 +54,7 @@ struct HomeScreen: View {
         Card(kicker: "Play", title: "Puzzles") {
             Text("Six levels, from Easy to Insane. Play at your own pace.").foregroundStyle(Theme.muted)
             if let savedGame {
-                Button("Continue · \(savedGame.level.label) · \(Scores.time(savedGame.seconds))") {
+                Button("Continue · \(continueLabel(savedGame)) · \(Scores.time(savedGame.seconds))") {
                     model.continueGame()
                     path.append(.game)
                 }
@@ -62,6 +63,13 @@ struct HomeScreen: View {
             Button("New game") { isChoosingLevel = true }
                 .buttonStyle(PaperButtonStyle(isMain: savedGame == nil))
         }
+    }
+
+    private func continueLabel(_ saved: SavedGame) -> String {
+        if !saved.practice.isEmpty, let lesson = LessonBook.shared.lessons.first(where: { $0.id == saved.practice }) {
+            return "Practice: \(lesson.title)"
+        }
+        return saved.level.label
     }
 
     /// The player's rank, from what the server last said.
@@ -144,6 +152,77 @@ struct HomeScreen: View {
                 Button("All high scores") { path.append(.scores) }
                     .buttonStyle(PaperButtonStyle())
             }
+        }
+    }
+}
+
+/// The five best ranked players and the player's own place (see home/home.js). Asked for only when signed in.
+private struct HomeLeaderboard: View {
+    let cloud: Cloud
+    let onOpenFull: () -> Void
+    @State private var board: RankedBoard?
+    @State private var note = ""
+
+    private struct LoadKey: Equatable {
+        let isSignedIn: Bool, name: String, outcome: RankedOutcome?
+    }
+
+    var body: some View {
+        Card(kicker: "All players", title: "Leaderboard") {
+            if !cloud.account.isSignedIn {
+                Text("See the best players and where you stand.").foregroundStyle(Theme.muted)
+                AccountButton(cloud: cloud, label: "Sign in to see the leaderboard")
+            } else {
+                if !note.isEmpty { Text(note).foregroundStyle(Theme.muted) }
+                if let board {
+                    ForEach(rows(board)) { entry in
+                        let isMine = entry.id == board.me?.id
+                        HStack(spacing: 10) {
+                            Text("\(entry.rank)").foregroundStyle(Theme.muted).frame(minWidth: 24, alignment: .trailing)
+                            RankEmblem(points: entry.points, size: 22, showsDivision: false)
+                            VStack(alignment: .leading) {
+                                Text(verbatim: isMine ? "\(entry.nickname) (you)" : entry.nickname)
+                                    .fontWeight(isMine ? .bold : .regular).lineLimit(1)
+                                Text(Rank(points: entry.points).name).font(.caption).foregroundStyle(Theme.muted)
+                            }
+                            Spacer()
+                            Text("\(entry.points.formatted()) points").font(.subheadline).monospacedDigit()
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(isMine ? Theme.selected : .clear, in: .rect(cornerRadius: 8))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                Button("Full leaderboard", action: onOpenFull).buttonStyle(PaperButtonStyle())
+            }
+        }
+        .task(id: LoadKey(isSignedIn: cloud.account.isSignedIn, name: cloud.account.details.nickname, outcome: cloud.outcome)) {
+            await load()
+        }
+    }
+
+    private func rows(_ board: RankedBoard) -> [RankedBoard.Entry] {
+        let top = Array(board.entries.prefix(5))
+        guard let me = board.me, !top.contains(where: { $0.id == me.id }) else { return top }
+        return top + [me]
+    }
+
+    private func load() async {
+        guard cloud.account.isSignedIn else {
+            (board, note) = (nil, "")
+            return
+        }
+        if board == nil { note = "Loading…" }
+        do {
+            let loaded = try await cloud.rankedBoard()
+            board = loaded
+            note = loaded.entries.isEmpty && loaded.me == nil ? "Nobody is on the leaderboard yet."
+                : cloud.account.details.nickname.isEmpty ? "Choose a name in your account to be listed." : ""
+        } catch {
+            if Task.isCancelled || board != nil { return }
+            note = (error as? RequestError)?.status == 404 ? "Ranked games are not open yet."
+                : "The leaderboard could not be loaded. Try again later."
         }
     }
 }

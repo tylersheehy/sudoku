@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import SwiftUI
 
 /// Signs in with Google in a web window, and returns a short-lived proof for our server. "openid" only identifies the
 /// account: we never ask Google for a name or an email address.

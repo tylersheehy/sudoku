@@ -15,7 +15,7 @@ struct LessonScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(model.lesson.what)
-                Text("**How to spot it.** " + model.lesson.look).foregroundStyle(Theme.muted)
+                Text(.init("**How to spot it.** " + model.lesson.look)).foregroundStyle(Theme.muted)
                 if model.lesson.isBasics { terms } else { modePicker }
                 if let example = model.example {
                     LessonBoard(example: example, marks: model.marks, showsResult: model.showsResult,

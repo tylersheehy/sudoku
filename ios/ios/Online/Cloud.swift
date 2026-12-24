@@ -20,6 +20,8 @@ final class Cloud {
     @ObservationIgnored private let ranked: RankedGames
     @ObservationIgnored private var last: Task<Void, Never>?
     @ObservationIgnored private var waiting: Task<Void, Never>?
+    @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    @ObservationIgnored private var backgroundWork: Task<Void, Never>?
     @ObservationIgnored private var retrySeconds = Cloud.soonest
     /// Called when a game from another device has replaced the saved one: the key it is saved under.
     @ObservationIgnored var onGameArrival: (String) -> Void = { _ in }
@@ -100,11 +102,25 @@ final class Cloud {
     /// The app is closing. iOS gives it a few seconds to finish.
     func catchUpBeforeSleep() {
         guard account.isSignedIn else { return }
-        let background = UIApplication.shared.beginBackgroundTask()
-        Task {
-            await catchUp()
-            UIApplication.shared.endBackgroundTask(background)
+        endBackgroundTask()
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Sync progress") { [weak self] in
+            self?.backgroundWork?.cancel()
+            self?.endBackgroundTask()
         }
+        guard task != .invalid else { return }
+        backgroundTask = task
+        backgroundWork = Task { [weak self] in
+            await self?.catchUp()
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        let ended = backgroundTask
+        backgroundTask = .invalid
+        backgroundWork = nil
+        UIApplication.shared.endBackgroundTask(ended)
     }
 
     /// A game was saved. `before` is what was saved for the same puzzle earlier, if anything.

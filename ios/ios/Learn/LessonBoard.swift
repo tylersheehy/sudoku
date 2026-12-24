@@ -67,6 +67,7 @@ struct LessonBoard: View {
                         let isLit = marks.digits.contains(candidate)
                         Text(isOn ? "\(digit)" : " ")
                             .font(.system(size: 10, weight: isLit || isOut ? .heavy : .regular))
+                            .minimumScaleFactor(0.5)
                             .strikethrough(isOn && isOut)
                             .foregroundStyle(isOut ? Theme.wrong : isLit ? Theme.pen : Theme.muted)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

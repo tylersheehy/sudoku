@@ -19,6 +19,8 @@ struct DailyScreen: View {
                     streak(day)
                     unfinished(day)
                     week(day)
+                    Text("Everyone gets the same puzzle. The clock starts when you open it and keeps running until you finish, even if you pause or close the app.")
+                        .font(.caption).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                     leaderboard(day)
                 }
                 .padding()

@@ -135,4 +135,18 @@ struct OnlineTests {
         await phone.model.startRanked()
         #expect(phone.model.cover == .problem(.signedOut) && server.requests.isEmpty)
     }
+
+    @Test func appleNonceFingerprintIsLowercaseSHA256() {
+        #expect(GoogleSignIn.fingerprint(of: "abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    @Test func saveReaderChecksFormatVersion() async throws {
+        let puzzle = try await Engine.makePuzzle(level: .easy)
+        #expect(Engine.newGame(puzzle, level: .easy))
+        let data = try #require(Engine.exportState())
+        #expect(SaveReader(data) != nil)
+        var other = [UInt8](data)
+        other[4] = 2
+        #expect(SaveReader(Data(other)) == nil)
+    }
 }
