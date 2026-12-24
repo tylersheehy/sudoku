@@ -1,11 +1,16 @@
-# Checks every push and pull request. publish.yml runs the same checks before a release.
+# Checks every pull request, and main after a merge. publish.yml runs the same checks before a release.
 # "CI passed" at the end is the one result to require before merging.
+#
+# The page checks always run. The engine, original solver and server checks are skipped when exactly the same files
+# have already passed ("plan" compares them). Releases, the weekly run and runs started by hand skip nothing.
 name: CI
 
 on:
-  push:
-    branches: ['**']
   pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '43 5 * * 1' # GitHub's machines change even when this code doesn't
   workflow_call:
   workflow_dispatch:
 
@@ -14,12 +19,47 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CLANG_TOOLS: 23.1.8 # clang-format and clang-tidy
 
 jobs:
+  plan:
+    name: What needs checking
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      engine: ${{ steps.files.outputs.engine }}
+      solver: ${{ steps.files.outputs.solver }}
+      server: ${{ steps.files.outputs.server }}
+      engine-passed: ${{ steps.engine.outputs.cache-hit == 'true' }}
+      solver-passed: ${{ steps.solver.outputs.cache-hit == 'true' }}
+      server-passed: ${{ steps.server.outputs.cache-hit == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Fingerprint each group of files
+        id: files
+        env:
+          ENGINE: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'shared/wasm/**', 'tests/engine/**', 'tests/extension/**', 'tests/fixtures/**', 'tools/emsdk-version.txt', 'tools/checks/coverage.mjs') }}
+          SOLVER: ${{ hashFiles('.github/workflows/ci.yml', 'tests/reference-js/**', 'tests/fixtures/**', 'tools/export-fixtures.mjs', 'tools/fixtures/**') }}
+          SERVER: ${{ hashFiles('.github/workflows/ci.yml', 'CMakeLists.txt', '.clang-tidy', 'engine/**', 'server/**', 'tests/engine/**', 'tests/server/**') }}
+        run: |
+          { echo "engine=$ImageOS-$ENGINE"; echo "solver=$ImageOS-$SOLVER"; echo "server=$ImageOS-$SERVER"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: engine
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with: { path: build/passed, key: 'passed-engine-${{ steps.files.outputs.engine }}', lookup-only: true }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: solver
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with: { path: build/passed, key: 'passed-solver-${{ steps.files.outputs.solver }}', lookup-only: true }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: server
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with: { path: build/passed, key: 'passed-server-${{ steps.files.outputs.server }}', lookup-only: true }
+
   lint:
     name: Lint and formatting
     runs-on: ubuntu-latest
@@ -32,18 +72,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: JavaScript and project rules
         run: npm run lint
-      - name: Install C++ tools
-        run: |
-          sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
-          python3 -m venv "$RUNNER_TEMP/tools"
-          "$RUNNER_TEMP/tools/bin/pip" install -q "clang-format==$CLANG_TOOLS" "clang-tidy==$CLANG_TOOLS"
-          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+      - name: Dates and streaks
+        run: node --test tests/extension/daily-dates.test.mjs
       - name: C++ layout (clang-format)
-        run: clang-format --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp server/*.cpp server/*.hpp tests/server/*.cpp
-      - name: C++ mistakes (clang-tidy)
-        run: |
-          cmake -S . -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-          printf '%s\n' engine/*.cpp server/*.cpp | xargs -P 4 -n 1 clang-tidy -p build/lint --quiet
+        run: pipx run "clang-format==$CLANG_TOOLS" --dry-run --Werror engine/*.cpp engine/*.hpp tests/engine/*.cpp server/*.cpp server/*.hpp tests/server/*.cpp
       - name: Workflow files (actionlint)
         run: |
           curl -fsSL -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
@@ -51,96 +83,14 @@ jobs:
           tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
 
-  engine:
-    name: Engine (${{ matrix.name }})
+  extension:
+    name: Extension in Chrome (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: release, type: Release, sanitize: 'OFF' }
-          - { name: memory checks, type: RelWithDebInfo, sanitize: 'ON' }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
-      - name: Build
-        run: |
-          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.type }} -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF -DSUDOKU_SANITIZE=${{ matrix.sanitize }}
-          cmake --build build/native --parallel
-      - name: Test
-        run: ctest --test-dir build/native --output-on-failure --parallel 4
-
-  coverage:
-    name: Test coverage
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang llvm
-      - name: Build
-        run: |
-          cmake -S . -B build/coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF -DSUDOKU_COVERAGE=ON
-          cmake --build build/coverage --parallel
-      - name: Measure
-        run: node tools/checks/coverage.mjs build/coverage
-
-  fixtures:
-    name: Original solver fixtures
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - run: node tools/export-fixtures.mjs --check
-
-  wasm:
-    name: WebAssembly
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - name: Install Emscripten
-        run: |
-          version=$(tr -d '[:space:]' < tools/emsdk-version.txt)
-          git clone -q --depth 1 --branch "$version" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install "$version"
-          "$RUNNER_TEMP/emsdk/emsdk" activate "$version"
-          sudo apt-get update && sudo apt-get install -y ninja-build
-      - name: Build
-        run: |
-          # shellcheck disable=SC1091
-          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          emcmake cmake -S . -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/wasm --parallel
-      # If the comparison below fails after an engine change, copy these two files into shared/wasm/.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: wasm
-          path: |
-            build/wasm/sudoku.js
-            build/wasm/sudoku.wasm
-      - name: Committed files match the source
-        run: |
-          for f in sudoku.js sudoku.wasm; do
-            cmp "build/wasm/$f" "shared/wasm/$f" || { echo "::error::shared/wasm/$f is out of date. Copy it from this run's wasm artifact."; exit 1; }
-          done
-      - name: Test the committed files
-        run: node --test "tests/extension/*.test.mjs"
-
-  extension:
-    name: Extension in Chrome
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -158,45 +108,73 @@ jobs:
             echo "::error::The package contains files that should not ship."; exit 1
           fi
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps --no-shell chromium
+      - run: npx playwright install --no-shell chromium
       - name: Play it in Chrome
-        run: npm run test:browser
+        run: npm run test:browser -- --shard=${{ matrix.part }}/4
         env:
           EXTENSION_DIR: dist/unpacked
-      # Download "browser-report" and open index.html to see screenshots and video of every test.
+      # Download a "browser-report" and open index.html to see screenshots and video of every test.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: browser-report
+          name: browser-report-${{ matrix.part }}
           path: build/browser-report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.part == 1
         with:
           name: extension
           path: dist/*.zip
 
+  together:
+    name: Extension with the server
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROGRAM: build/native/server/test-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      # The server is built, and its own tests run, only if this exact version hasn't been built before.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: built
+        if: needs.plan.outputs.server-passed == 'true'
+        with: { path: '${{ env.PROGRAM }}', key: 'test-server-${{ needs.plan.outputs.server }}' }
+      - name: Build and test the native server
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build/native --target server server-tests test-server --parallel 4
+          ctest --test-dir build/native -L server --no-tests=error --output-on-failure
+          node --test tests/server/sign-in.test.mjs
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.built.outputs.cache-hit != 'true'
+        continue-on-error: true # it is already there if this is a full run
+        with: { path: '${{ env.PROGRAM }}', key: 'test-server-${{ needs.plan.outputs.server }}' }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --no-shell chromium
+      - name: Play a whole session against the server
+        run: npx playwright test online.spec playthrough.spec
+        env:
+          SUDOKU_TEST_SERVER: ${{ env.PROGRAM }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-report-server
+          path: build/browser-report
+
   server:
-    name: Server
+    name: Server setup
+    needs: plan
+    if: needs.plan.outputs.server-passed != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24, cache: npm }
-      - name: Check sample sign-in responses offline
-        run: node --test tests/server/sign-in.test.mjs
-      - name: Build and test the native server
-        run: |
-          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
-          cmake --build build/native --target server server-tests test-server --parallel 3
-          ctest --test-dir build/native -L server --no-tests=error --output-on-failure
-      - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps --no-shell chromium
-      - name: Play the extension against the server
-        run: npx playwright test online.spec playthrough.spec
-        env:
-          SUDOKU_TEST_SERVER: build/native/server/test-server
       - name: Replace the server container and check the saved data
         run: |
           docker build -f server/Dockerfile -t sudoku-server:ci .
@@ -214,16 +192,152 @@ jobs:
       - name: Rehearse the public setup
         run: tests/server/deploy.sh
 
+  engine:
+    name: Engine
+    needs: plan
+    if: needs.plan.outputs.engine-passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - name: Build
+        run: |
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF
+          cmake --build build/native --parallel
+      - name: Test
+        run: ctest --test-dir build/native --output-on-failure --parallel 4
+
+  # The three years of dailies are left to the other two engine jobs: they run the same code as the boards here.
+  memory:
+    name: Engine memory checks and test coverage
+    needs: plan
+    if: needs.plan.outputs.engine-passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang llvm
+      - name: Build
+        run: |
+          cmake -S . -B build/memory -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DSUDOKU_SERVER=OFF -DSUDOKU_SANITIZE=ON -DSUDOKU_COVERAGE=ON
+          cmake --build build/memory --parallel
+      - name: Quick tests, and how much of the engine they reach
+        run: node tools/checks/coverage.mjs build/memory
+      - name: Recorded boards
+        run: ctest --test-dir build/memory -R parity-boards --no-tests=error --output-on-failure --parallel 4
+
+  tidy:
+    name: C++ mistakes (clang-tidy)
+    needs: plan
+    if: needs.plan.outputs.engine-passed != 'true' || needs.plan.outputs.server-passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang libssl-dev
+      - name: Check
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install -q "clang-tidy==$CLANG_TOOLS"
+          cmake -S . -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          printf '%s\n' engine/*.cpp server/*.cpp | xargs -P 4 -n 1 "$RUNNER_TEMP/tools/bin/clang-tidy" -p build/lint --quiet
+
+  solver:
+    name: Original solver fixtures
+    needs: plan
+    if: needs.plan.outputs.solver-passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: node tools/export-fixtures.mjs --check
+
+  wasm:
+    name: WebAssembly
+    needs: plan
+    if: needs.plan.outputs.engine-passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: emsdk
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-${{ hashFiles('tools/emsdk-version.txt') }}
+      - name: Install Emscripten
+        if: steps.emsdk.outputs.cache-hit != 'true'
+        run: |
+          version=$(tr -d '[:space:]' < tools/emsdk-version.txt)
+          git clone -q --depth 1 --branch "$version" https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$version"
+          ~/emsdk/emsdk activate "$version"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Build
+        run: |
+          # shellcheck disable=SC1091
+          source ~/emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/wasm --parallel
+      # If the comparison below fails after an engine change, copy these two files into shared/wasm/.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm
+          path: |
+            build/wasm/sudoku.js
+            build/wasm/sudoku.wasm
+      - name: Committed files match the source
+        run: |
+          for f in sudoku.js sudoku.wasm; do
+            cmp "build/wasm/$f" "shared/wasm/$f" || { echo "::error::shared/wasm/$f is out of date. Copy it from this run's wasm artifact."; exit 1; }
+          done
+      - name: Test the committed files
+        run: node --test tests/extension/wasm-parity.test.mjs
+
   passed:
     name: CI passed
     if: always()
-    needs: [lint, engine, coverage, fixtures, wasm, extension, server]
+    needs: [plan, lint, extension, together, server, engine, memory, tidy, solver, wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          ALWAYS: ${{ needs.plan.result }} ${{ needs.lint.result }} ${{ needs.extension.result }} ${{ needs.together.result }}
+          ENGINE: ${{ needs.plan.outputs.engine-passed }} ${{ needs.engine.result }} ${{ needs.memory.result }} ${{ needs.wasm.result }}
+          SOLVER: ${{ needs.plan.outputs.solver-passed }} ${{ needs.solver.result }}
+          SERVER: ${{ needs.plan.outputs.server-passed }} ${{ needs.server.result }}
+          TIDY: ${{ needs.plan.outputs.engine-passed == 'true' && needs.plan.outputs.server-passed == 'true' }} ${{ needs.tidy.result }}
         run: |
-          echo "$RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          for r in $ALWAYS; do [ "$r" = success ] || { echo "A page check: $r"; exit 1; }; done
+          # A group may be skipped only if the same files passed before.
+          for group in "$ENGINE" "$SOLVER" "$SERVER" "$TIDY"; do
+            read -r before results <<< "$group"
+            for r in $results; do
+              [ "$r" = success ] || [ "$before $r" = "true skipped" ] || { echo "Not passed: $group"; exit 1; }
+            done
+          done
+          mkdir -p build && date > build/passed
+      # Remember these files as passed, so the next run can skip them.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: needs.plan.outputs.engine-passed != 'true'
+        continue-on-error: true
+        with: { path: build/passed, key: 'passed-engine-${{ needs.plan.outputs.engine }}' }
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: needs.plan.outputs.solver-passed != 'true'
+        continue-on-error: true
+        with: { path: build/passed, key: 'passed-solver-${{ needs.plan.outputs.solver }}' }
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: needs.plan.outputs.server-passed != 'true'
+        continue-on-error: true
+        with: { path: build/passed, key: 'passed-server-${{ needs.plan.outputs.server }}' }

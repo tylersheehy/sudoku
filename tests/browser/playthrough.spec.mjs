@@ -1,15 +1,16 @@
-// Plays the way a new player does: only clicks and key presses, at a person's speed, against the real server with a
+// Plays the way a new player does: only clicks and key presses, against the real server with a
 // made-up Google account. The solution is read from the page to know what to press; nothing else is taken from it.
 import { test, expect } from './real-server.mjs';
 import { gameReady, currentGame, cell, openCells, wrongDigit } from './extension.mjs';
 
-const THINKING = 430; // milliseconds per digit; the server refuses wins faster than 400
+const PACE = 430; // milliseconds per digit in ranked and daily games; the server refuses wins faster than 400
 test.setTimeout(240_000);
 
-async function fill(page, how, { leave = 0 } = {}) {
+async function fill(page, how, { leave = 0, pace = PACE } = {}) {
   const g = await currentGame(page), open = openCells(g).filter((i) => g.values[i] !== g.solution[i]);
-  for (const i of open.slice(0, open.length - leave)) {
-    await page.waitForTimeout(THINKING);
+  const start = Date.now();
+  for (const [n, i] of open.slice(0, open.length - leave).entries()) {
+    await page.waitForTimeout(Math.max(0, start + (n + 1) * pace - Date.now()));
     await cell(page, i).click();
     if (how === 'pad') await page.locator(`#pad [data-d="${g.solution[i]}"]`).click();
     else await page.keyboard.press('Digit' + g.solution[i]);
@@ -45,7 +46,7 @@ test('a new player: guest game, signing in, ranked games, the daily puzzle and s
     await page.locator('#pauseBtn').click();
     await expect(page.locator('#veilTitle')).toHaveText('Paused');
     await page.getByRole('button', { name: 'Resume', exact: true }).click();
-    await fill(page, 'pad');
+    await fill(page, 'pad', { pace: 0 }); // the server never sees this game
     await expect(page.locator('#banner')).toContainText('Solved in');
     await expect(page.locator('#pad')).toBeHidden(); // nothing left to enter
     await expect(page.locator('#board .sel, #board .peer, #board .same')).toHaveCount(0);

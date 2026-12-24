@@ -68,9 +68,9 @@ npm run test:browser
 npx playwright show-report build/browser-report
 ```
 
-On GitHub the same report is attached to every CI run as `browser-report`.
+On GitHub the same report is attached to every CI run, in four parts (`browser-report-1` to `-4`), plus `browser-report-server` for the games played against the server.
 
-GitHub runs the same checks on every push, plus clang-tidy, memory checks, test coverage and a test package. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
+GitHub runs the same checks on every pull request, plus clang-tidy, memory checks, test coverage and a test package. If it says `shared/wasm/` is out of date, download the `wasm` artifact from that run and copy its two files into `shared/wasm/`.
 
 ## Packaging for the Chrome Web Store
 
