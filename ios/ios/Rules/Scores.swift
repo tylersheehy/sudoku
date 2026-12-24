@@ -11,6 +11,23 @@ struct ScoreEntry: Codable, Equatable, Identifiable {
     var date: String
 }
 
+extension ScoreEntry {
+    /// Scores from the extension may leave out a detail or have a fraction. Losing the whole list over that would be worse.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func number(_ key: CodingKeys) throws -> Int {
+            Int((try values.decodeIfPresent(Double.self, forKey: key) ?? 0).rounded())
+        }
+        diff = try values.decode(String.self, forKey: .diff)
+        score = try number(.score)
+        seconds = try number(.seconds)
+        mistakes = try number(.mistakes)
+        hints = try number(.hints)
+        date = try values.decodeIfPresent(String.self, forKey: .date) ?? ""
+        id = try values.decodeIfPresent(String.self, forKey: .id) ?? "\(date)-\(score)-\(seconds)"
+    }
+}
+
 enum Scores {
     static let kept = 50
     /// Dates are saved the way JavaScript writes them: 2026-12-24T09:30:00.000Z.
@@ -36,6 +53,21 @@ enum Scores {
 struct Stats: Codable, Equatable {
     struct Level: Codable, Equatable {
         var started = 0, solved = 0, perfect = 0, best = 0, fastest = 0, totalTime = 0
+
+        init(started: Int = 0, solved: Int = 0, perfect: Int = 0, best: Int = 0, fastest: Int = 0, totalTime: Int = 0) {
+            (self.started, self.solved, self.perfect) = (started, solved, perfect)
+            (self.best, self.fastest, self.totalTime) = (best, fastest, totalTime)
+        }
+
+        /// As with scores: a missing number counts as none.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            func number(_ key: CodingKeys) throws -> Int {
+                Int((try values.decodeIfPresent(Double.self, forKey: key) ?? 0).rounded())
+            }
+            (started, solved, perfect) = (try number(.started), try number(.solved), try number(.perfect))
+            (best, fastest, totalTime) = (try number(.best), try number(.fastest), try number(.totalTime))
+        }
     }
 
     var v = 2

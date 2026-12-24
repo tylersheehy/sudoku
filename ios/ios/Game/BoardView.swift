@@ -129,7 +129,7 @@ private struct NotesView: View {
 }
 
 /// The thick lines around the 3×3 boxes and the edge of the board.
-private struct BoxLines: View {
+struct BoxLines: View {
     var body: some View {
         GeometryReader { geo in
             let step = geo.size.width / 3

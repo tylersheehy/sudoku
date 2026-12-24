@@ -6,29 +6,16 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct GameModelTests {
-    private let store: SaveData
+    private let phone = TestPhone()
+    private var store: SaveData { phone.store }
 
-    init() throws {
-        store = SaveData(defaults: try #require(UserDefaults(suiteName: "test-" + UUID().uuidString)))
-    }
-
-    private func newModel() -> GameModel { GameModel(records: Records(store: store)) }
-
-    /// Fills in every open cell correctly.
-    private func solve(_ model: GameModel) throws {
-        for cell in 0..<81 {
-            let game = try #require(model.view)
-            if game.isLocked(cell) { continue }
-            model.selected = cell
-            model.press(Int(game.solution[cell]))
-        }
-    }
+    private func newModel() -> GameModel { phone.reopened() }
 
     @Test func aWinIsScoredAndSaved() async throws {
         let model = newModel()
         await model.startNew(.medium)
         let open = try #require(model.view).clues.filter { $0 == 0 }.count
-        try solve(model)
+        model.solve()
         #expect(model.isFinished && model.selected == nil && model.place == 1)
         #expect(model.score == Engine.Level.medium.total(for: open * 10))
         #expect(model.message?.hasSuffix("That is #1 on your high scores.") == true)
@@ -36,7 +23,7 @@ struct GameModelTests {
         let records = Records(store: store)
         #expect(records.scores.map(\.score) == [model.score])
         #expect(records.stats.levels["medium"]?.started == 1 && records.stats.levels["medium"]?.perfect == 1)
-        #expect(GameModel(records: records).savedGame?.isUnfinished == false)
+        #expect(newModel().savedGame?.isUnfinished == false)
     }
 
     @Test func aGameIsCarriedOn() async throws {
@@ -89,7 +76,7 @@ struct GameModelTests {
         let normal = model.savedGame
         await model.openDaily()
         #expect(model.isDaily && model.view?.day == model.day)
-        try solve(model)
+        model.solve()
         #expect(model.records.streak?.count == 1 && model.savedDaily?.status == "won")
         #expect(model.records.scores.isEmpty && model.records.stats.summary().started == 1)
         #expect(model.savedGame?.state == normal?.state)
@@ -107,5 +94,16 @@ struct GameModelTests {
         #expect(store.get(SaveKeys.game + ".unreadable", as: SavedGame.self) == saved)
         await later.retry()
         #expect(later.isActive && later.level == .hard)
+    }
+
+    @Test func practiceIsNotCounted() async throws {
+        let model = newModel()
+        await model.startPractice(.hiddenSingle)
+        #expect(model.isPlaying && (model.practice == .hiddenSingle || model.view?.missed == .hiddenSingle))
+        guard model.practice != nil else { return }
+        model.solve()
+        #expect(model.records.scores.isEmpty && model.records.stats.summary().started == 0)
+        #expect(model.message?.hasPrefix("Practice solved in") == true)
+        #expect(model.savedGame?.practice == "hidden-single")
     }
 }

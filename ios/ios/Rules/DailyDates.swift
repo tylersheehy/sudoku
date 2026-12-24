@@ -32,6 +32,20 @@ enum DailyDates {
         weekLevels[calendar.component(.weekday, from: date(of: day)) - 1]
     }
 
+    /// The seven days of the week a day is in, Monday first.
+    static func week(of day: Int) -> [Int] {
+        let weekday = calendar.component(.weekday, from: date(of: day)) // Sunday is 1
+        let monday = date(of: day).addingTimeInterval(-86_400 * Double((weekday + 5) % 7))
+        return (0..<7).map { self.day(of: monday.addingTimeInterval(86_400 * Double($0))) }
+    }
+
+    /// "5 h 12 min"
+    static func untilNext(now: Date = .now) -> String {
+        let left = 86_400 - now.timeIntervalSince1970.truncatingRemainder(dividingBy: 86_400)
+        let minutes = Int((left / 60).rounded(.up))
+        return (minutes >= 60 ? "\(minutes / 60) h " : "") + "\(minutes % 60) min"
+    }
+
     static func dayBefore(_ day: Int) -> Int {
         self.day(of: date(of: day).addingTimeInterval(-86_400))
     }

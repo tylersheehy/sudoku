@@ -1,21 +1,24 @@
 import SwiftUI
 
 /// The pages that open from the home page.
-enum Page: Hashable { case game, scores, stats, settings }
+enum Page: Hashable { case game, daily, ranked, learn, lesson(Lesson), scores, stats, settings }
 
-/// The home page: a new game or the saved one, the daily puzzle, statistics and high scores.
+/// The home page: ranked games, a new game or the saved one, the daily puzzle, lessons, statistics and high scores.
 struct HomeScreen: View {
     let model: GameModel
     @Binding var path: [Page]
     @State private var isChoosingLevel = false
+    @State private var isAccountOpen = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day().year())
                     .font(.subheadline).foregroundStyle(Theme.muted)
+                ranked
                 puzzles
                 daily
+                lessons
                 statistics
                 scores
             }
@@ -24,6 +27,11 @@ struct HomeScreen: View {
         .background(Theme.page)
         .navigationTitle("Sudoku for Fun")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(model.cloud.account.isSignedIn ? "Your account" : "Sign in", systemImage: "person.crop.circle") {
+                    isAccountOpen = true
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Settings", systemImage: "gearshape") { path.append(.settings) }
             }
@@ -35,6 +43,7 @@ struct HomeScreen: View {
                 Task { await model.startNew(level) }
             }
         }
+        .sheet(isPresented: $isAccountOpen) { AccountScreen(cloud: model.cloud) }
         .onAppear { model.reloadDaily() }
     }
 
@@ -55,6 +64,31 @@ struct HomeScreen: View {
         }
     }
 
+    /// The player's rank, from what the server last said.
+    private var ranked: some View {
+        let cloud = model.cloud, player = cloud.account.isSignedIn ? cloud.player : nil
+        return Card(kicker: "Ranked", title: player.map { Rank(points: $0.points).name } ?? "Climb from Bronze to Legend") {
+            HStack(spacing: 14) {
+                RankEmblem(rank: player.map { Rank(points: $0.points).rank } ?? 7, size: 52)
+                if let player {
+                    let decay = RankText.decay(player, soon: true, nowMs: Engine.nowMs)
+                    VStack(alignment: .leading, spacing: 6) {
+                        RankBar(points: player.points)
+                        if let placement = player.placement {
+                            Text("Placement: \(RankText.progress(placement))").font(.subheadline)
+                        } else if !decay.isEmpty {
+                            Text(decay).font(.subheadline)
+                        }
+                    }
+                } else {
+                    Text("Win ranked games to earn points. The puzzles get harder as you rise.").foregroundStyle(Theme.muted)
+                }
+            }
+            Button(cloud.account.isSignedIn && model.hasRankedGame ? "Continue ranked" : "Play ranked") { path.append(.ranked) }
+                .buttonStyle(PaperButtonStyle(isMain: true))
+        }
+    }
+
     private var daily: some View {
         let day = DailyDates.today, streak = Streak.current(model.records.streak, on: day)
         return Card(kicker: "Today", title: "Daily puzzle") {
@@ -63,11 +97,7 @@ struct HomeScreen: View {
                 Text("\(streak)-day streak" + (model.records.streak?.day == day ? "" : ". Solve today to keep it."))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.good)
             }
-            Button(dailyButton) {
-                path.append(.game)
-                Task { await model.openDaily() }
-            }
-            .buttonStyle(PaperButtonStyle())
+            Button("Open the daily puzzle") { path.append(.daily) }.buttonStyle(PaperButtonStyle())
         }
     }
 
@@ -80,9 +110,16 @@ struct HomeScreen: View {
         }
     }
 
-    private var dailyButton: String {
-        guard let saved = model.savedDaily else { return "Play today’s puzzle" }
-        return saved.isUnfinished ? "Continue" : "See the board"
+    private var lessons: some View {
+        let all = LessonBook.shared.lessons, done = model.records.finishedLessons(in: all)
+        let next = all.first { model.records.lessons[$0.id] != true }
+        return Card(kicker: "Learn", title: "Lessons") {
+            Text(done == 0 ? "\(all.count) lessons, from the basics to forcing chains."
+                : "\(done) of \(all.count) done. " + (next.map { "Next: \($0.title)." } ?? "All finished."))
+                .foregroundStyle(Theme.muted)
+            ProgressView(value: Double(done), total: Double(max(1, all.count))).accessibilityHidden(true)
+            Button("Open the lessons") { path.append(.learn) }.buttonStyle(PaperButtonStyle())
+        }
     }
 
     private var statistics: some View {

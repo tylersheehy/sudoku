@@ -29,6 +29,8 @@ enum Engine {
     struct Puzzle: Sendable {
         let clues: [UInt8]
         let solution: [UInt8]
+        /// False if a technique was asked for but no puzzle that needs it turned up in time.
+        var needsTechnique = true
     }
 
     struct EngineError: Error {
@@ -37,16 +39,24 @@ enum Engine {
 
     /// Makes a new random puzzle. This can take a moment, so it runs off the main actor;
     /// it doesn't touch the game in progress.
-    nonisolated static func makePuzzle(level: Level) async throws -> Puzzle {
-        try await Task.detached(priority: .userInitiated) {
+    nonisolated static func makePuzzle(level: Level, technique: Technique? = nil) async throws -> Puzzle {
+        let number = await Int32(technique?.number ?? -1)
+        return try await Task.detached(priority: .userInitiated) {
             var clues = [UInt8](repeating: 0, count: 81)
             var solution = [UInt8](repeating: 0, count: 81)
             var meta = [UInt8](repeating: 0, count: 8)
             let result = generate_puzzle(UInt32.random(in: .min ... .max), UInt32.random(in: .min ... .max),
-                                         Int32(level.rawValue), -1, 4096, &clues, &solution, &meta)
+                                         Int32(level.rawValue), number, 4096, &clues, &solution, &meta)
             guard result >= 0 else { throw EngineError(code: result) }
-            return Puzzle(clues: clues, solution: solution)
+            return Puzzle(clues: clues, solution: solution, needsTechnique: result == 1)
         }.value
+    }
+
+    /// How a puzzle is solved, step by step, as bytes for StepReader.
+    static func steps(_ clues: [UInt8]) -> [UInt8]? {
+        var bytes = [UInt8](repeating: 0, count: 262_144)
+        let count = rate_steps(clues, &bytes, UInt32(bytes.count))
+        return count > 0 ? Array(bytes.prefix(Int(count))) : nil
     }
 
     /// The daily puzzle for a day (YYYYMMDD). Every player, on any platform, gets the same one.
@@ -63,14 +73,15 @@ enum Engine {
     static var nowMs: Double { (Date().timeIntervalSince1970 * 1000).rounded(.down) }
 
     /// The game flags, as in engine/sudoku.hpp.
-    private static let dailyFlag: UInt32 = 1, oneMistakeFlag: UInt32 = 32
+    private static let dailyFlag: UInt32 = 1, practiceFlag: UInt32 = 4, missedFlag: UInt32 = 8, oneMistakeFlag: UInt32 = 32
 
     /// Starts a game with the given puzzle. `day` makes it that day's daily puzzle, and `startedAt` is when its clock
-    /// started. With `oneMistake`, the first wrong digit ends it; the engine allows that only together with a day.
-    static func newGame(_ puzzle: Puzzle, level: Level, day: Int = 0, oneMistake: Bool = false,
-                        startedAt: Double = nowMs) -> Bool {
-        let flags = (day > 0 ? dailyFlag : 0) | (oneMistake ? oneMistakeFlag : 0)
-        return game_new(puzzle.clues, puzzle.solution, Int32(level.rawValue), UInt32(day), -1, flags, startedAt) >= 0
+    /// started. `practice` is the technique a practice game is for. With `oneMistake`, the first wrong digit ends it; the engine allows that only together with a day.
+    static func newGame(_ puzzle: Puzzle, level: Level, day: Int = 0, practice: Technique? = nil,
+                        oneMistake: Bool = false, startedAt: Double = nowMs) -> Bool {
+        var flags = (day > 0 ? dailyFlag : 0) | (oneMistake ? oneMistakeFlag : 0)
+        if practice != nil { flags |= puzzle.needsTechnique ? practiceFlag : missedFlag }
+        return game_new(puzzle.clues, puzzle.solution, Int32(level.rawValue), UInt32(day), Int32(practice?.number ?? -1), flags, startedAt) >= 0
     }
 
     /// Applies a move. Returns false if it wasn't allowed (the game is then unchanged).

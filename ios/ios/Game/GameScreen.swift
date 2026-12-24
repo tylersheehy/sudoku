@@ -11,10 +11,7 @@ struct GameScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                if model.isDaily {
-                    Text("Daily puzzle: \(model.level.label), \(DailyDates.name(of: model.day)).")
-                        .font(.subheadline).foregroundStyle(Theme.muted)
-                }
+                headline.font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 StatusBar(model: model)
                 board
                 if let message = model.message {
@@ -25,6 +22,7 @@ struct GameScreen: View {
                         .background(model.isFinished ? Theme.surface : Theme.selected, in: .rect(cornerRadius: 10))
                 }
                 if model.isFinished {
+                    if model.isRanked { RankedCard(model: model) }
                     finishedButtons
                 } else {
                     ToolRow(model: model)
@@ -38,7 +36,7 @@ struct GameScreen: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Theme.page)
-        .navigationTitle(model.level.label)
+        .navigationTitle(model.isRanked ? "Ranked" : model.level.label)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         // The clock only runs while the game is on screen and the app is open.
@@ -56,12 +54,35 @@ struct GameScreen: View {
         .onDisappear { model.leave() }
         .confirmationDialog("Give up and show the solution?", isPresented: $isAskingToGiveUp, titleVisibility: .visible) {
             Button("Give up", role: .destructive) { model.giveUp() }
+        } message: {
+            if model.isRanked { Text("This game then counts as a loss.") }
         }
         .sheet(isPresented: $isChoosingLevel) {
             LevelPicker(current: model.level, replacesGame: model.view.map { $0.status == .playing } ?? false) { level in
                 isChoosingLevel = false
                 Task { await model.startNew(level) }
             }
+        }
+    }
+
+    /// What kind of game this is.
+    @ViewBuilder
+    private var headline: some View {
+        if model.isDaily {
+            Text("Daily puzzle: \(model.level.label), \(DailyDates.name(of: model.day)).")
+        } else if model.isRanked {
+            if let player = model.rankedPlayer, !model.isFinished {
+                let placement = player.placement.map { "Placement, \(RankText.progress($0))" } ?? "Ranked"
+                Text("\(placement): \(Rank(points: player.points).name) · \(model.level.label)")
+                if let target = player.targetMs {
+                    Text("Full speed bonus: under \(Scores.time(Int(target / 2000)))")
+                }
+            }
+            if model.view?.oneMistake == true && !model.isFinished { Text("One wrong digit ends the game") }
+        } else if let practice = model.practice {
+            Text("Practice: \(practice.title). This puzzle needs it.")
+        } else if let missed = model.view?.missed {
+            Text("No puzzle that needs \(missed.title) turned up in time, so this is a regular \(model.level.label) game.")
         }
     }
 
@@ -78,10 +99,10 @@ struct GameScreen: View {
 
     private var finishedButtons: some View {
         VStack(spacing: 10) {
-            if !model.isDaily {
+            if !model.isNonStop {
                 Button("New game") { isChoosingLevel = true }.buttonStyle(PaperButtonStyle(isMain: true))
             }
-            Button("Home") { dismiss() }.buttonStyle(PaperButtonStyle(isMain: model.isDaily))
+            Button("Done") { dismiss() }.buttonStyle(PaperButtonStyle(isMain: model.isDaily))
         }
     }
 
@@ -93,75 +114,12 @@ struct GameScreen: View {
                     if model.isPaused { model.resume() } else { model.pause() }
                 }
                 Menu("More", systemImage: "ellipsis") {
-                    if !model.isDaily {
+                    if !model.isNonStop {
                         Button("New game", systemImage: "plus") { isChoosingLevel = true }
                     }
                     Button("Give up", systemImage: "flag", role: .destructive) { isAskingToGiveUp = true }
                 }
             }
-        }
-    }
-}
-
-/// Covers the board while a puzzle is made, when paused, after three mistakes, or if something went wrong.
-private struct BoardCover: View {
-    let model: GameModel
-    let cover: GameModel.Cover
-    let onNewGame: () -> Void
-
-    var body: some View {
-        VStack(spacing: 14) {
-            Text(title).font(.system(.title, design: .serif, weight: .bold)).accessibilityAddTraits(.isHeader)
-            Text(text).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
-            actions.frame(maxWidth: 240)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.surface.opacity(0.95))
-    }
-
-    private var title: String {
-        switch cover {
-        case .settingUp: "Setting up"
-        case .paused: "Paused"
-        case .threeMistakes: "Three mistakes"
-        case .problem(.noPuzzle): "The game could not start"
-        case .problem(.unreadableSave): "Saved game not opened"
-        }
-    }
-
-    private var text: String {
-        let level = model.level.label
-        return switch cover {
-        case .settingUp:
-            model.isDaily ? "Opening the \(level) puzzle for \(DailyDates.name(of: model.day))."
-                : "Finding a \(level) puzzle. Harder levels can take a few seconds."
-        case .paused:
-            model.isDaily ? "The board is hidden. The clock keeps running in a daily puzzle."
-                : "The board is hidden and the clock is stopped."
-        case .threeMistakes:
-            model.isDaily ? "Keep playing without a limit. The clock is still running."
-                : "Keep playing without a limit, or start a new puzzle."
-        case .problem(.noPuzzle): "No puzzle turned up. Please try again."
-        case .problem(.unreadableSave):
-            "Your saved game could not be read. A copy has been kept, and you can start a new puzzle."
-        }
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        switch cover {
-        case .settingUp: ProgressView()
-        case .paused:
-            Button("Resume") { model.resume() }.buttonStyle(PaperButtonStyle(isMain: true))
-        case .threeMistakes:
-            Button("Keep playing") { model.keepPlaying() }.buttonStyle(PaperButtonStyle(isMain: true))
-            if !model.isDaily { Button("New game", action: onNewGame).buttonStyle(PaperButtonStyle()) }
-        case .problem(let problem):
-            Button(problem == .noPuzzle ? "Try again" : model.isDaily ? "Start this puzzle again" : "New game") {
-                Task { await model.retry() }
-            }
-            .buttonStyle(PaperButtonStyle(isMain: true))
         }
     }
 }

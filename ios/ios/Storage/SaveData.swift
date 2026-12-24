@@ -6,7 +6,16 @@ enum SaveKeys {
     static let scores = "pencilmark.scores.v1"
     static let stats = "pencilmark.stats.v1"
     static let streak = "sudoku.daily-streak.v1"
+    static let lessons = "sudoku.learn.v1"
     static let preferences = "sudoku.preferences.v1"
+    // Only used after signing in. The session token itself is in the Keychain.
+    static let account = "sudoku.account.v1"
+    static let sync = "sudoku.sync.v1"
+    static let results = "sudoku.results.v1"
+    static let ranked = "sudoku.ranked.v1"
+    static let rankedResult = "sudoku.ranked-result.v1"
+    static let rank = "sudoku.rank.v1"
+    static let beforeSignIn = "sudoku.before-sign-in.v1"
 
     /// The latest daily puzzle of a level.
     static func daily(_ level: Engine.Level) -> String { "sudoku.daily.v1." + level.key }
@@ -24,6 +33,14 @@ struct SaveData {
         guard let data = try? JSONEncoder().encode(value) else { return }
         defaults.set(data, forKey: key)
     }
+
+    func remove(_ key: String) { defaults.removeObject(forKey: key) }
+}
+
+/// Which ranked game is on the board, and when it started on this phone's clock.
+struct RankedGame: Codable, Equatable {
+    var id: Int
+    var startedAt: Double
 }
 
 /// A saved game (see saveRecord() in game/game-rules.js). `state` is the engine's own save, as base64;
@@ -45,6 +62,7 @@ struct SavedGame: Codable, Equatable {
     var rank: Int
     /// When the player last did something, in milliseconds since 1970.
     var movedAt: Double
+    var game: RankedGame?
 
     var level: Engine.Level { Engine.Level(key: diff) ?? .easy }
 

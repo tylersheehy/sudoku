@@ -7,9 +7,12 @@ struct StatusBar: View {
     var body: some View {
         HStack(alignment: .top) {
             item("Mistakes", mistakes)
-            Spacer()
-            item("Score \(model.level.multiplierText)", model.score.formatted())
-                .overlay(alignment: .topTrailing) { GainLabel(gain: model.gain).offset(x: 34, y: 14) }
+            // Practice and ranked games have no score.
+            if model.practice == nil && !model.isRanked {
+                Spacer()
+                item("Score \(model.level.multiplierText)", model.score.formatted())
+                    .overlay(alignment: .topTrailing) { GainLabel(gain: model.gain).offset(x: 34, y: 14) }
+            }
             Spacer()
             // The final time is always shown.
             if model.records.preferences.showClock || model.isFinished {
@@ -19,7 +22,7 @@ struct StatusBar: View {
     }
 
     private var mistakes: String {
-        guard let game = model.view else { return "0 / 3" }
+        guard let game = model.view else { return model.isRanked ? "0 / 1" : "0 / 3" }
         return game.unlimited ? "\(game.mistakes)" : "\(game.mistakes) / \(game.oneMistake ? 1 : 3)"
     }
 
@@ -66,8 +69,10 @@ struct ToolRow: View {
             tool(model.notesMode ? "Notes on" : "Notes off", "pencil", isOn: model.notesMode) { model.toggleNotes() }
                 .accessibilityAddTraits(model.notesMode ? .isSelected : [])
                 .disabled(model.view == nil)
-            tool("Hint (\(model.view?.hints ?? 3))", "lightbulb") { model.hint() }
-                .disabled(!model.isActive || model.view?.hints == 0)
+            if !model.isRanked { // no hints there
+                tool("Hint (\(model.view?.hints ?? 3))", "lightbulb") { model.hint() }
+                    .disabled(!model.isActive || model.view?.hints == 0)
+            }
         }
     }
 

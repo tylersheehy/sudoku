@@ -13,6 +13,10 @@ struct GameView {
     let unlimited: Bool
     /// The first wrong digit ends the game, as in ranked.
     let oneMistake: Bool
+    /// The technique this practice game needs, if it is one.
+    let practice: Technique?
+    /// The technique asked for, when no puzzle that needs it turned up and this is a regular game.
+    let missed: Technique?
     /// The day of a daily puzzle, such as 20261224, or 0.
     let day: Int
     /// Milliseconds since 1970.
@@ -39,6 +43,8 @@ struct GameView {
 
         unlimited = b[5] & 2 != 0
         oneMistake = b[5] & 32 != 0
+        practice = b[5] & 4 != 0 ? Technique(number: Int(b[14])) : nil
+        missed = b[5] & 8 != 0 ? Technique(number: Int(b[14])) : nil
         day = int(8, 4)
         startedAt = Double(int(20, 8))
         lastMoveAt = Double(int(28, 8))

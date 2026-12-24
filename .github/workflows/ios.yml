@@ -14,9 +14,6 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer # the version that made the project file
-
 jobs:
   app:
     name: Build, test and photograph
@@ -25,35 +22,53 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Start an iPhone simulator
+      - name: Choose the newest Xcode 27 and start two iPhone simulators
         run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$xcode/Contents/Developer"
           xcodebuild -version
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse | .[].value[] | select(.name | startswith("iPhone"))][0].udid')
-          echo "PHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
-          xcrun simctl bootstatus "$id"
-      - name: Build and test
+          phones=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | reverse | .[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0:2][].udid')
+          light=$(echo "$phones" | sed -n 1p); dark=$(echo "$phones" | sed -n 2p)
+          echo "LIGHT=$light" >> "$GITHUB_ENV"; echo "DARK=$dark" >> "$GITHUB_ENV"
+          xcrun simctl boot "$light"; xcrun simctl boot "$dark"
+      - name: Build
         run: |
           set -o pipefail
-          xcodebuild test -project ios/ios.xcodeproj -scheme ios -destination "platform=iOS Simulator,id=$PHONE" \
-            -derivedDataPath build/ios -resultBundlePath build/ios.xcresult CODE_SIGNING_ALLOWED=NO \
-            | grep -E "error:|warning: |✘|✔|Test run|\*\* |Testing failed"
+          xcodebuild build-for-testing -project ios/ios.xcodeproj -scheme ios -destination "platform=iOS Simulator,id=$LIGHT" \
+            -derivedDataPath build/ios CODE_SIGN_IDENTITY=- > build.log 2>&1 && ok=0 || ok=$?
+          grep -E "error:|warning: |\*\* " build.log | sort -u | head -80
+          [ $ok = 0 ] || tail -30 build.log
+          exit $ok
+      - name: Test
+        run: |
+          xcodebuild test-without-building -project ios/ios.xcodeproj -scheme ios -destination "platform=iOS Simulator,id=$LIGHT" \
+            -derivedDataPath build/ios -parallel-testing-enabled NO > test.log 2>&1 && ok=0 || ok=$?
+          grep -E "error:|✘|✔|Test run|\*\* |Testing failed|Fatal" test.log | head -120
+          [ $ok = 0 ] || tail -30 test.log
+          exit $ok
       - name: Take pictures
+        if: "!cancelled()"
         run: |
           mkdir -p build/screens
           app=build/ios/Build/Products/Debug-iphonesimulator/ios.app
           bundle=$(defaults read "$PWD/$app/Info" CFBundleIdentifier)
-          xcrun simctl install "$PHONE" "$app"
-          for look in light dark; do
-            xcrun simctl ui "$PHONE" appearance $look
-            for page in home game daily paused solved scores stats settings; do
-              xcrun simctl launch --terminate-running-process "$PHONE" "$bundle" -showPage $page
-              sleep 6
-              xcrun simctl io "$PHONE" screenshot "build/screens/$page-$look.png"
+          photograph() {
+            xcrun simctl bootstatus "$1"
+            xcrun simctl ui "$1" appearance "$2"
+            xcrun simctl uninstall "$1" "$bundle" || true
+            xcrun simctl install "$1" "$app"
+            for page in home game playing paused solved daily ranked learn lesson scores stats settings; do
+              xcrun simctl launch --terminate-running-process "$1" "$bundle" -showPage $page
+              sleep 5
+              xcrun simctl io "$1" screenshot "build/screens/$page-$2.png"
             done
-          done
+          }
+          photograph "$LIGHT" light & first=$!
+          photograph "$DARK" dark & second=$!
+          wait $first; wait $second
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: "!cancelled()"
         with:
           name: iphone-screens
           path: build/screens

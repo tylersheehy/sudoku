@@ -67,4 +67,38 @@ struct RulesTests {
         #expect(GameText.hint(Hint(cell: 0, digit: 1, technique: 7, unit: 255)).hasSuffix("X-Wing."))
         #expect(GameText.hint(Hint(cell: 0, digit: 1, technique: 255, unit: 255)).isEmpty)
     }
+
+    @Test func theWeekStartsOnMonday() {
+        #expect(DailyDates.week(of: 20261224) == Array(20261221...20261227))
+        #expect(DailyDates.week(of: 20261227) == Array(20261221...20261227))
+        #expect(DailyDates.untilNext(now: Date(timeIntervalSince1970: 86_400 - 5 * 3600 - 60)) == "5 h 1 min")
+    }
+
+    private func player(_ points: Int, left: Int = 0, placement: RankedPlayer.Placement? = nil,
+                        decay: RankedPlayer.Decay? = nil) -> RankedPlayer {
+        RankedPlayer(points: points, best: points, wins: 1, losses: 0, streak: 1, placementsLeft: left, difficulty: 3,
+                     targetMs: nil, loss: 0, canChoose: false, placement: placement, decay: decay)
+    }
+
+    @Test func ranksAreExplained() {
+        #expect(RankText.toNext(760) == "40 points to Gold III" && RankText.toNext(799) == "1 point to Gold III")
+        #expect(RankText.progress(.init(gamesLeft: 4, losses: 1)) == "game 2 of 5")
+        #expect(RankText.progress(.init(gamesLeft: 1, losses: 4)) == "1 game to go")
+        #expect(RankText.stakes(player(900, placement: .init(gamesLeft: 3, losses: 2))) == "One more loss moves you down a rank.")
+        let day = 86_400_000.0
+        let safe = player(1300, decay: .init(startsAt: 10 * day, lost: 0))
+        #expect(RankText.decay(safe, soon: true, nowMs: 0).isEmpty)
+        #expect(RankText.decay(safe, nowMs: 7 * day) == "Finish a ranked game within 3 days to keep your points.")
+        #expect(RankText.decay(player(1250, decay: .init(startsAt: 0, lost: 20)), nowMs: day).hasSuffix("stop losing 10 a day."))
+        let placed = RankedResult(gameId: 1, difficulty: 3, won: true, reason: "solved", elapsedMs: 1, mistakes: 0, before: 1100,
+                                  change: 99, doubled: true, placement: true, player: player(1199), win: 15, speed: 15, clean: 5)
+        #expect(RankText.news(placed) == "Placed in Emerald III" && RankText.change(placed) == "+99 points")
+        #expect(RankText.parts(placed, oneMistake: true).map(\.value) == ["+20", "+15", "×2"])
+    }
+
+    @Test func scoresFromTheExtensionAreRead() throws {
+        let saved = #"[{"score":499.5,"diff":"hard","seconds":61,"mistakes":0,"hints":1}]"#
+        let list = try JSONDecoder().decode([ScoreEntry].self, from: Data(saved.utf8))
+        #expect(list.first?.score == 500 && list.first?.hints == 1)
+    }
 }

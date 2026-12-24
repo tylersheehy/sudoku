@@ -1,58 +1,49 @@
 import SwiftUI
 
 @main struct MyApp: App {
-    @State private var model = GameModel(records: Records(store: SaveData()))
+    @State private var model: GameModel
     @State private var path: [Page] = []
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let records = Records(store: SaveData())
+        let cloud = Cloud(records: records, tokens: KeychainToken(), transport: Server.internet())
+        _model = State(initialValue: GameModel(records: records, cloud: cloud))
+    }
 
     var body: some Scene {
         WindowGroup {
             NavigationStack(path: $path) {
                 HomeScreen(model: model, path: $path)
-                    .navigationDestination(for: Page.self) { page in
-                        switch page {
-                        case .game: GameScreen(model: model)
-                        case .scores: ScoresScreen(records: model.records)
-                        case .stats: StatsScreen(records: model.records)
-                        case .settings: SettingsScreen(records: model.records)
-                        }
-                    }
+                    .navigationDestination(for: Page.self) { open($0) }
             }
             .tint(Theme.pen)
             .preferredColorScheme(model.records.preferences.theme.colorScheme)
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { Task { await model.cloud.catchUp() } }
+                if phase == .background { model.cloud.catchUpBeforeSleep() }
+            }
             #if DEBUG
-            .task { await openPageForPictures() }
+            .task { await PicturePages.open(model: model, path: $path) }
             #endif
         }
     }
 
-    #if DEBUG
-    /// Opens a page straight away, for the pictures taken by .github/workflows/ios.yml: -showPage game
-    private func openPageForPictures() async {
-        switch UserDefaults.standard.string(forKey: "showPage") {
-        case "game":
-            path = [.game]
-            await model.startNew(.easy)
-            model.select(40)
-        case "daily":
-            path = [.game]
-            await model.openDaily()
-        case "paused":
-            path = [.game]
-            await model.startNew(.easy)
-            model.pause()
-        case "solved":
-            path = [.game]
-            await model.startNew(.easy)
-            for cell in 0..<81 {
-                guard let game = model.view, !game.isLocked(cell) else { continue }
-                model.selected = cell
-                model.press(Int(game.solution[cell]))
+    @ViewBuilder
+    private func open(_ page: Page) -> some View {
+        switch page {
+        case .game: GameScreen(model: model)
+        case .daily: DailyScreen(model: model) { path.append(.game) }
+        case .ranked: RankedScreen(model: model) { path.append(.game) }
+        case .learn: LearnScreen(records: model.records)
+        case .lesson(let lesson):
+            LessonScreen(lesson: lesson, records: model.records) { technique in
+                path.append(.game)
+                Task { await model.startPractice(technique) }
             }
-        case "scores": path = [.scores]
-        case "stats": path = [.stats]
-        case "settings": path = [.settings]
-        default: break
+        case .scores: ScoresScreen(records: model.records)
+        case .stats: StatsScreen(records: model.records)
+        case .settings: SettingsScreen(records: model.records, cloud: model.cloud)
         }
     }
-    #endif
 }

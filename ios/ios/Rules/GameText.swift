@@ -52,6 +52,11 @@ enum GameText {
         return "Solved in \(time) with \(mistakes). Score: \(score).\(rank)"
     }
 
+    static func practiceSolved(_ game: GameView, seconds: Int) -> String {
+        "Practice solved in \(Scores.time(seconds)) with \(count(game.mistakes, "mistake")). "
+            + "Practice rounds do not count toward your high scores."
+    }
+
     static let gaveUp = "Solution revealed. Cells you did not fill are shown in grey. "
         + "This round is not added to your high scores."
 
